@@ -16,11 +16,14 @@ import { CountrySelect, Field, NONE, Segmented } from './growth-ui'
 
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
-export const PARTNER_STATUS: Record<PartnerStatus, { label: string; variant: 'success' | 'warning' | 'muted' }> = {
+export const PARTNER_STATUS: Record<PartnerStatus, { label: string; variant: 'success' | 'warning' | 'muted' | 'destructive' }> = {
+  pending: { label: 'Awaiting approval', variant: 'warning' },
   active: { label: 'Active', variant: 'success' },
   paused: { label: 'Paused', variant: 'warning' },
   ended: { label: 'Ended', variant: 'muted' },
+  rejected: { label: 'Not approved', variant: 'destructive' },
 }
+const MANUAL_STATUSES: PartnerStatus[] = ['active', 'paused', 'ended']
 
 type PartnerForm = {
   full_name: string; email: string; phone: string; country: string | null; address: string
@@ -105,7 +108,7 @@ export function PartnerDialog({ open, onOpenChange, partner, onSaved }: { open: 
           <Field label="Status">
             <Select value={f.status} onValueChange={(v) => set('status', v as PartnerStatus)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries(PARTNER_STATUS).map(([k, m]) => <SelectItem key={k} value={k}>{m.label}</SelectItem>)}</SelectContent>
+              <SelectContent>{MANUAL_STATUSES.map((k) => <SelectItem key={k} value={k}>{PARTNER_STATUS[k].label}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
           {f.status === 'ended' && <Field label="Ended on"><Input type="date" value={f.ended_on} onChange={(e) => set('ended_on', e.target.value)} /></Field>}

@@ -131,6 +131,8 @@ import { TeamTasksPage } from '@/features/growth/pages/team-tasks-page'
 import { ReportsPage as GrowthReportsPage } from '@/features/growth/pages/reports-page'
 import { CampaignPage } from '@/features/growth/pages/campaign-page'
 import { PartnersPage } from '@/features/growth/pages/partners-page'
+import { ReferPage } from '@/features/growth/portal/refer-page'
+import { PartnerJoinPage } from '@/features/growth/portal/join-page'
 import { PartnerDetailPage } from '@/features/growth/pages/partner-detail-page'
 import { UnsubscribePage } from '@/features/growth/pages/unsubscribe-page'
 import { AssistantPage as GrowthAssistantPage } from '@/features/growth/pages/assistant-page'
@@ -185,6 +187,9 @@ export const router = createBrowserRouter([
   { path: '/privacy', element: <PrivacyPage /> },
   // Public: unsubscribe link in Counsel Growth emails.
   { path: '/unsubscribe', element: <UnsubscribePage /> },
+  // Public: referral partners (0232). Not indexed.
+  { path: '/refer/:code', element: <ReferPage /> },
+  { path: '/partners/join', element: <PartnerJoinPage /> },
   // SEO content pages — public, indexable, no auth required.
   // Retired regional pages (Africa / country pages): Vercel 301s these to the
   // general page; this covers in-app navigation and the installed app.

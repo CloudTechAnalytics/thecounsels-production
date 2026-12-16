@@ -810,6 +810,26 @@ export const growthService = {
     return data.id
   },
 
+  /** Approve (countersign) or reject an online application (0232). */
+  async decidePartner(id: string, approve: boolean, reason?: string): Promise<PartnerRow> {
+    const { data, error } = await g().rpc('decide_partner', { p_partner: id, p_approve: approve, p_reason: reason ?? null })
+    if (error) throw error
+    return data as PartnerRow
+  },
+
+  async resetPartnerLink(id: string): Promise<string> {
+    const { data, error } = await g().rpc('reset_partner_link', { p_partner: id })
+    if (error) throw error
+    return data as string
+  },
+
+  /** Email the partner (partner-notify). Returns who it went to, or why not. */
+  async notifyPartner(event: 'referral_decision' | 'partner_welcome' | 'partner_link', ids: { referral_id?: string; partner_id?: string }): Promise<{ ok: boolean; to?: string; skipped?: string; error?: string }> {
+    const { data, error } = await supabase.functions.invoke('partner-notify', { body: { event, ...ids } })
+    if (error) return { ok: false, error: error.message }
+    return data as { ok: boolean; to?: string; skipped?: string; error?: string }
+  },
+
   async deletePartner(id: string): Promise<void> {
     const { error } = await g().from('partners').delete().eq('id', id)
     if (error) throw error

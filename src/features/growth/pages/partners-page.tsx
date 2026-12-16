@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { format, isPast } from 'date-fns'
-import { Download, FileText, Handshake, Plus } from 'lucide-react'
+import { Check, Copy, Download, FileText, Handshake, PenLine, Plus, X } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Badge } from '@/shared/components/ui/badge'
@@ -11,7 +11,13 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table'
 import { errorMessage } from '@/shared/lib/errors'
 import { formatNaira } from '@/shared/lib/format'
-import { useCommissionLines, usePartners, usePayouts, useReferrals } from '../hooks/use-growth'
+import { useCommissionLines, useDecidePartner, usePartners, usePayouts, useReferrals } from '../hooks/use-growth'
+import { growthService } from '../services/growth.service'
+import { toast } from '@/shared/components/ui/sonner'
+import { errorMessage as errMsg } from '@/shared/lib/errors'
+import { Input } from '@/shared/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
+import type { PartnerRow } from '@/shared/types/growth.types'
 import { PARTNER_STATUS, PartnerDialog } from '../components/partner-dialogs'
 import { acknowledgeBy, buildStatement, partnerTotals } from '../lib/commission'
 
@@ -63,6 +69,84 @@ function PartnerDocuments() {
   )
 }
 
+const JOIN_URL = () => `${window.location.origin}/partners/join`
+
+export async function copyText(text: string, what: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(`${what} copied`)
+  } catch {
+    toast.message(text)
+  }
+}
+
+/** Online applications waiting for the owner to approve (countersign) or reject. */
+function Applications({ pending }: { pending: PartnerRow[] }) {
+  const decide = useDecidePartner()
+  const [rejecting, setRejecting] = React.useState<PartnerRow | null>(null)
+  const [reason, setReason] = React.useState('')
+  if (pending.length === 0) return null
+  const approve = async (p: PartnerRow) => {
+    try {
+      await decide.mutateAsync({ id: p.id, approve: true })
+      const r = await growthService.notifyPartner('partner_welcome', { partner_id: p.id })
+      toast.success(`${p.full_name} approved`, { description: r.to ? `Welcome email with their referral link sent to ${r.to}.` : 'Email not sent: copy their link from their page and send it on WhatsApp.' })
+    } catch (err) {
+      toast.error('Could not approve', { description: errMsg(err) })
+    }
+  }
+  const reject = async () => {
+    if (!rejecting) return
+    try {
+      await decide.mutateAsync({ id: rejecting.id, approve: false, reason })
+      toast.success('Application rejected')
+      setRejecting(null)
+    } catch (err) {
+      toast.error('Could not reject', { description: errMsg(err) })
+    }
+  }
+  return (
+    <Card className="mb-5 overflow-hidden border-warning/50">
+      <div className="border-b bg-warning/10 px-4 py-3">
+        <h2 className="font-semibold">Applications to approve ({pending.length})</h2>
+        <p className="text-xs text-muted-foreground">Signed online. Approving countersigns the agreement, activates their referral link and emails it to them.</p>
+      </div>
+      <ul className="divide-y">
+        {pending.map((p) => (
+          <li key={p.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 text-sm">
+              <p className="font-medium">{p.full_name}</p>
+              <p className="text-xs text-muted-foreground">{[p.email, p.phone, p.notes].filter(Boolean).join(' · ')}</p>
+              {p.signed_at && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <PenLine className="h-3 w-3" /> Signed “{p.signed_name}” on {format(new Date(p.signed_at), 'd MMM yyyy, HH:mm')} ({p.agreement_version})
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <Button onClick={() => approve(p)} loading={decide.isPending}><Check className="h-4 w-4" /> Approve</Button>
+              <Button variant="outline" onClick={() => { setRejecting(p); setReason('') }}><X className="h-4 w-4" /> Reject</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject {rejecting?.full_name}?</DialogTitle>
+            <DialogDescription>They won’t become a partner and no link is activated. They are not emailed automatically.</DialogDescription>
+          </DialogHeader>
+          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (for your records)" />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRejecting(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={reject} loading={decide.isPending}>Reject</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  )
+}
+
 export function PartnersPage() {
   const navigate = useNavigate()
   const { data: partners = [], isLoading, error } = usePartners()
@@ -77,7 +161,8 @@ export function PartnersPage() {
   const pending = referrals.filter((r) => r.status === 'pending')
   const overdue = pending.filter((r) => isPast(acknowledgeBy(r)))
 
-  const rows = partners.map((p) => {
+  const pendingApps = partners.filter((p) => p.status === 'pending')
+  const rows = partners.filter((p) => p.status !== 'pending').map((p) => {
     const mine = referrals.filter((r) => r.partner_id === p.id)
     const t = partnerTotals(lines.filter((l) => l.partner_id === p.id), payouts.filter((x) => x.partner_id === p.id))[0]
     return { p, accepted: mine.filter((r) => r.status === 'accepted').length, pending: mine.filter((r) => r.status === 'pending').length, t }
@@ -88,10 +173,16 @@ export function PartnersPage() {
       <PageHeader
         title="Referral Partners"
         description="People who introduce firms to The Counsel, the firms they register, and the commission they earn."
-        actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add partner</Button>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => copyText(JOIN_URL(), 'Partner sign-up link')}><Copy className="h-4 w-4" /> Copy sign-up link</Button>
+            <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Add partner</Button>
+          </div>
+        }
       />
+      <Applications pending={pendingApps} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Active partners" value={partners.filter((p) => p.status === 'active').length} />
+        <Tile label="Active partners" value={partners.filter((p) => p.status === 'active').length} hint={pendingApps.length ? `${pendingApps.length} waiting for approval` : undefined} tone={pendingApps.length ? 'warn' : undefined} />
         <Tile
           label="Awaiting acknowledgement"
           value={pending.length}

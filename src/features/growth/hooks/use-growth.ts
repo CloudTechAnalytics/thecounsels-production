@@ -400,6 +400,17 @@ export function useSavePartner() {
     onSuccess: invalidate,
   })
 }
+export function useDecidePartner() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({
+    mutationFn: ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) => growthService.decidePartner(id, approve, reason),
+    onSuccess: invalidate,
+  })
+}
+export function useResetPartnerLink() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: (id: string) => growthService.resetPartnerLink(id), onSuccess: invalidate })
+}
 export function useDeletePartner() {
   const invalidate = useInvalidateGrowth()
   return useMutation({ mutationFn: (id: string) => growthService.deletePartner(id), onSuccess: invalidate })

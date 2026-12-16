@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format, isPast } from 'date-fns'
-import { AlertTriangle, ArrowLeft, Download, FileText, Pencil, Plus, Trash2, Undo2, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Copy, Download, FileText, Link2, Mail, MessageCircle, PenLine, Pencil, Plus, RefreshCw, Trash2, Undo2, Wallet } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Badge, type BadgeProps } from '@/shared/components/ui/badge'
@@ -28,9 +28,13 @@ import {
   usePayouts,
   useReferrals,
   useReferredPayments,
+  useResetPartnerLink,
+  useSavePartner,
   useSetPaymentRefunded,
   useUpdateReferral,
 } from '../hooks/use-growth'
+import { growthService } from '../services/growth.service'
+import { copyText } from './partners-page'
 import { PARTNER_STATUS, PartnerDialog, PayoutDialog, RecordPaymentDialog, RegisterReferralDialog } from '../components/partner-dialogs'
 import { Field } from '../components/growth-ui'
 import { countryName } from '../lib/constants'
@@ -46,9 +50,10 @@ const REF_STATUS: Record<ReferralStatus, { label: string; variant: BadgeProps['v
 const SOURCE: Record<ReferredPayment['source'], string> = { paystack: 'Paystack', manual: 'Bank transfer (verified)', recorded: 'Entered by hand', backfill: 'Earlier payment' }
 const d = (iso: string | null | undefined, p = 'd MMM yyyy') => (iso ? format(new Date(iso), p) : '—')
 
-function ReviewReferralDialog({ open, onOpenChange, referral }: { open: boolean; onOpenChange: (o: boolean) => void; referral: ReferralWithLead | null }) {
+function ReviewReferralDialog({ open, onOpenChange, referral, partnerEmail }: { open: boolean; onOpenChange: (o: boolean) => void; referral: ReferralWithLead | null; partnerEmail: string | null }) {
   const update = useUpdateReferral()
   const [f, setF] = React.useState({ status: 'accepted' as ReferralStatus, decline_reason: '', rate: '', cap: '', notes: '' })
+  const [emailPartner, setEmailPartner] = React.useState(true)
   React.useEffect(() => {
     if (!open || !referral) return
     setF({
@@ -73,7 +78,15 @@ function ReviewReferralDialog({ open, onOpenChange, referral }: { open: boolean;
           notes: f.notes.trim() || null,
         },
       })
-      toast.success(f.status === 'accepted' ? 'Referral accepted. Let the partner know in writing.' : 'Referral updated')
+      const decided = f.status !== 'pending' && f.status !== referral.status
+      if (decided && emailPartner && partnerEmail) {
+        const r = await growthService.notifyPartner('referral_decision', { referral_id: referral.id })
+        toast.success(f.status === 'accepted' ? 'Referral accepted' : 'Referral declined', {
+          description: r.to ? `The partner has been emailed (${r.to}).` : `Email not sent${r.skipped ? `: ${r.skipped}` : ''}. Let the partner know in writing.`,
+        })
+      } else {
+        toast.success(decided ? 'Saved. Remember to let the partner know in writing (clause 7.3).' : 'Referral updated')
+      }
       onOpenChange(false)
     } catch (err) {
       toast.error('Could not save', { description: errorMessage(err) })
@@ -113,6 +126,12 @@ function ReviewReferralDialog({ open, onOpenChange, referral }: { open: boolean;
             </>
           )}
           <Field label="Notes" className="sm:col-span-2"><Textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+          {f.status !== 'pending' && f.status !== referral.status && (
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={emailPartner && !!partnerEmail} disabled={!partnerEmail} onChange={(e) => setEmailPartner(e.target.checked)} />
+              <span>{partnerEmail ? `Email the partner the decision (${partnerEmail}). This is the written acknowledgement in clause 7.3.` : 'The partner has no email address, so tell them yourself.'}</span>
+            </label>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -137,6 +156,9 @@ export function PartnerDetailPage() {
   const delPayout = useDeletePayout()
   const delPayment = useDeleteRecordedPayment()
   const setRefunded = useSetPaymentRefunded()
+  const savePartner = useSavePartner()
+  const resetLink = useResetPartnerLink()
+  const [sendingLink, setSendingLink] = React.useState(false)
 
   const [editOpen, setEditOpen] = React.useState(false)
   const [registerOpen, setRegisterOpen] = React.useState(false)
@@ -183,6 +205,12 @@ export function PartnerDetailPage() {
         }
       />
 
+      {partner.status === 'pending' && (
+        <Card className="mb-5 flex gap-2 border-warning/50 bg-warning/10 p-4 text-sm">
+          <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+          <span>This person signed online and is waiting for approval. Approve or reject them from the Applications list on the Referral Partners page.</span>
+        </Card>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Status" value={<Badge variant={PARTNER_STATUS[partner.status].variant} className="text-sm">{PARTNER_STATUS[partner.status].label}</Badge>} hint={partner.agreement_signed_on ? `Signed ${d(partner.agreement_signed_on)}` : 'Agreement date not recorded'} />
         <Tile label="Earned" value={formatNaira(totals.earned, totals.currency)} />
@@ -302,6 +330,50 @@ export function PartnerDetailPage() {
         </div>
 
         <div className="space-y-5">
+          {/* Personal referral link */}
+          {partner.status === 'active' && (() => {
+            const url = `${window.location.origin}/refer/${partner.link_code}`
+            const wa = `https://wa.me/?text=${encodeURIComponent(`Here is your personal link for referring law firms to The Counsel: ${url}`)}`
+            return (
+              <Card className="space-y-3 p-4 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 font-semibold"><Link2 className="h-4 w-4" /> Referral link</h2>
+                  <Badge variant={partner.link_active ? 'success' : 'muted'}>{partner.link_active ? 'On' : 'Off'}</Badge>
+                </div>
+                <p className={`break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs ${partner.link_active ? '' : 'line-through opacity-60'}`}>{url}</p>
+                <p className="text-xs text-muted-foreground">Firms they send through this link arrive here as “awaiting acknowledgement”, timed and in their name.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" disabled={!partner.link_active} onClick={() => copyText(url, 'Referral link')}><Copy className="h-4 w-4" /> Copy</Button>
+                  <Button size="sm" variant="outline" disabled={!partner.link_active} asChild={partner.link_active}>
+                    {partner.link_active ? <a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a> : <span><MessageCircle className="h-4 w-4" /> WhatsApp</span>}
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={!partner.link_active || !partner.email} loading={sendingLink}
+                    onClick={async () => {
+                      setSendingLink(true)
+                      const r = await growthService.notifyPartner('partner_link', { partner_id: partner.id })
+                      setSendingLink(false)
+                      if (r.to) toast.success(`Link emailed to ${r.to}`)
+                      else toast.error('Not sent', { description: r.error ?? r.skipped })
+                    }}>
+                    <Mail className="h-4 w-4" /> Email it
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={async () => {
+                    try {
+                      await savePartner.mutateAsync({ id: partner.id, input: { full_name: partner.full_name, link_active: !partner.link_active } })
+                      toast.success(partner.link_active ? 'Link switched off' : 'Link switched on')
+                    } catch (err) {
+                      toast.error('Could not change the link', { description: errorMessage(err) })
+                    }
+                  }}>{partner.link_active ? 'Switch off' : 'Switch on'}</Button>
+                </div>
+                <button type="button" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  onClick={() => setConfirm({ title: 'Replace the link?', description: 'The current link stops working straight away and a new one is created. Use this if the link has been shared with someone it shouldn’t have been.', run: () => resetLink.mutateAsync(partner.id) })}>
+                  <RefreshCw className="h-3 w-3" /> Replace with a new link
+                </button>
+              </Card>
+            )
+          })()}
+
           {/* Partner details */}
           <Card className="space-y-3 p-4 text-sm">
             <h2 className="font-semibold">Details</h2>
@@ -314,6 +386,8 @@ export function PartnerDetailPage() {
                 ['Bank', [partner.bank_name, partner.account_number].filter(Boolean).join(' · ') || null],
                 ['Account name', partner.account_name],
                 ['Ended', partner.ended_on ? `${d(partner.ended_on)}${partner.forfeited ? ' (misconduct: commission stops)' : ''}` : null],
+                ['Signed', partner.signed_at ? `Online, typed “${partner.signed_name}” on ${d(partner.signed_at, 'd MMM yyyy, HH:mm')}${partner.agreement_version ? ` (${partner.agreement_version})` : ''}` : null],
+                ['Approved', partner.approved_at ? d(partner.approved_at) : null],
                 ['Notes', partner.notes],
               ]
                 .filter(([, v]) => v)
@@ -379,7 +453,7 @@ export function PartnerDetailPage() {
       <RegisterReferralDialog open={registerOpen} onOpenChange={setRegisterOpen} partner={partner} />
       <PayoutDialog open={payoutOpen} onOpenChange={setPayoutOpen} partner={partner} suggested={Math.max(totals.owed, 0)} />
       <RecordPaymentDialog open={paymentOpen} onOpenChange={setPaymentOpen} firms={signedUpFirms} />
-      <ReviewReferralDialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)} referral={reviewing} />
+      <ReviewReferralDialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)} referral={reviewing} partnerEmail={partner.email} />
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}

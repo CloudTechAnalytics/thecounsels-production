@@ -41,5 +41,7 @@ Disallow: /hr
 Disallow: /subscription
 Disallow: /w/
 Disallow: /partner-docs/
+Disallow: /refer/
+Disallow: /partners/
 
 Sitemap: https://www.thecounsels.org/sitemap.xml

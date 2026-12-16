@@ -494,7 +494,7 @@ export type TeamTaskRow = {
 export type TeamTaskCommentRow = { id: string; task_id: string; author_id: string | null; body: string; created_at: string }
 
 // ── Referral partners (0226) ────────────────────────────────────────────────
-export type PartnerStatus = 'active' | 'paused' | 'ended'
+export type PartnerStatus = 'pending' | 'active' | 'paused' | 'ended' | 'rejected'
 export type PartnerRow = {
   id: string
   full_name: string
@@ -513,6 +513,15 @@ export type PartnerRow = {
   ended_on: string | null
   forfeited: boolean
   notes: string | null
+  link_code: string
+  link_active: boolean
+  source: 'admin' | 'online'
+  agreement_version: string | null
+  signed_name: string | null
+  signed_at: string | null
+  approved_at: string | null
+  approved_by: string | null
+  reject_reason: string | null
   created_by: string | null
   created_at: string
   updated_at: string
@@ -530,6 +539,7 @@ export type ReferralRow = {
   commission_rate: number | null
   commission_cap: number | null
   prospect_consented: boolean
+  source: 'admin' | 'link'
   warnings: string[]
   notes: string | null
   created_by: string | null
@@ -854,6 +864,8 @@ export type GrowthSchema = {
     report: { Args: { p_from: string; p_to: string }; Returns: Json }
     log_call: { Args: { p_lead: string; p_outcome: string; p_notes?: string | null; p_callback_at?: string | null }; Returns: Json }
     commission_lines: { Args: { p_partner?: string | null }; Returns: CommissionLine[] }
+    decide_partner: { Args: { p_partner: string; p_approve: boolean; p_reason?: string | null }; Returns: PartnerRow }
+    reset_partner_link: { Args: { p_partner: string }; Returns: string }
     referred_payments: { Args: { p_partner?: string | null }; Returns: ReferredPayment[] }
     record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }
     set_payment_refunded: { Args: { p_payment: string; p_refunded: boolean; p_refunded_at?: string | null }; Returns: undefined }

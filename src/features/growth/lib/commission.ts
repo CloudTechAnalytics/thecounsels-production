@@ -8,8 +8,11 @@ import type { CommissionLine, PartnerPayoutRow, PartnerRow, ReferralRow } from '
  * monthly statements and balances.
  */
 
-/** Below this a month's commission may be carried forward (clause 8.3). */
-export const MIN_PAYOUT = 5000
+/** Below this a month's commission may be carried forward (clause 8.3):
+ * USD 50, or the equivalent (₦5,000 for naira payments). */
+export function minPayout(currency: string): number {
+  return currency === 'NGN' ? 5000 : 50
+}
 /** Referrals should be acknowledged within 5 business days (clause 7.3). */
 export const ACK_BUSINESS_DAYS = 5
 

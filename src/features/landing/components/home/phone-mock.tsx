@@ -24,7 +24,7 @@ export function PhoneMock({ className }: { className?: string }) {
         <div className="flex items-center justify-between px-4 pb-2 pt-1">
           <div className="flex items-center gap-2">
             <CounselMark className="h-6 w-6" />
-            <span className="text-[12px] font-semibold">Okafor &amp; Partners</span>
+            <span className="text-[12px] font-semibold">Hartley &amp; Okafor</span>
           </div>
           <Bell className="h-4 w-4 text-muted-foreground" />
         </div>

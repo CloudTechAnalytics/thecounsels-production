@@ -32,7 +32,7 @@ type PartnerForm = {
   agreement_signed_on: string; status: PartnerStatus; ended_on: string; forfeited: boolean; notes: string
 }
 const blank: PartnerForm = {
-  full_name: '', email: '', phone: '', country: 'NG', address: '', bank_name: '', account_name: '', account_number: '',
+  full_name: '', email: '', phone: '', country: null, address: '', bank_name: '', account_name: '', account_number: '',
   commission_rate: '20', commission_months: '12', conversion_window_months: '6', agreement_signed_on: today(),
   status: 'active', ended_on: '', forfeited: false, notes: '',
 }

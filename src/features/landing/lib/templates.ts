@@ -119,10 +119,10 @@ export const TEMPLATES: TemplateDoc[] = [
       kind: 'sheet',
       columns: ['Date', 'Client', 'Matter', 'Work done', 'Hours', 'Billable?'],
       rows: [
-        ['13/10', 'Bello Ltd', 'MAT-014', 'Reviewed hearing notice', '0.50', 'Yes'],
-        ['13/10', 'Okon (estate)', 'MAT-022', 'Drafted letter to registry', '1.25', 'Yes'],
+        ['13/10', 'Bellamy Ltd', 'MAT-014', 'Reviewed hearing notice', '0.50', 'Yes'],
+        ['13/10', 'Estate of Chen', 'MAT-022', 'Drafted letter to registry', '1.25', 'Yes'],
         ['13/10', 'Internal', '—', 'Team meeting', '1.00', 'No'],
-        ['14/10', 'Bello Ltd', 'MAT-014', 'Appearance: Federal High Court', '3.00', 'Yes'],
+        ['14/10', 'Bellamy Ltd', 'MAT-014', 'Appearance: High Court', '3.00', 'Yes'],
       ],
     },
     steps: [

@@ -1,7 +1,7 @@
 import { formatNaira } from '@/shared/lib/format'
 import { esc, facts, letterhead, openPrintDocument, printDate, signatureBlock, type PrintFirm } from '@/shared/lib/print-document'
 import type { PartnerRow } from '@/shared/types/growth.types'
-import { MIN_PAYOUT, monthLabel, type Statement } from './commission'
+import { minPayout, monthLabel, type Statement } from './commission'
 
 /** The Counsel's own letterhead (CloudTech Analytics is the contracting company). */
 export function counselLetterhead(): PrintFirm {
@@ -9,7 +9,6 @@ export function counselLetterhead(): PrintFirm {
     name: 'The Counsel',
     legal_name: 'CloudTech Analytics',
     logo_url: `${window.location.origin}/brand/counsel-symbol-gold.svg`,
-    phone: '+234 813 386 0143',
     billing_email: 'cloudtechanalytics.consultant@gmail.com',
     website: 'thecounsels.org',
   }
@@ -47,7 +46,7 @@ export function printPartnerStatement(partner: PartnerRow, st: Statement, opts: 
     .join('')
 
   const due = st.closingBalance
-  const carry = due > 0 && due < MIN_PAYOUT
+  const carry = due > 0 && due < minPayout(st.currency)
 
   const body = `
     <section class="parties">
@@ -81,7 +80,7 @@ export function printPartnerStatement(partner: PartnerRow, st: Statement, opts: 
     <div class="note">
       Commission is ${Number(partner.commission_rate)}% of subscription fees actually received from each referred firm in the
       ${partner.commission_months} months from its first payment, excluding taxes, refunds and chargebacks (Referral Partnership
-      Agreement, clause 5).${carry ? ` The balance is below ${money(MIN_PAYOUT)} and may be carried forward to the next statement (clause 8.3).` : ''}
+      Agreement, clause 5).${carry ? ` The balance is below ${money(minPayout(st.currency))} and may be carried forward to the next statement (clause 8.3).` : ''}
       Please raise any query within 30 days of receiving this statement (clause 8.7).
     </div>
     <div class="sigs">${signatureBlock('For CloudTech Analytics', opts.preparedBy ?? 'John Adeleke', 'Founder & CEO')}</div>

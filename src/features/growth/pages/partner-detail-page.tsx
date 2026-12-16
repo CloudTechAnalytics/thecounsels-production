@@ -38,7 +38,7 @@ import { copyText } from './partners-page'
 import { PARTNER_STATUS, PartnerDialog, PayoutDialog, RecordPaymentDialog, RegisterReferralDialog } from '../components/partner-dialogs'
 import { Field } from '../components/growth-ui'
 import { countryName } from '../lib/constants'
-import { MIN_PAYOUT, acknowledgeBy, buildStatement, conversionDeadline, monthLabel, partnerTotals, referralProgress, statementMonths } from '../lib/commission'
+import { minPayout, acknowledgeBy, buildStatement, conversionDeadline, monthLabel, partnerTotals, referralProgress, statementMonths } from '../lib/commission'
 import { printPartnerStatement } from '../lib/print-partner-statement'
 import { Tile } from './partners-page'
 
@@ -215,7 +215,7 @@ export function PartnerDetailPage() {
         <Tile label="Status" value={<Badge variant={PARTNER_STATUS[partner.status].variant} className="text-sm">{PARTNER_STATUS[partner.status].label}</Badge>} hint={partner.agreement_signed_on ? `Signed ${d(partner.agreement_signed_on)}` : 'Agreement date not recorded'} />
         <Tile label="Earned" value={formatNaira(totals.earned, totals.currency)} />
         <Tile label="Paid out" value={formatNaira(totals.paid, totals.currency)} />
-        <Tile label="Owed" value={formatNaira(totals.owed, totals.currency)} tone={totals.owed >= MIN_PAYOUT ? 'warn' : undefined} hint={totals.owed > 0 && totals.owed < MIN_PAYOUT ? `Under ${formatNaira(MIN_PAYOUT)}: may carry forward` : undefined} />
+        <Tile label="Owed" value={formatNaira(totals.owed, totals.currency)} tone={totals.owed >= minPayout(totals.currency) ? 'warn' : undefined} hint={totals.owed > 0 && totals.owed < minPayout(totals.currency) ? `Under ${formatNaira(minPayout(totals.currency), totals.currency)}: may carry forward` : undefined} />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">

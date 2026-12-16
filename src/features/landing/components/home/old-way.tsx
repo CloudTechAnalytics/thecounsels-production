@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils'
 
 const THREAD: { who: string; text: string; time: string; me?: boolean }[] = [
   { who: 'Tunde', text: 'Is the shipping hearing today or tomorrow??', time: '07:52' },
-  { who: 'Amaka', text: 'I thought it was Thursday', time: '07:55' },
+  { who: 'Sarah', text: 'I thought it was Thursday', time: '07:55' },
   { who: 'You', text: 'Who has the hearing notice?', time: '07:58', me: true },
   { who: 'Daniel', text: 'check the registry email', time: '08:04' },
   { who: 'Tunde', text: 'which email??', time: '08:05' },

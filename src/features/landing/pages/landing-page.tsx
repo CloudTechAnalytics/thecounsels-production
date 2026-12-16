@@ -35,8 +35,8 @@ import { useTrackedPage } from '@/shared/lib/analytics'
 import { ChatWidget } from '@/features/growth/webchat/chat-widget'
 
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
-const CONTACT_PHONE_DISPLAY = '+234 813 386 0143'
-const CONTACT_PHONE_TEL = '+2348133860143'
+/** Shown as "WhatsApp us" (no country code on the page: The Counsel is for firms everywhere). */
+const CONTACT_WHATSAPP = 'https://wa.me/2348133860143'
 
 const SEGMENTS = [
   {
@@ -345,8 +345,8 @@ export function LandingPage() {
                   {CONTACT_EMAIL}
                 </a>
                 <span className="hidden text-foreground/20 sm:inline">•</span>
-                <a href={`tel:${CONTACT_PHONE_TEL}`} className="transition-colors hover:text-primary">
-                  {CONTACT_PHONE_DISPLAY}
+                <a href={CONTACT_WHATSAPP} target="_blank" rel="noreferrer" className="transition-colors hover:text-primary">
+                  WhatsApp us
                 </a>
               </div>
             </Rise>
@@ -451,8 +451,8 @@ export function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <a href={`tel:${CONTACT_PHONE_TEL}`} className="transition-colors hover:text-primary">
-                    {CONTACT_PHONE_DISPLAY}
+                  <a href={CONTACT_WHATSAPP} target="_blank" rel="noreferrer" className="transition-colors hover:text-primary">
+                    WhatsApp us
                   </a>
                 </li>
               </ul>

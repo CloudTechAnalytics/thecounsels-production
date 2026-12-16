@@ -30,6 +30,7 @@ import {
 import { TimeEntryDialog, ExpenseDialog } from '@/features/billing/components/log-dialogs'
 import { TimeEntriesTab } from '@/features/billing/components/time-entries-tab'
 import { PaymentsTab } from '@/features/billing/components/payments-tab'
+import { TrustTab } from '@/features/billing/components/trust-tab'
 import { GenerateInvoiceDialog, InvoiceDetailDialog } from '@/features/billing/components/invoice-dialogs'
 import { LogPaymentDialog } from '@/features/billing/components/log-payment-dialog'
 import { EXPENSE_CATEGORIES, INVOICE_STATUS_META, isInvoiceOverdue, type ExpenseRow, type InvoiceRow } from '@/features/billing/types'
@@ -133,12 +134,13 @@ export function BillingPage() {
   const { has } = usePermissions()
   const canFinancials = has('reports.financial')
   const canInvoice = has('invoices.manage')
+  const canTrust = has('trust.manage') || canFinancials
   const branchScope = useBranchScope()
   // Firm-wide financials are restricted; everyone else gets their own numbers.
   const stats = useBillingStats(canFinancials ? activeOrgId : null, branchScope.selectedBranchId || null)
   const personal = usePersonalStats(canFinancials ? null : activeOrgId, userId)
   const invoices = useInvoices(activeOrgId)
-  const [tab, setTab] = React.useState<'overview' | 'invoices' | 'payments' | 'expenses' | 'time'>('overview')
+  const [tab, setTab] = React.useState<'overview' | 'invoices' | 'payments' | 'trust' | 'expenses' | 'time'>('overview')
 
   const [timeOpen, setTimeOpen] = React.useState(false)
   const [expenseOpen, setExpenseOpen] = React.useState(false)
@@ -149,14 +151,21 @@ export function BillingPage() {
   // Invoicing and collections are the core financial workflow now — this
   // just reorders which tabs render first and which action reads as
   // primary; every existing tab/dialog underneath is untouched.
-  const tabs = (canInvoice ? (['overview', 'invoices', 'payments', 'expenses', 'time'] as const) : (['overview', 'expenses', 'time'] as const))
-  const TAB_LABEL: Record<(typeof tabs)[number], string> = { overview: 'Overview', invoices: 'Invoices', payments: 'Payments', expenses: 'Expenses', time: 'Time entries' }
+  type Tab = 'overview' | 'invoices' | 'payments' | 'trust' | 'expenses' | 'time'
+  const tabs: Tab[] = [
+    'overview',
+    ...(canInvoice ? (['invoices', 'payments'] as Tab[]) : []),
+    ...(canTrust ? (['trust'] as Tab[]) : []),
+    'expenses',
+    'time',
+  ]
+  const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', invoices: 'Invoices', payments: 'Payments', trust: 'Trust', expenses: 'Expenses', time: 'Time entries' }
 
   return (
     <div>
       <PageHeader
         title="Billing"
-        description="Invoicing, payments, time and expenses."
+        description="Invoicing, payments, trust accounts, time and expenses."
         actions={
           <div className="flex flex-wrap gap-2">
             {canInvoice && <Button onClick={() => setGenOpen(true)}><Receipt className="h-4 w-4" /> Generate invoice</Button>}
@@ -168,7 +177,7 @@ export function BillingPage() {
       />
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border">
-        <div className="flex gap-1">
+        <div className="-mb-px flex max-w-full gap-1 overflow-x-auto">
           {tabs.map((t) => (
             <button
               key={t}
@@ -203,6 +212,7 @@ export function BillingPage() {
         {tab === 'expenses' && <ExpensesTab />}
         {tab === 'invoices' && canInvoice && <InvoicesTab invoices={invoices} onOpen={setInvoiceId} />}
         {tab === 'payments' && canInvoice && <PaymentsTab onViewInvoice={setInvoiceId} />}
+        {tab === 'trust' && canTrust && <TrustTab />}
       </div>
 
       <TimeEntryDialog open={timeOpen} onOpenChange={setTimeOpen} />

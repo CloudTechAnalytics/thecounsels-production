@@ -79,6 +79,61 @@ type Timestamps = {
   updated_at: string
 }
 
+// ── Trust accounting (0231) ───────────────────────────────────────────────────
+export type TrustAccountKind = 'iolta' | 'trust' | 'client'
+export type TrustEntryKind = 'deposit' | 'disbursement' | 'fee_transfer' | 'reversal'
+export type TrustAccountRow = {
+  id: string
+  organization_id: string
+  name: string
+  kind: TrustAccountKind
+  bank_name: string | null
+  account_last4: string | null
+  currency: string
+  is_active: boolean
+  opened_on: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+export type TrustTransactionRow = {
+  id: string
+  organization_id: string
+  trust_account_id: string
+  client_id: string
+  matter_id: string | null
+  kind: TrustEntryKind
+  direction: 1 | -1
+  amount: number
+  entry_date: string
+  reference: string | null
+  counterparty: string | null
+  memo: string | null
+  invoice_id: string | null
+  payment_id: string | null
+  reverses_id: string | null
+  voided_at: string | null
+  void_reason: string | null
+  created_by: string | null
+  created_at: string
+}
+export type TrustReconciliationRow = {
+  id: string
+  organization_id: string
+  trust_account_id: string
+  statement_date: string
+  statement_balance: number
+  register_balance: number
+  client_ledgers_total: number
+  negative_ledgers: number
+  difference: number
+  is_balanced: boolean
+  notes: string | null
+  reconciled_by: string | null
+  created_at: string
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -2847,6 +2902,28 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['invoice_items']['Insert']>
         Relationships: []
       }
+      trust_accounts: {
+        Row: TrustAccountRow
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
+      trust_transactions: {
+        Row: TrustTransactionRow
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          { foreignKeyName: 'trust_transactions_client_id_fkey'; columns: ['client_id']; isOneToOne: false; referencedRelation: 'clients'; referencedColumns: ['id'] },
+          { foreignKeyName: 'trust_transactions_matter_id_fkey'; columns: ['matter_id']; isOneToOne: false; referencedRelation: 'matters'; referencedColumns: ['id'] },
+          { foreignKeyName: 'trust_transactions_invoice_id_fkey'; columns: ['invoice_id']; isOneToOne: false; referencedRelation: 'invoices'; referencedColumns: ['id'] },
+        ]
+      }
+      trust_reconciliations: {
+        Row: TrustReconciliationRow
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
       payments: {
         Row: {
           id: string
@@ -3275,6 +3352,22 @@ export interface Database {
     }
     Views: { [_ in never]: never }
     Functions: {
+      trust_save_account: {
+        Args: { p_org: string; p_id: string | null; p_name: string; p_kind: string; p_bank_name: string | null; p_account_last4: string | null; p_opened_on: string | null; p_notes: string | null; p_is_active?: boolean }
+        Returns: string
+      }
+      trust_record: {
+        Args: { p_account: string; p_client: string; p_matter: string | null; p_kind: string; p_amount: number; p_entry_date: string; p_reference?: string | null; p_counterparty?: string | null; p_memo?: string | null; p_invoice?: string | null }
+        Returns: string
+      }
+      trust_reverse: {
+        Args: { p_transaction: string; p_reason: string }
+        Returns: string
+      }
+      trust_reconcile: {
+        Args: { p_account: string; p_statement_date: string; p_statement_balance: number; p_notes?: string | null }
+        Returns: TrustReconciliationRow
+      }
       is_platform_admin: { Args: Record<string, never>; Returns: boolean }
       platform_resource_usage: {
         Args: Record<string, never>

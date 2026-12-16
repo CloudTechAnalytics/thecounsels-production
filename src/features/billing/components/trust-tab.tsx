@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { format } from 'date-fns'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Download, Landmark, Plus, Receipt, Scale, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Download, Landmark, Plus, Receipt, Scale, Trash2, Undo2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { useClients } from '@/features/clients/hooks/use-clients'
@@ -8,6 +8,8 @@ import { useMatters } from '@/features/matters/hooks/use-matters'
 import { useInvoices } from '@/features/billing/hooks/use-billing'
 import {
   useDeleteTrustAccount,
+  useDeleteTrustEntry,
+  useDeleteTrustReconciliation,
   useReconcileTrust,
   useRecordTrust,
   useReverseTrust,
@@ -36,7 +38,7 @@ import { errorMessage } from '@/shared/lib/errors'
 import { formatNaira } from '@/shared/lib/format'
 import { currencySymbol } from '@/shared/lib/firm-region'
 import { cn } from '@/shared/lib/utils'
-import type { TrustAccountKind, TrustAccountRow } from '@/shared/types/database.types'
+import type { TrustAccountKind, TrustAccountRow, TrustReconciliationRow } from '@/shared/types/database.types'
 
 const NONE = '__none__'
 const today = () => format(new Date(), 'yyyy-MM-dd')
@@ -104,7 +106,7 @@ function AccountDialog({ open, onOpenChange, account, onSaved, unused, onDeleted
           )}
         </div>
         {account && !unused && (
-          <p className="text-xs text-muted-foreground">This account has entries, so it can be closed but not deleted: trust records must be kept.</p>
+          <p className="text-xs text-muted-foreground">This account has entries or reconciliations. Delete those first if you want to delete the account, or simply close it.</p>
         )}
         {account && unused && confirmDelete && (
           <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
@@ -268,14 +270,68 @@ function ReverseDialog({ tx, onOpenChange, money }: { tx: TrustTransaction | nul
         <DialogHeader>
           <DialogTitle>Reverse this entry?</DialogTitle>
           <DialogDescription>
-            {ENTRY_LABEL[tx.kind]} of {money(Number(tx.amount))} for {tx.client?.display_name} on {d(tx.entry_date)}. Trust records are never deleted: a reversing entry is
-            added today and the original is marked reversed.{tx.payment_id ? ' The payment it made on the invoice is removed too.' : ''}
+            {ENTRY_LABEL[tx.kind]} of {money(Number(tx.amount))} for {tx.client?.display_name} on {d(tx.entry_date)}. A reversing entry is added today and the original
+            stays, marked reversed, so the correction is visible in the ledger.{tx.payment_id ? ' The payment it made on the invoice is removed too.' : ''}
           </DialogDescription>
         </DialogHeader>
         <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Entered against the wrong client" /></Field>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button variant="destructive" onClick={submit} loading={reverse.isPending}>Reverse</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Delete an entry or a reconciliation, with a reason (kept in the audit log). */
+function DeleteDialog({
+  target, onOpenChange, money,
+}: {
+  target: { kind: 'entry'; tx: TrustTransaction; paired: boolean } | { kind: 'reconciliation'; rec: TrustReconciliationRow } | null
+  onOpenChange: (o: boolean) => void
+  money: (n: number) => string
+}) {
+  const delEntry = useDeleteTrustEntry()
+  const delRec = useDeleteTrustReconciliation()
+  const [reason, setReason] = React.useState('')
+  React.useEffect(() => setReason(''), [target])
+  if (!target) return null
+  const busy = delEntry.isPending || delRec.isPending
+  const submit = async () => {
+    if (!reason.trim()) return toast.error('Give the reason')
+    try {
+      if (target.kind === 'entry') await delEntry.mutateAsync({ id: target.tx.id, reason: reason.trim() })
+      else await delRec.mutateAsync({ id: target.rec.id, reason: reason.trim() })
+      toast.success(target.kind === 'entry' ? 'Entry deleted' : 'Reconciliation deleted')
+      onOpenChange(false)
+    } catch (err) {
+      toast.error('Not deleted', { description: errorMessage(err) })
+    }
+  }
+  const tx = target.kind === 'entry' ? target.tx : null
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{tx ? 'Delete this entry?' : 'Delete this reconciliation?'}</DialogTitle>
+          <DialogDescription>
+            {tx ? (
+              <>
+                {ENTRY_LABEL[tx.kind]} of {money(Number(tx.amount))} for {tx.client?.display_name} on {d(tx.entry_date)}.
+                {target.kind === 'entry' && target.paired ? ' It was reversed, so the entry and its reversal are deleted together.' : ''}
+                {tx.payment_id ? ' The payment it made on the invoice is removed too.' : ''} It disappears from the ledger and register.
+              </>
+            ) : (
+              <>Reconciliation for {target.kind === 'reconciliation' ? d(target.rec.statement_date) : ''}. You can reconcile that date again afterwards.</>
+            )}{' '}
+            A copy, your name and the reason are kept in the firm’s audit log.
+          </DialogDescription>
+        </DialogHeader>
+        <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx ? 'e.g. Entered twice' : 'e.g. Wrong statement date'} /></Field>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="destructive" onClick={submit} loading={busy}><Trash2 className="h-4 w-4" /> Delete</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -302,6 +358,7 @@ export function TrustTab() {
   const [entry, setEntry] = React.useState<{ kind: EntryKind; client?: string | null } | null>(null)
   const [ledgerClient, setLedgerClient] = React.useState<string | null>(null)
   const [reversing, setReversing] = React.useState<TrustTransaction | null>(null)
+  const [deleting, setDeleting] = React.useState<{ kind: 'entry'; tx: TrustTransaction; paired: boolean } | { kind: 'reconciliation'; rec: TrustReconciliationRow } | null>(null)
   const [rec, setRec] = React.useState({ date: format(new Date(), 'yyyy-MM-dd'), balance: '', notes: '' })
 
   if (error) return <Card className="p-6 text-sm text-destructive">Could not load trust accounts: {errorMessage(error)}</Card>
@@ -430,8 +487,13 @@ export function TrustTab() {
                     <span className={cn('shrink-0 font-semibold tabular-nums', t.direction === -1 && 'text-destructive')}>{t.direction === -1 ? '−' : '+'}{money(Number(t.amount))}</span>
                   </div>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{[t.counterparty, t.reference, t.memo].filter(Boolean).join(' · ')}</p>
-                  {canManage && t.kind !== 'reversal' && !t.voided_at && (
-                    <Button size="sm" variant="ghost" className="mt-1 h-8 px-2" onClick={() => setReversing(t)}><Undo2 className="h-3.5 w-3.5" /> Reverse</Button>
+                  {canManage && (
+                    <div className="mt-1 flex gap-1">
+                      {t.kind !== 'reversal' && !t.voided_at && (
+                        <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setReversing(t)}><Undo2 className="h-3.5 w-3.5" /> Reverse</Button>
+                      )}
+                      <Button size="sm" variant="ghost" className="h-8 px-2 text-destructive hover:text-destructive" onClick={() => setDeleting({ kind: 'entry', tx: t, paired: Boolean(t.voided_at || t.reverses_id) })}><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
+                    </div>
                   )}
                 </Card>
               ))}
@@ -461,8 +523,13 @@ export function TrustTab() {
                       <TableCell className={cn('text-right tabular-nums', t.direction === -1 && 'text-destructive')}>{t.direction === -1 ? '−' : '+'}{money(Number(t.amount))}</TableCell>
                       <TableCell className="text-right font-medium tabular-nums no-underline">{money(t.running)}</TableCell>
                       <TableCell className="text-right">
-                        {canManage && t.kind !== 'reversal' && !t.voided_at && (
-                          <Button size="sm" variant="ghost" onClick={() => setReversing(t)} aria-label="Reverse"><Undo2 className="h-4 w-4" /></Button>
+                        {canManage && (
+                          <div className="flex justify-end gap-0.5 no-underline">
+                            {t.kind !== 'reversal' && !t.voided_at && (
+                              <Button size="sm" variant="ghost" onClick={() => setReversing(t)} aria-label="Reverse" title="Reverse"><Undo2 className="h-4 w-4" /></Button>
+                            )}
+                            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleting({ kind: 'entry', tx: t, paired: Boolean(t.voided_at || t.reverses_id) })} aria-label="Delete" title="Delete"><Trash2 className="h-4 w-4" /></Button>
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
@@ -508,6 +575,11 @@ export function TrustTab() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={r.is_balanced ? 'success' : 'destructive'}>{r.is_balanced ? 'Balanced' : `Off by ${money(Number(r.difference))}`}</Badge>
+                      {canManage && (
+                        <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" aria-label="Delete reconciliation" title="Delete" onClick={() => setDeleting({ kind: 'reconciliation', rec: r })}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                       <Button size="sm" variant="ghost" aria-label="Download report"
                         onClick={() => printReconciliation(firm, account, r, ledgerAt(r.statement_date), profile?.full_name ?? null)}>
                         <Download className="h-4 w-4" />
@@ -540,9 +612,17 @@ export function TrustTab() {
                         <p>{d(t.entry_date)} · {ENTRY_LABEL[t.kind]}</p>
                         <p className="truncate text-xs text-muted-foreground">{[t.matter?.matter_number, t.counterparty, t.reference, t.invoice?.invoice_number ? `Invoice ${t.invoice.invoice_number}` : null, t.memo].filter(Boolean).join(' · ')}</p>
                       </div>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <p className={cn(t.direction === -1 && 'text-destructive')}>{t.direction === -1 ? '−' : '+'}{money(Number(t.amount))}</p>
-                        <p className="text-xs text-muted-foreground no-underline">{money(t.running)}</p>
+                      <div className="flex shrink-0 items-start gap-1">
+                        <div className="text-right tabular-nums">
+                          <p className={cn(t.direction === -1 && 'text-destructive')}>{t.direction === -1 ? '−' : '+'}{money(Number(t.amount))}</p>
+                          <p className="text-xs text-muted-foreground no-underline">{money(t.running)}</p>
+                        </div>
+                        {canManage && (
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" aria-label="Delete entry" title="Delete"
+                            onClick={() => setDeleting({ kind: 'entry', tx: t, paired: Boolean(t.voided_at || t.reverses_id) })}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                       </div>
                     </li>
                   ))}
@@ -572,6 +652,7 @@ export function TrustTab() {
       />
       {entry && <EntryDialog open onOpenChange={(o) => !o && setEntry(null)} kind={entry.kind} account={account} txns={txns} presetClient={entry.client} />}
       <ReverseDialog tx={reversing} onOpenChange={(o) => !o && setReversing(null)} money={money} />
+      <DeleteDialog target={deleting} onOpenChange={(o) => !o && setDeleting(null)} money={money} />
     </div>
   )
 }

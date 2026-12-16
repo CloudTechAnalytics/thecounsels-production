@@ -68,6 +68,17 @@ export const trustService = {
     if (error) throw error
   },
 
+  /** Delete an entry (a reversed pair goes together); audit-logged with a copy (0234). */
+  async deleteEntry(id: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc('trust_delete_entry', { p_transaction: id, p_reason: reason })
+    if (error) throw error
+  },
+
+  async deleteReconciliation(id: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc('trust_delete_reconciliation', { p_reconciliation: id, p_reason: reason })
+    if (error) throw error
+  },
+
   async reverse(id: string, reason: string): Promise<void> {
     const { error } = await supabase.rpc('trust_reverse', { p_transaction: id, p_reason: reason })
     if (error) throw error
@@ -114,6 +125,14 @@ export function useDeleteTrustAccount() {
 export function useRecordTrust() {
   const invalidate = useInvalidateTrust()
   return useMutation({ mutationFn: trustService.record, onSuccess: invalidate })
+}
+export function useDeleteTrustEntry() {
+  const invalidate = useInvalidateTrust()
+  return useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => trustService.deleteEntry(id, reason), onSuccess: invalidate })
+}
+export function useDeleteTrustReconciliation() {
+  const invalidate = useInvalidateTrust()
+  return useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => trustService.deleteReconciliation(id, reason), onSuccess: invalidate })
 }
 export function useReverseTrust() {
   const invalidate = useInvalidateTrust()

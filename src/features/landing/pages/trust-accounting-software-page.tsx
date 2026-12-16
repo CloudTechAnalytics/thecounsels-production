@@ -13,7 +13,7 @@ const AREAS = [
   { icon: Ban, title: 'No overdrawn clients', text: 'A payment that would take a client below zero is refused before it is recorded, so one client’s money can never cover another’s.' },
   { icon: ReceiptText, title: 'Pay invoices from trust', text: 'Move earned fees to the firm and pay the client’s invoice in one step. The invoice shows the payment as “From trust”.' },
   { icon: Scale, title: 'Three-way reconciliation', text: 'Enter the bank statement balance and it is checked against the trust register and the total of every client ledger.' },
-  { icon: Undo2, title: 'Nothing edited or deleted', text: 'Mistakes are corrected with a reversing entry, so the original stays on record with the reason, as auditors expect.' },
+  { icon: Undo2, title: 'Corrections with a trail', text: 'Reverse a mistake so it stays visible in the ledger, or delete it with a reason. Either way the audit log keeps a copy.' },
   { icon: FileDown, title: 'Ledger and reconciliation PDFs', text: 'Download a client’s trust ledger or a signed-off reconciliation report on your firm’s letterhead.' },
   { icon: ShieldCheck, title: 'Only the right people', text: 'Only partners and finance can move trust money. Everyone else sees nothing, and every action is in the audit log.' },
 ]
@@ -37,7 +37,7 @@ const FAQS = [
   },
   {
     q: 'What happens if I record something wrongly?',
-    a: 'You reverse it with a reason. The Counsel never edits or deletes trust entries: the reversal is added and the original is marked reversed, so the history stays complete. Reversing a fee transfer also removes its payment from the invoice.',
+    a: 'Reverse it, which adds a correcting entry and keeps the original visible, marked reversed. Partners and finance can also delete an entry with a reason; the audit log keeps a copy of what was deleted, by whom and when. Neither can take a client’s balance below zero, and undoing a fee transfer also removes its payment from the invoice.',
   },
   {
     q: 'Is trust accounting an extra cost?',

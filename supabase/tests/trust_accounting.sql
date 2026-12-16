@@ -112,5 +112,58 @@ begin
     if v_left = 0 then log := log || ' delete_unused=ok'; else fails := fails + 1; log := log || ' delete_unused=FAILED'; end if;
   end;
 
+  -- 0234: managers can delete entries and reconciliations, safely
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_mgr, 'role', 'authenticated')::text, true);
+  declare v_acc2 uuid; v_d uuid; v_p uuid; v_f uuid; v_r uuid; v_n2 int; v_bal2 numeric; v_paid2 numeric; v_rec2 public.trust_reconciliations; v_audit int;
+  begin
+    v_acc2 := public.trust_save_account(v_org, null, 'Zz Delete Test', 'trust', null, null, null, null, true);
+    v_d := public.trust_record(v_acc2, v_client, null, 'deposit', 1000, current_date);
+    v_p := public.trust_record(v_acc2, v_client, null, 'disbursement', 700, current_date);
+    begin  -- deleting the deposit would leave -700
+      perform public.trust_delete_entry(v_d, 'test');
+      fails := fails + 1; log := log || ' delete_overdraw=ALLOWED';
+    exception when others then log := log || ' delete_overdraw=blocked'; end;
+    begin
+      perform public.trust_delete_entry(v_p, '');
+      fails := fails + 1; log := log || ' delete_no_reason=ALLOWED';
+    exception when others then log := log || ' delete_no_reason=blocked'; end;
+    perform public.trust_delete_entry(v_p, 'Entered twice');
+    reset role;
+    select coalesce(sum(direction*amount),0) into v_bal2 from public.trust_transactions where trust_account_id = v_acc2;
+    select count(*) into v_audit from public.audit_logs where action = 'trust.entry_deleted' and metadata->>'reason' = 'Entered twice';
+    if v_bal2 = 1000 and v_audit = 1 then log := log || ' delete_entry=ok+audited'; else fails := fails + 1; log := log || format(' delete_entry=%s/%s', v_bal2, v_audit); end if;
+    perform set_config('role', 'authenticated', true);
+    -- fee transfer paying the invoice, then delete it: payment goes too
+    v_f := public.trust_record(v_acc2, v_client, null, 'fee_transfer', 100, current_date, null, null, null, v_inv);
+    perform public.trust_delete_entry(v_f, 'Wrong invoice');
+    reset role;
+    select amount_paid into v_paid2 from public.invoices where id = v_inv;
+    if v_paid2 = 0 then log := log || ' delete_fee_unpays_invoice=ok'; else fails := fails + 1; log := log || ' delete_fee_invoice=' || v_paid2; end if;
+    perform set_config('role', 'authenticated', true);
+    -- reversed pair is removed together
+    v_r := public.trust_record(v_acc2, v_client, null, 'disbursement', 50, current_date);
+    perform public.trust_reverse(v_r, 'oops');
+    perform public.trust_delete_entry((select id from public.trust_transactions where reverses_id = v_r), 'clean up');
+    reset role;
+    select count(*) into v_n2 from public.trust_transactions where id = v_r or reverses_id = v_r;
+    if v_n2 = 0 then log := log || ' delete_pair=ok'; else fails := fails + 1; log := log || ' delete_pair=' || v_n2; end if;
+    perform set_config('role', 'authenticated', true);
+    v_rec2 := public.trust_reconcile(v_acc2, current_date, 1000, null);
+    perform public.trust_delete_reconciliation(v_rec2.id, 'Wrong statement date');
+    reset role;
+    select count(*) into v_n2 from public.trust_reconciliations where id = v_rec2.id;
+    if v_n2 = 0 then log := log || ' delete_reconciliation=ok'; else fails := fails + 1; log := log || ' delete_reconciliation=FAILED'; end if;
+    if v_staff is not null then
+      perform set_config('role', 'authenticated', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+      begin
+        perform public.trust_delete_entry(v_d, 'staff');
+        fails := fails + 1; log := log || ' staff_delete_entry=ALLOWED';
+      exception when others then log := log || ' staff_delete_entry=blocked'; end;
+      reset role;
+    end if;
+  end;
+
   raise exception 'RESULTS:% failures=%', log, fails;
 end $$;

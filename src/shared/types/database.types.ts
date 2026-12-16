@@ -3364,6 +3364,14 @@ export interface Database {
         Args: { p_account: string }
         Returns: undefined
       }
+      trust_delete_entry: {
+        Args: { p_transaction: string; p_reason: string }
+        Returns: undefined
+      }
+      trust_delete_reconciliation: {
+        Args: { p_reconciliation: string; p_reason: string }
+        Returns: undefined
+      }
       trust_reverse: {
         Args: { p_transaction: string; p_reason: string }
         Returns: string

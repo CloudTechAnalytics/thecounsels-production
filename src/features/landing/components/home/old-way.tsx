@@ -9,7 +9,7 @@ const THREAD: { who: string; text: string; time: string; me?: boolean }[] = [
   { who: 'Tunde', text: 'Is the shipping hearing today or tomorrow??', time: '07:52' },
   { who: 'Sarah', text: 'I thought it was Thursday', time: '07:55' },
   { who: 'You', text: 'Who has the hearing notice?', time: '07:58', me: true },
-  { who: 'Daniel', text: 'check the registry email', time: '08:04' },
+  { who: 'Daniel', text: 'check the court’s email', time: '08:04' },
   { who: 'Tunde', text: 'which email??', time: '08:05' },
 ]
 
@@ -60,7 +60,7 @@ export function OldWay() {
           <div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">CS</span>
             <div className="leading-tight">
-              <p className="text-sm font-semibold">Chambers · all staff</p>
+              <p className="text-sm font-semibold">The firm · all staff</p>
               <p className="text-xs text-muted-foreground">Group chat · 52 unread</p>
             </div>
           </div>

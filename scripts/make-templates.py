@@ -114,7 +114,7 @@ def court_diary():
     wb = Workbook()
     ws = wb.active
     ws.title = "Court Diary"
-    cols = ["Date", "Time", "Court", "Division / courtroom", "Suit no.", "Matter (parties)", "Business of the day", "Counsel appearing", "Outcome", "Next date", "Notes"]
+    cols = ["Date", "Time", "Court", "Division / courtroom", "Case no.", "Matter (parties)", "Business of the day", "Counsel appearing", "Outcome", "Next date", "Notes"]
     title(ws, "Court Diary & Cause List Tracker", f"Rows due in the next 7 days turn gold. Past dates with no outcome turn red.    {CREDIT}", len(cols))
     header_row(ws, 4, cols, [12, 8, 22, 18, 16, 32, 18, 20, 24, 12, 30])
     first, last = 5, 204
@@ -123,7 +123,7 @@ def court_diary():
         ws.cell(row=r, column=2).number_format = "hh:mm"
         ws.cell(row=r, column=10).number_format = "dd/mm/yyyy"
     body_grid(ws, first, last, len(cols))
-    dv = DataValidation(type="list", formula1='"Mention,Hearing,Trial,Ruling,Judgment,Report,Adoption of addresses,Motion,Other"', allow_blank=True)
+    dv = DataValidation(type="list", formula1='"Hearing,Status conference / mention,Motion,Trial,Ruling,Judgment,Filing deadline,Report,Other"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add(f"G{first}:G{last}")
     rng = f"A{first}:K{last}"
@@ -163,7 +163,7 @@ def fee_invoice():
     ws["A5"].font = Font(bold=True, color=GOLD)
     ws["A6"] = "[Client name]"
     ws["A7"] = "[Client address]"
-    ws["A8"] = "Re: [Matter description, e.g. Suit No. ___: X v. Y]"
+    ws["A8"] = "Re: [Matter description, e.g. Case No. ___: X v. Y]"
 
     r = 10
     ws.cell(row=r, column=1, value="Professional fees").font = Font(bold=True, size=12, color=INK)
@@ -192,8 +192,8 @@ def fee_invoice():
     r = dis_last + 2
     rows = [
         ("Professional fees", f"=SUM(E{fees_first}:E{fees_last})"),
-        ("VAT rate (set for your country)", 0.075),
-        ("VAT on fees", f"=E{r}*E{r + 1}"),
+        ("Tax rate (VAT / GST / sales tax, if any)", 0),
+        ("Tax on fees", f"=E{r}*E{r + 1}"),
         ("Disbursements", f"=SUM(E{dis_first}:E{dis_last})"),
         ("TOTAL DUE", f"=E{r}+E{r + 2}+E{r + 3}"),
         ("Less: retainer / payments received", 0),
@@ -220,7 +220,7 @@ def fee_invoice():
         "1. Replace everything in [square brackets] with your firm's and the client's details.",
         "2. List professional fees line by line: date, what was done, hours and rate. The amount calculates itself.",
         "3. List disbursements separately: clients expect to see filing fees and travel apart from your fees.",
-        "4. Set the VAT rate for your country (it's pre-filled at 7.5% as an example; change or zero it as needed).",
+        "4. If you charge VAT, GST or sales tax on fees, enter your rate (it starts at 0%).",
         "5. Deduct any retainer already received so the balance due is exactly what the client owes.",
         "6. Number invoices in sequence and never reuse a number.",
         "In The Counsel, unbilled time and disbursements for a matter turn into a numbered draft invoice in one click.",
@@ -287,7 +287,7 @@ def retainer():
     para(d, "This agreement is made on [date] between [Firm name], of [address] (\"the Firm\"), and [Client name], of [address] (\"the Client\").")
     sections = [
         ("1. The matter", [
-            "The Client instructs the Firm to act in: [describe the matter, e.g. 'the recovery of the debt owed by X Ltd', or 'Suit No. ___ between ___ and ___'].",
+            "The Client instructs the Firm to act in: [describe the matter, e.g. 'the recovery of the debt owed by X Ltd', or 'Case No. ___ between ___ and ___'].",
         ]),
         ("2. Scope of work", [
             "The Firm will: [list the work, e.g. review documents, advise, draft and file processes, appear in court up to judgment at first instance].",
@@ -363,7 +363,7 @@ def intake():
         field(d, f)
     para(d, "Conflict check completed by: ______________   Date: __________   Result:  ☐ Clear   ☐ Conflict (do not proceed)")
     heading(d, "4. Deadlines and court dates")
-    for f in ["Next court date or filing deadline", "Suit number and court (if already in court)", "Any limitation period concerns"]:
+    for f in ["Next court date or filing deadline", "Case number and court (if already in court)", "Any limitation period concerns"]:
         field(d, f)
     heading(d, "5. Documents received")
     para(d, "☐ Contract / agreement     ☐ Correspondence     ☐ Court processes     ☐ Title documents     ☐ Other: ______________")

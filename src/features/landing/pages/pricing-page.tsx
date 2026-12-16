@@ -41,7 +41,7 @@ const FAQS = [
   },
   {
     q: 'How do I pay?',
-    a: 'Your Managing Partner subscribes from Firm Settings. Firms in Nigeria pay by card or bank through Paystack. Firms elsewhere pay in US dollars by bank transfer against an invoice we send, with card payment in dollars coming soon.',
+    a: 'Your Managing Partner subscribes from Firm Settings. Plans are billed in US dollars: we send an invoice and you pay by bank transfer, with card payment coming soon. Where we offer local-currency pricing, you can pay locally by card or bank transfer.',
   },
   {
     q: 'What does paying quarterly or yearly save?',
@@ -53,7 +53,7 @@ const FAQS = [
   },
   {
     q: 'What currency do you bill in?',
-    a: 'Firms in Nigeria pay in naira (₦). Firms everywhere else pay in US dollars ($). Use the switch above the plans to see either.',
+    a: 'Prices are in US dollars. We also offer local pricing in some countries, currently in naira (₦) for firms in Nigeria; use the switch above the plans to see it.',
   },
   {
     q: 'What if we outgrow 25 users?',
@@ -65,7 +65,7 @@ export function PricingPage() {
   useSeo({
     title: 'Pricing | The Counsel: Legal Practice Management Software',
     description:
-      'One price for your whole firm, not per user. Plans from $79 a month (₦15,000 in Nigeria), a free 30-day trial, and savings on quarterly, six-monthly and yearly billing.',
+      'One price for your whole firm, not per user. Plans from $79 a month, a free 30-day trial, and savings on quarterly, six-monthly and yearly billing.',
     canonicalPath: '/pricing',
   })
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
@@ -100,7 +100,7 @@ export function PricingPage() {
                     currency === c ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {c === 'USD' ? 'US dollars ($)' : 'Nigeria (₦)'}
+                  {c === 'USD' ? 'US dollars ($)' : 'Naira (₦)'}
                 </button>
               ))}
             </div>

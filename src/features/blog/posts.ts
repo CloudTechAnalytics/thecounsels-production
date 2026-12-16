@@ -247,7 +247,7 @@ export const POSTS: BlogPost[] = [
       { type: 'h2', text: 'Leak one: work that is never recorded' },
       {
         type: 'p',
-        text: 'The smallest pieces of work are the easiest to lose. A ten-minute call with a client, a quick review of a draft agreement, a trip to the registry to collect a certified copy. Each one feels too small to bother recording, yet across a lawyer’s week they add up to hours.',
+        text: 'The smallest pieces of work are the easiest to lose. A ten-minute call with a client, a quick review of a draft agreement, a trip to the court clerk’s office to collect a certified copy. Each one feels too small to bother recording, yet across a lawyer’s week they add up to hours.',
       },
       {
         type: 'p',
@@ -546,7 +546,7 @@ export const POSTS: BlogPost[] = [
     body: [
       {
         type: 'p',
-        text: 'Few things damage a litigation practice faster than a missed court date. A hearing that goes ahead without counsel, a matter struck out, an adjournment that costs the client money: each one is a conversation no lawyer wants to have. And almost every one of them is avoidable.',
+        text: 'Few things damage a litigation practice faster than a missed court date. A hearing that goes ahead without counsel, a case dismissed, an adjournment (continuance) that costs the client money: each one is a conversation no lawyer wants to have. And almost every one of them is avoidable.',
       },
       {
         type: 'p',
@@ -569,7 +569,7 @@ export const POSTS: BlogPost[] = [
       {
         type: 'ul',
         items: [
-          'Record the hearing type: mention, hearing, ruling or judgment.',
+          'Record the hearing type: status conference or mention, hearing, motion, ruling or judgment.',
           'Record the court, the judge and the courtroom where they are known.',
           'Record the outcome afterwards, so the history of the matter is complete.',
           'Never keep a second private copy of a date. Two copies will eventually disagree.',
@@ -591,7 +591,7 @@ export const POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'This is also what makes cover possible. If the lead lawyer is delayed, the backup already knows the matter is theirs, instead of discovering it from a phone call from the registry.',
+        text: 'This is also what makes cover possible. If the lead lawyer is delayed, the backup already knows the matter is theirs, instead of discovering it from a phone call from the court clerk.',
       },
       { type: 'h2', text: 'A weekly check that catches what slips' },
       {
@@ -634,7 +634,7 @@ export const POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: 'Record it separately and draw it down against invoices, so the client always knows how much of it remains. When the balance runs low, a top-up request should follow naturally rather than as a surprise. Say in the engagement letter exactly how the retainer is used and what happens to any unused balance.',
+        text: 'In many countries, including the United States, the United Kingdom, Canada and Australia, money the client has paid but you have not yet earned must be kept in a trust or client account, separate from the firm’s own money, until it is earned. Record it separately and draw it down against invoices, so the client always knows how much of it remains. When the balance runs low, a top-up request should follow naturally rather than as a surprise. Say in the engagement letter exactly how the retainer is used and what happens to any unused balance.',
       },
       { type: 'h2', text: 'WIP (work in progress)' },
       {
@@ -648,7 +648,7 @@ export const POSTS: BlogPost[] = [
       { type: 'h2', text: 'Disbursement' },
       {
         type: 'p',
-        text: 'A disbursement is a cost you pay on the client’s behalf: court filing fees, certified copies, search fees, courier charges, travel to a registry. It is not part of your professional fee and should never be hidden inside it.',
+        text: 'A disbursement is a cost you pay on the client’s behalf: court filing fees, certified copies, search fees, courier charges, travel to a court clerk’s office. It is not part of your professional fee and should never be hidden inside it.',
       },
       {
         type: 'ul',

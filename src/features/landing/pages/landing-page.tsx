@@ -46,7 +46,7 @@ const SEGMENTS = [
   },
   {
     icon: Users,
-    title: 'Small chambers',
+    title: 'Small firms',
     text: 'Get organised as you grow, with a shared calendar, a shared client base, and one source of truth for every matter.',
   },
   {
@@ -56,8 +56,8 @@ const SEGMENTS = [
   },
   {
     icon: Building2,
-    title: 'Enterprise chambers',
-    text: 'Multi-partner visibility, granular role permissions, and firm-wide reporting for chambers running at scale.',
+    title: 'Large firms',
+    text: 'Multi-partner visibility, granular role permissions, and firm-wide reporting for firms running at scale.',
   },
 ]
 
@@ -217,7 +217,7 @@ export function LandingPage() {
               </div>
               <Rise delay={0.15}>
                 <p className="max-w-md text-base text-sidebar-muted sm:text-lg lg:ml-auto">
-                  From a single-desk practice to a multi-partner chambers, the same system scales with you.
+                  From a solo practice to a multi-partner, multi-office firm, the same system scales with you.
                 </p>
               </Rise>
             </div>

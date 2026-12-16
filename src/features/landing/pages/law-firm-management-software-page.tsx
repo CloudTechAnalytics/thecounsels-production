@@ -91,7 +91,7 @@ export function LawFirmManagementSoftwarePage() {
         <section className="mx-auto max-w-4xl px-6 py-16">
           <MaskWords as="h2" text="Built to grow with the firm" className="font-display text-2xl font-semibold sm:text-3xl" />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            A solo practitioner and a twenty-partner chambers use the same system, scoped differently — more
+            A solo practitioner and a twenty-partner firm use the same system, scoped differently — more
             users, more branches, and finer-grained reporting as the firm grows, without switching tools
             partway through. For the pieces that deserve a closer look, see{' '}
             <Link to="/legal-case-management-software" className="text-primary hover:underline">

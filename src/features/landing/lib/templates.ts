@@ -30,16 +30,16 @@ export const TEMPLATES: TemplateDoc[] = [
     name: 'Legal fee invoice',
     seoTitle: 'Free Legal Fee Invoice Template for Law Firms (Excel) | The Counsel',
     seoDescription:
-      'Download a free legal fee invoice template in Excel. Professional fees, disbursements, VAT and retainer deductions calculate automatically. Built for law firms anywhere.',
+      'Download a free legal fee invoice template in Excel. Professional fees, disbursements, tax and retainer deductions calculate automatically. Built for law firms anywhere.',
     h1: 'Free Legal Fee Invoice Template (Excel)',
     file: '/templates/legal-fee-invoice-template.xlsx',
     format: 'Excel',
     intro:
-      'A clean, ready-to-use invoice for legal services. List your professional fees and disbursements, set your VAT rate, deduct any retainer already paid, and the totals work themselves out.',
+      'A clean, ready-to-use invoice for legal services. List your professional fees and disbursements, set your tax rate (VAT, GST or sales tax, if any), deduct any retainer already paid, and the totals work themselves out.',
     includes: [
       'Professional fees table: date, description, hours, rate, amount',
       'Separate disbursements section for filing fees, service and travel',
-      'VAT line with an editable rate (pre-set to 7.5%)',
+      'Tax line for VAT, GST or sales tax, with an editable rate',
       'Retainer / payments-received deduction and balance due',
       'Payment details and terms, ready to fill in',
       'A "How to use" sheet',
@@ -48,18 +48,18 @@ export const TEMPLATES: TemplateDoc[] = [
       kind: 'sheet',
       columns: ['Date', 'Description of work', 'Hours', 'Rate', 'Amount'],
       rows: [
-        ['03/10', 'Review of contract and advice', '2.0', '50,000', '100,000'],
-        ['07/10', 'Drafted and filed writ of summons', '3.5', '50,000', '175,000'],
-        ['', 'Disbursement: filing fees', '', '', '25,000'],
-        ['', 'VAT (7.5%)', '', '', '20,625'],
-        ['', 'BALANCE DUE', '', '', '320,625'],
+        ['03/10', 'Review of contract and advice', '2.0', '350', '700'],
+        ['07/10', 'Drafted and filed the claim', '3.5', '350', '1,225'],
+        ['', 'Disbursement: court filing fee', '', '', '405'],
+        ['', 'Tax (if any)', '', '', '0'],
+        ['', 'BALANCE DUE', '', '', '2,330'],
       ],
     },
     steps: [
       'Download the file and open it in Excel or Google Sheets.',
       'Replace everything in [square brackets] with your firm’s and the client’s details.',
       'List each piece of work with its hours and rate; the amount fills in.',
-      'Add disbursements separately, set the VAT rate for your country, and deduct any retainer received.',
+      'Add disbursements separately, set your tax rate if you charge one, and deduct any retainer received.',
       'Give it the next invoice number in your sequence, save as PDF and send.',
     ],
     guide: [
@@ -71,10 +71,10 @@ export const TEMPLATES: TemplateDoc[] = [
         ],
       },
       {
-        heading: 'Fees, disbursements and VAT',
+        heading: 'Fees, disbursements and tax',
         body: [
           'Professional fees are what you charge for the work itself. Disbursements are costs you paid on the client’s behalf. Show them separately so the client can see which is which.',
-          'VAT rules differ by country and by how your firm is registered, so the template leaves the rate editable. It is pre-filled at 7.5% as an example; change it, or set it to zero, to match your own position.',
+          'Tax on legal fees differs by country and by how your firm is registered: VAT in the UK and EU, GST in Australia, Canada and New Zealand, and usually no sales tax on legal services in most US states. The template starts the rate at 0%; enter your own rate if you charge one.',
         ],
       },
       {
@@ -87,8 +87,8 @@ export const TEMPLATES: TemplateDoc[] = [
     faqs: [
       { q: 'Is this legal invoice template really free?', a: 'Yes. Download it, change it and use it for your firm as often as you like. No sign-up is needed.' },
       { q: 'Can I use it in Google Sheets?', a: 'Yes. Upload the .xlsx file to Google Drive and open it with Google Sheets; the formulas keep working.' },
-      { q: 'How do I change the VAT rate?', a: 'Type your rate into the "VAT rate" cell under the totals. It is pre-set to 7.5%; set it to 0% if VAT does not apply to you.' },
-      { q: 'Should disbursements attract VAT?', a: 'That depends on your country’s tax rules and how the cost was incurred. The template applies VAT to professional fees only; take advice if you are unsure about your position.' },
+      { q: 'How do I add tax?', a: 'Type your rate into the "Tax rate" cell under the totals. It starts at 0%; enter your VAT, GST or sales tax rate if you charge one.' },
+      { q: 'Should disbursements be taxed?', a: 'That depends on your country’s tax rules and how the cost was incurred. The template applies tax to professional fees only; take advice if you are unsure about your position.' },
     ],
     product: {
       pitch: 'In The Counsel, time and disbursements logged against a matter turn into a numbered draft invoice in one click, and payments update its balance automatically.',
@@ -120,7 +120,7 @@ export const TEMPLATES: TemplateDoc[] = [
       columns: ['Date', 'Client', 'Matter', 'Work done', 'Hours', 'Billable?'],
       rows: [
         ['13/10', 'Bellamy Ltd', 'MAT-014', 'Reviewed hearing notice', '0.50', 'Yes'],
-        ['13/10', 'Estate of Chen', 'MAT-022', 'Drafted letter to registry', '1.25', 'Yes'],
+        ['13/10', 'Estate of Chen', 'MAT-022', 'Drafted letter to court clerk', '1.25', 'Yes'],
         ['13/10', 'Internal', '—', 'Team meeting', '1.00', 'No'],
         ['14/10', 'Bellamy Ltd', 'MAT-014', 'Appearance: High Court', '3.00', 'Yes'],
       ],
@@ -142,7 +142,7 @@ export const TEMPLATES: TemplateDoc[] = [
       {
         heading: 'Describe work the way the client will read it',
         body: [
-          'Write each entry as it should appear on the invoice: "Drafted statement of claim", "Telephone attendance on client re settlement", "Appearance at the Federal High Court". Clear entries mean fewer queries and less rewriting at billing time.',
+          'Write each entry as it should appear on the invoice: "Drafted statement of claim", "Telephone attendance on client re settlement", "Appearance at the High Court". Clear entries mean fewer queries and less rewriting at billing time.',
         ],
       },
       {
@@ -176,7 +176,7 @@ export const TEMPLATES: TemplateDoc[] = [
       'Keep every court date in one place: the court, suit number, parties, business of the day, who is appearing, the outcome and the next date. Dates in the coming week light up automatically.',
     includes: [
       'Columns for date, time, court, courtroom, suit number and parties',
-      'Business-of-the-day drop-down: mention, hearing, trial, ruling, judgment and more',
+      'Business-of-the-day drop-down: hearing, status conference, motion, trial, ruling, judgment and more',
       'Outcome and next-date columns for after each sitting',
       'The next 7 days highlighted in gold automatically',
       'Past dates with no outcome recorded flagged in red',
@@ -184,10 +184,10 @@ export const TEMPLATES: TemplateDoc[] = [
     ],
     preview: {
       kind: 'sheet',
-      columns: ['Date', 'Court', 'Suit no.', 'Matter', 'Business', 'Next date'],
+      columns: ['Date', 'Court', 'Case no.', 'Matter', 'Business', 'Next date'],
       rows: [
         ['20/10', 'High Court, Courtroom 4', 'HC/CV/123/2026', 'Bell Ltd v. Apex', 'Hearing', '18/11'],
-        ['21/10', 'Probate Division', 'PD/456/2025', 'Estate of Okafor', 'Mention', '—'],
+        ['21/10', 'Probate Division', 'PD/456/2025', 'Estate of Okafor', 'Status conference', '—'],
         ['23/10', 'Court of Appeal', 'CA/789/2024', 'Reyes & Sons v. Adams', 'Final arguments', '—'],
       ],
     },

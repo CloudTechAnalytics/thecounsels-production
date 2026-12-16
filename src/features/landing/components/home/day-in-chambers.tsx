@@ -99,7 +99,7 @@ export function DayInChambers() {
     <section id="how-it-works" className="relative scroll-mt-16 border-t border-border">
       <div className="mx-auto max-w-6xl px-5 pt-20 sm:px-6 lg:pt-28">
         <Eyebrow>How it works</Eyebrow>
-        <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-6xl" lines={['A day in chambers,', 'on one system.']} />
+        <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-6xl" lines={['A day at the firm,', 'on one system.']} />
         <Rise delay={0.15}>
           <p className="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">From courtroom to collections. Here's how a working day moves through The Counsel.</p>
         </Rise>

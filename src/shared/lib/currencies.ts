@@ -17,6 +17,16 @@ export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number]
  * the codebase needs to change. */
 export const ENABLED_CURRENCIES: readonly SupportedCurrency[] = ['NGN']
 
+/** Currencies a firm can choose a plan in. NGN is paid by card (Paystack);
+ * the others are paid by bank transfer, verified in Platform → Billing,
+ * until Paystack enables them (then add them to ENABLED_CURRENCIES too). */
+export const OFFERED_CURRENCIES: readonly SupportedCurrency[] = ['NGN', 'USD']
+
+/** Can this currency be paid by card at checkout today? */
+export function cardPayable(currency: string | null | undefined): boolean {
+  return (ENABLED_CURRENCIES as readonly string[]).includes(currency || 'NGN')
+}
+
 export const CURRENCY_META: Record<SupportedCurrency, { label: string; symbol: string }> = {
   NGN: { label: 'Nigerian Naira', symbol: '₦' },
   GHS: { label: 'Ghanaian Cedi', symbol: 'GH₵' },
@@ -38,8 +48,7 @@ const COUNTRY_CURRENCY: Record<string, SupportedCurrency> = {
 }
 
 export function defaultCurrencyForCountry(country: string | null | undefined): SupportedCurrency {
+  // Nigeria pays in naira; everyone else is offered US dollars.
   const mapped = (country && COUNTRY_CURRENCY[country]) || 'USD'
-  // Never default to a currency checkout can't actually complete — falls
-  // back to the first enabled one (NGN today) instead.
-  return ENABLED_CURRENCIES.includes(mapped) ? mapped : ENABLED_CURRENCIES[0]
+  return OFFERED_CURRENCIES.includes(mapped) ? mapped : 'USD'
 }

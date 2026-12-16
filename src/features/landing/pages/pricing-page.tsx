@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CheckCircle2, ChevronDown, Users, HardDrive } from 'lucide-react'
@@ -17,7 +17,7 @@ import type { BillingCycle, Plan } from '@/shared/types/database.types'
 import { SiteHeader } from '@/features/landing/components/site-header'
 import { SiteFooter } from '@/features/landing/components/site-footer'
 import { SeoCtaBand } from '@/features/landing/components/seo-cta-band'
-import { PUBLIC_PLANS, naira } from '@/features/landing/lib/pricing-data'
+import { PUBLIC_PLANS, money, pricesFor, visitorCurrency, type PriceCurrency } from '@/features/landing/lib/pricing-data'
 import { MaskWords, Rise } from '@/features/landing/components/motion-kit'
 
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
@@ -41,7 +41,7 @@ const FAQS = [
   },
   {
     q: 'How do I pay?',
-    a: 'Your Managing Partner subscribes from Firm Settings. Card and bank payments are processed securely by Paystack, and every payment is recorded against your firm.',
+    a: 'Your Managing Partner subscribes from Firm Settings. Firms in Nigeria pay by card or bank through Paystack. Firms elsewhere pay in US dollars by bank transfer against an invoice we send, with card payment in dollars coming soon.',
   },
   {
     q: 'What does paying quarterly or yearly save?',
@@ -53,7 +53,7 @@ const FAQS = [
   },
   {
     q: 'What currency do you bill in?',
-    a: 'Prices are shown in naira (₦) today, with US dollar pricing coming soon. Wherever your firm is, start your free trial and we will confirm pricing in your own currency.',
+    a: 'Firms in Nigeria pay in naira (₦). Firms everywhere else pay in US dollars ($). Use the switch above the plans to see either.',
   },
   {
     q: 'What if we outgrow 25 users?',
@@ -65,10 +65,13 @@ export function PricingPage() {
   useSeo({
     title: 'Pricing | The Counsel: Legal Practice Management Software',
     description:
-      'Simple per-firm pricing for law firms of every size. Start a free 30-day trial; plans from ₦15,000 a month with savings on quarterly, six-monthly and yearly billing.',
+      'One price for your whole firm, not per user. Plans from $79 a month (₦15,000 in Nigeria), a free 30-day trial, and savings on quarterly, six-monthly and yearly billing.',
     canonicalPath: '/pricing',
   })
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
+  // Prerendered in USD; switches to naira for visitors in Nigeria once loaded.
+  const [currency, setCurrency] = useState<PriceCurrency>('USD')
+  useEffect(() => setCurrency(visitorCurrency()), [])
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -82,6 +85,26 @@ export function PricingPage() {
             No per-lawyer surprises. Pick the plan that fits your headcount, try it free for 30 days, and
             change it whenever your firm changes.
           </Rise>
+
+          <div role="radiogroup" aria-label="Currency" className="mx-auto mt-6 flex justify-center">
+            <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs">
+              {(['USD', 'NGN'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={currency === c}
+                  onClick={() => setCurrency(c)}
+                  className={cn(
+                    'rounded-full px-3 py-1.5 font-medium transition-colors',
+                    currency === c ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {c === 'USD' ? 'US dollars ($)' : 'Nigeria (₦)'}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div
             role="radiogroup"
@@ -109,15 +132,16 @@ export function PricingPage() {
         <section className="mx-auto max-w-6xl px-6 pb-8">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {PUBLIC_PLANS.map((p) => {
-              const priceRow = p.prices
+              const prices = pricesFor(p, currency)
+              const priceRow = prices
                 ? ({
-                    price_monthly: p.prices.monthly,
-                    price_quarterly: p.prices.quarterly,
-                    price_semiannual: p.prices.semiannual,
-                    price_yearly: p.prices.yearly,
+                    price_monthly: prices.monthly,
+                    price_quarterly: prices.quarterly,
+                    price_semiannual: prices.semiannual,
+                    price_yearly: prices.yearly,
                   } as unknown as Plan)
                 : null
-              const total = p.prices?.[cycle]
+              const total = prices?.[cycle]
               const perMonth = priceRow ? monthlyEquivalent(cycle, priceRow) : null
               const save = priceRow ? cycleDiscountPercent(cycle, priceRow) : null
               return (
@@ -142,12 +166,12 @@ export function PricingPage() {
                     {perMonth != null && total != null ? (
                       <>
                         <p>
-                          <span className="font-display text-3xl font-semibold">{naira(perMonth)}</span>
+                          <span className="font-display text-3xl font-semibold">{money(perMonth, currency)}</span>
                           <span className="text-sm text-muted-foreground"> /month</span>
                         </p>
                         {cycle !== 'monthly' ? (
                           <p className="mt-2 text-sm text-muted-foreground">
-                            {naira(total)}
+                            {money(total, currency)}
                             {CYCLE_SUFFIX[cycle]}, billed every {CYCLE_MONTHS[cycle]} months
                           </p>
                         ) : (
@@ -208,8 +232,8 @@ export function PricingPage() {
             })}
           </div>
           <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
-            Prices are shown in naira (₦) per firm. Wherever you practise, start your free trial and
-            we&rsquo;ll confirm pricing in your own currency.
+            Prices are per firm, not per user{currency === 'USD' ? ', in US dollars' : ', in naira for firms in Nigeria'}.
+            Every plan starts with a free 30-day trial, no card required.
           </p>
         </section>
 

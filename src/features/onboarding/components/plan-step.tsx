@@ -7,8 +7,8 @@ import { Card } from '@/shared/components/ui/card'
 import { Badge } from '@/shared/components/ui/badge'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatNaira } from '@/shared/lib/format'
-import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent } from '@/shared/lib/billing-cycle'
-import { ENABLED_CURRENCIES, CURRENCY_META, defaultCurrencyForCountry, type SupportedCurrency } from '@/shared/lib/currencies'
+import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn } from '@/shared/lib/billing-cycle'
+import { OFFERED_CURRENCIES, CURRENCY_META, cardPayable, defaultCurrencyForCountry, type SupportedCurrency } from '@/shared/lib/currencies'
 import { cn } from '@/shared/lib/utils'
 import { APP } from '@/shared/config/env'
 import type { BillingCycle } from '@/shared/types/database.types'
@@ -29,14 +29,7 @@ const INTENDED_PLAN_KEY = 'counsel.intended_plan'
  * uses server-side. Returns null when the plan simply isn't priced in
  * this currency at all (a real possibility — not every plan has to be,
  * e.g. Enterprise is deliberately "contact sales" in every currency). */
-function pricesFor(plan: PlanWithPrices, currency: SupportedCurrency) {
-  const row = plan.plan_prices?.find((p) => p.currency === currency)
-  if (row) return row
-  if (currency === (plan.currency || 'NGN')) {
-    return { price_monthly: plan.price_monthly, price_quarterly: plan.price_quarterly, price_semiannual: plan.price_semiannual, price_yearly: plan.price_yearly }
-  }
-  return null
-}
+const pricesFor = (plan: PlanWithPrices, currency: SupportedCurrency) => pricesIn(plan, currency)
 
 function CardShell({
   selected,
@@ -119,16 +112,12 @@ function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: B
   )
 }
 
-/** Currency picker — popular African markets first, USD last as the
- * universal fallback for a prospect anywhere Paystack doesn't directly
- * settle locally (still works there via international card payment).
- * Only ever offers ENABLED_CURRENCIES — currently NGN only, since that's
- * all the Paystack merchant account actually supports; the caller hides
- * this whole control rather than rendering a single-option toggle. */
+/** Currency picker: OFFERED_CURRENCIES (NGN and USD). NGN is paid by card;
+ * USD by bank transfer until Paystack enables it (cardPayable). */
 function CurrencyToggle({ currency, onChange }: { currency: SupportedCurrency; onChange: (c: SupportedCurrency) => void }) {
   return (
     <div className="inline-flex flex-wrap justify-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-      {ENABLED_CURRENCIES.map((c) => (
+      {OFFERED_CURRENCIES.map((c) => (
         <button
           key={c}
           type="button"
@@ -280,13 +269,15 @@ export function PlanStep({
     if (selected === TRIAL) {
       if (trialPlanId) onStartTrial(trialPlanId, currency)
     } else if (selectedPlan) {
-      onSubscribeNow(selectedPlan.id, cycle, currency)
+      // Card checkout only where Paystack takes the currency; otherwise bank transfer.
+      if (cardPayable(currency)) onSubscribeNow(selectedPlan.id, cycle, currency)
+      else onPayManually(selectedPlan.id, cycle, currency)
     }
   }
 
   return (
     <div className="space-y-6">
-      {ENABLED_CURRENCIES.length > 1 && (
+      {OFFERED_CURRENCIES.length > 1 && (
         <div className="flex justify-center">
           <CurrencyToggle currency={currency} onChange={setCurrency} />
         </div>
@@ -296,9 +287,8 @@ export function PlanStep({
        * currency — this just says so plainly rather than leaving an
        * international visitor to guess why every price is in Naira. */}
       <p className="text-center text-xs text-muted-foreground">
-        Prices are shown in naira (NGN) for now; US dollar pricing is coming. Wherever your firm is,
-        start free for 30 days and we&rsquo;ll confirm pricing in your currency, or contact us to pay
-        another way.
+        Prices are per firm, not per user. Firms in Nigeria pay in naira; firms everywhere else pay in US
+        dollars. Every plan starts with a free 30-day trial.
       </p>
 
       {selected !== TRIAL && selectedPlan && !selectedPlan.is_custom && (
@@ -337,17 +327,23 @@ export function PlanStep({
             size="lg"
             className="w-full"
             disabled={!selected || (selected !== TRIAL && !pricesFor(selectedPlan!, currency))}
-            loading={selected === TRIAL ? trialLoading : subscribeLoading}
+            loading={selected === TRIAL ? trialLoading : cardPayable(currency) ? subscribeLoading : manualLoading}
             onClick={handleContinue}
           >
-            {selected === TRIAL ? 'Start Free Trial' : 'Continue'}
+            {selected === TRIAL ? 'Start Free Trial' : cardPayable(currency) ? 'Continue' : 'Pay by bank transfer'}
           </Button>
+          {selected !== TRIAL && selectedPlan && !cardPayable(currency) && (
+            <p className="text-center text-xs text-muted-foreground">
+              We&rsquo;ll email you an invoice with bank transfer details and switch your workspace on as soon as
+              the payment arrives. Prefer to try it first? Choose the free trial.
+            </p>
+          )}
 
           {/* Manual-payment fallback — quiet, not alarming, only relevant
            * once a real paid tier (not Trial) is picked. Never pretends to
            * be a real payment; just starts the "we'll verify and activate
            * it" flow (see onboarding-page.tsx's payManually). */}
-          {selected !== TRIAL && selectedPlan && (
+          {selected !== TRIAL && selectedPlan && cardPayable(currency) && (
             <p className="text-center text-xs text-muted-foreground">
               Having trouble paying online?{' '}
               <button

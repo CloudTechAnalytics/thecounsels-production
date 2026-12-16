@@ -56,3 +56,18 @@ export function cycleDiscountPercent(cycle: BillingCycle, plan: PlanPrices): num
   const pct = Math.round((1 - equivalentMonthly / monthly) * 100)
   return pct > 0 ? pct : null
 }
+
+/** A plan as it comes back with its per-currency price rows (plan_prices). */
+export type PlanWithPriceRows = PlanPrices & {
+  currency?: string | null
+  plan_prices?: (PlanPrices & { currency: string })[] | null
+}
+
+/** The plan's prices in a currency: its plan_prices row, or the plan's own
+ * columns when that is the plan's home currency (naira). Null = no price set. */
+export function pricesIn(plan: PlanWithPriceRows, currency: string): PlanPrices | null {
+  const row = plan.plan_prices?.find((p) => p.currency === currency)
+  if (row) return row
+  if (currency === (plan.currency || 'NGN')) return plan
+  return null
+}

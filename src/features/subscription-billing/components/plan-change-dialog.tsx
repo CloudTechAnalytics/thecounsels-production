@@ -1,12 +1,13 @@
 import * as React from 'react'
 import { Check } from 'lucide-react'
 import { useSelectablePlans } from '@/features/onboarding/hooks/use-onboarding'
-import { useScheduleDowngrade } from '@/features/administration/hooks/use-administration'
+import { useScheduleDowngrade, useSubscription } from '@/features/administration/hooks/use-administration'
+import { cardPayable } from '@/shared/lib/currencies'
 import { useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
-import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent } from '@/shared/lib/billing-cycle'
+import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn, type PlanWithPriceRows } from '@/shared/lib/billing-cycle'
 import { formatNaira } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { APP } from '@/shared/config/env'
@@ -40,6 +41,11 @@ export function PlanChangeDialog({
   const [cycle, setCycle] = React.useState<BillingCycle>(currentCycle)
   const checkout = useStartCheckout()
   const scheduleDowngrade = useScheduleDowngrade(organizationId)
+  // The firm pays in its subscription's currency: naira by card, others by bank transfer.
+  const { data: sub } = useSubscription(organizationId)
+  const currency = sub?.currency || 'NGN'
+  const byCard = cardPayable(currency)
+  const priceOf = (plan: PlanWithPriceRows) => pricesIn(plan, currency)
 
   React.useEffect(() => {
     if (open) {
@@ -60,7 +66,21 @@ export function PlanChangeDialog({
   const confirm = async () => {
     if (!selected) return
     try {
-      if (payNow) {
+      if (payNow && !byCard) {
+        // Bank transfer: ask for an invoice without touching the firm's access.
+        const prices = priceOf(selected)
+        const amount = prices ? formatNaira(cyclePrice(cycle, prices), currency) : ''
+        const subject = encodeURIComponent(`Invoice request: ${selected.name} plan (${CYCLE_LABEL[cycle]})`)
+        const body = encodeURIComponent(`Hello,
+
+Please send us an invoice with bank transfer details for The Counsel ${selected.name} plan, billed ${CYCLE_LABEL[cycle].toLowerCase()}${amount ? ` (${amount})` : ''}.
+
+Workspace ID: ${organizationId}
+`)
+        window.location.href = `mailto:${APP.contactEmail}?subject=${subject}&body=${body}`
+        toast.success('Your email app is opening with the invoice request. We will reply with payment details.')
+        onOpenChange(false)
+      } else if (payNow) {
         await checkout.mutateAsync({ organizationId, planId: selected.id, billingCycle: cycle, context: 'existing' }) // redirects to Paystack; never returns normally
       } else if (isDowngrade) {
         await scheduleDowngrade.mutateAsync({ planId: selected.id, billingCycle: cycle !== currentCycle ? cycle : undefined })
@@ -107,7 +127,7 @@ export function PlanChangeDialog({
           <div className="space-y-2">
             {plans.map((plan) => {
               const isCurrentPlan = plan.id === currentPlan?.id
-              const discount = cycleDiscountPercent(cycle, plan)
+              const discount = cycleDiscountPercent(cycle, priceOf(plan) ?? plan)
               return (
                 <button
                   key={plan.id}
@@ -124,7 +144,7 @@ export function PlanChangeDialog({
                     {isCurrentPlan && <span className="text-xs font-normal text-muted-foreground">(current plan)</span>}
                   </span>
                   <span className="flex items-center gap-2">
-                    {plan.is_custom ? 'Custom' : `${formatNaira(cyclePrice(cycle, plan))}${CYCLE_SUFFIX[cycle]}`}
+                    {plan.is_custom ? 'Custom' : priceOf(plan) ? `${formatNaira(cyclePrice(cycle, priceOf(plan)!), currency)}${CYCLE_SUFFIX[cycle]}` : 'Contact us'}
                     {!plan.is_custom && discount != null && (
                       <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                         -{discount}%
@@ -145,7 +165,7 @@ export function PlanChangeDialog({
             </Button>
           ) : (
             <Button disabled={!selected || nothingChanged} loading={pending} onClick={confirm}>
-              {payNow ? 'Pay & continue' : isDowngrade ? 'Schedule downgrade' : 'Continue'}
+              {payNow ? (byCard ? 'Pay & continue' : `Request a ${currency} invoice`) : isDowngrade ? 'Schedule downgrade' : 'Continue'}
             </Button>
           )}
         </DialogFooter>

@@ -148,7 +148,8 @@ export function TermsPage() {
 
         <Section n={5} title="Subscription Plans, Fees &amp; Billing">
           <p>
-            Paid Subscriptions are billed in Nigerian Naira (₦) on a monthly or annual cycle, at the
+            Paid Subscriptions are billed in Nigerian Naira (₦) for firms in Nigeria and in US Dollars ($)
+            for firms elsewhere, on a monthly, quarterly, six-monthly or annual cycle, at the
             rate shown for the selected plan at the time of purchase or renewal. Fees are exclusive of
             any applicable taxes unless stated otherwise, and you are responsible for any taxes assessed
             on your Subscription.

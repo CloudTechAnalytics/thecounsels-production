@@ -5,6 +5,7 @@ import { CheckCircle2, LockKeyhole, LogOut, MessageSquare } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { useSubscription } from '@/features/administration/hooks/use-administration'
+import { cardPayable } from '@/shared/lib/currencies'
 import { useSelectablePlans, useRequestManualPayment } from '@/features/onboarding/hooks/use-onboarding'
 import { useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
 import { GetStartedShell } from '@/shared/components/get-started-shell'
@@ -12,7 +13,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatNaira } from '@/shared/lib/format'
-import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent } from '@/shared/lib/billing-cycle'
+import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn } from '@/shared/lib/billing-cycle'
 import { cn } from '@/shared/lib/utils'
 import { APP } from '@/shared/config/env'
 import { toast } from '@/shared/components/ui/sonner'
@@ -73,6 +74,8 @@ export function ExpiredSubscriptionPage() {
   const { data: sub } = useSubscription(orgId)
   const holdCopy = sub?.status ? ADMIN_HOLD_COPY[sub.status] : undefined
   const { data: plans, isLoading } = useSelectablePlans()
+  const currency = sub?.currency || 'NGN'
+  const byCard = cardPayable(currency)
   const checkout = useStartCheckout()
   const manualPayment = useRequestManualPayment()
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
@@ -120,7 +123,7 @@ export function ExpiredSubscriptionPage() {
       // RequireActiveSubscription still treats as a full stop. Refetching
       // the subscription here is what flips this same screen over to the
       // ADMIN_HOLD_COPY['awaiting_payment'] branch above automatically.
-      await manualPayment.mutateAsync({ organizationId: orgId, planId, currency: 'NGN', billingCycle: cycle })
+      await manualPayment.mutateAsync({ organizationId: orgId, planId, currency, billingCycle: cycle })
       await qc.invalidateQueries({ queryKey: ['administration', 'subscription', orgId] })
       toast.success("Payment request received — we'll verify it and activate your workspace shortly.")
     } catch (err) {
@@ -197,7 +200,7 @@ export function ExpiredSubscriptionPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {plans.map((plan) => {
-              const discount = cycleDiscountPercent(cycle, plan)
+              const discount = cycleDiscountPercent(cycle, pricesIn(plan, currency) ?? plan)
               return (
               <button
                 key={plan.id}
@@ -212,7 +215,7 @@ export function ExpiredSubscriptionPage() {
                 <p className="font-display text-base font-semibold">{plan.name}</p>
                 <p className="mt-1 font-display text-2xl font-semibold">
                   {plan.is_custom ? 'Custom' : (
-                    <>{formatNaira(cyclePrice(cycle, plan))}<span className="text-sm font-normal text-muted-foreground">{CYCLE_SUFFIX[cycle]}</span></>
+                    <>{pricesIn(plan, currency) ? formatNaira(cyclePrice(cycle, pricesIn(plan, currency)!), currency) : 'Contact us'}<span className="text-sm font-normal text-muted-foreground">{CYCLE_SUFFIX[cycle]}</span></>
                   )}
                 </p>
                 {!plan.is_custom && discount != null && (
@@ -231,9 +234,8 @@ export function ExpiredSubscriptionPage() {
           </div>
 
           <p className="text-center text-xs text-muted-foreground">
-            International firms are welcome. Prices are currently displayed in NGN. Customers outside
-            Nigeria can pay using supported international cards or contact us for alternative payment
-            arrangements.
+            Prices are per firm, not per user, in {currency === 'NGN' ? 'naira' : currency}.
+            {!byCard && ' Payment is by bank transfer: we email you an invoice and switch your workspace back on when it arrives.'}
           </p>
 
           {selectedId && (
@@ -243,10 +245,10 @@ export function ExpiredSubscriptionPage() {
               </Button>
             ) : (
               <div className="space-y-2">
-                <Button size="lg" className="w-full" loading={checkout.isPending} onClick={() => subscribe(selectedId)}>
-                  Subscribe now
+                <Button size="lg" className="w-full" loading={byCard ? checkout.isPending : manualPayment.isPending} onClick={() => (byCard ? subscribe(selectedId) : payManually(selectedId))}>
+                  {byCard ? 'Subscribe now' : 'Pay by bank transfer'}
                 </Button>
-                <p className="text-center text-xs text-muted-foreground">
+                {byCard && <p className="text-center text-xs text-muted-foreground">
                   Having trouble paying online?{' '}
                   <button
                     type="button"
@@ -257,7 +259,7 @@ export function ExpiredSubscriptionPage() {
                     Contact us for alternative payment arrangements
                   </button>
                   .
-                </p>
+                </p>}
               </div>
             )
           )}

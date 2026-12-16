@@ -76,7 +76,7 @@ export function PlanSummary() {
           </div>
           <div className="text-right">
             <p className="font-display text-2xl font-semibold">
-              {plan?.is_custom ? 'Custom' : plan ? formatNaira(cyclePrice(sub.billing_cycle, plan)) : '—'}
+              {plan?.is_custom ? 'Custom' : plan ? (sub.currency && sub.currency !== 'NGN' && sub.amount != null ? formatNaira(Number(sub.amount), sub.currency) : formatNaira(cyclePrice(sub.billing_cycle, plan), 'NGN')) : '—'}
             </p>
             <p className="text-xs text-muted-foreground">{plan?.is_custom ? '' : CYCLE_SUFFIX[sub.billing_cycle].replace('/', 'per ')}</p>
           </div>

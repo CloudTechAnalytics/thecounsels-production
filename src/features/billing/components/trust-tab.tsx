@@ -7,6 +7,7 @@ import { useClients } from '@/features/clients/hooks/use-clients'
 import { useMatters } from '@/features/matters/hooks/use-matters'
 import { useInvoices } from '@/features/billing/hooks/use-billing'
 import {
+  useDeleteTrustAccount,
   useReconcileTrust,
   useRecordTrust,
   useReverseTrust,
@@ -53,13 +54,16 @@ function Field({ label, hint, children, className }: { label: string; hint?: str
 }
 
 // ── Account ───────────────────────────────────────────────────────────────────
-function AccountDialog({ open, onOpenChange, account, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; account?: TrustAccountRow | null; onSaved?: (id: string) => void }) {
+function AccountDialog({ open, onOpenChange, account, onSaved, unused, onDeleted }: { open: boolean; onOpenChange: (o: boolean) => void; account?: TrustAccountRow | null; onSaved?: (id: string) => void; unused?: boolean; onDeleted?: () => void }) {
   const { activeOrgId } = useAuth()
   const save = useSaveTrustAccount(activeOrgId)
+  const del = useDeleteTrustAccount()
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
   const blank = { name: '', kind: 'iolta' as TrustAccountKind, bank_name: '', account_last4: '', opened_on: '', notes: '', is_active: true }
   const [f, setF] = React.useState(blank)
   React.useEffect(() => {
     if (!open) return
+    setConfirmDelete(false)
     setF(account ? { name: account.name, kind: account.kind, bank_name: account.bank_name ?? '', account_last4: account.account_last4 ?? '', opened_on: account.opened_on ?? '', notes: account.notes ?? '', is_active: account.is_active } : blank)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, account])
@@ -99,9 +103,39 @@ function AccountDialog({ open, onOpenChange, account, onSaved }: { open: boolean
             </label>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} loading={save.isPending}>Save</Button>
+        {account && !unused && (
+          <p className="text-xs text-muted-foreground">This account has entries, so it can be closed but not deleted: trust records must be kept.</p>
+        )}
+        {account && unused && confirmDelete && (
+          <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
+            Delete “{account.name}”? It has never been used, so no records are lost. Tap Delete again to confirm.
+          </p>
+        )}
+        <DialogFooter className="gap-2 sm:justify-between">
+          {account && unused ? (
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              loading={del.isPending}
+              onClick={async () => {
+                if (!confirmDelete) return setConfirmDelete(true)
+                try {
+                  await del.mutateAsync(account.id)
+                  toast.success('Trust account deleted')
+                  onOpenChange(false)
+                  onDeleted?.()
+                } catch (err) {
+                  toast.error('Not deleted', { description: errorMessage(err) })
+                }
+              }}
+            >
+              {confirmDelete ? 'Delete' : 'Delete account'}
+            </Button>
+          ) : <span />}
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button onClick={submit} loading={save.isPending}>Save</Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -528,7 +562,14 @@ export function TrustTab() {
         </DialogContent>
       </Dialog>
 
-      <AccountDialog open={accountOpen !== null} onOpenChange={(o) => !o && setAccountOpen(null)} account={accountOpen === 'edit' ? account : null} onSaved={setAccountId} />
+      <AccountDialog
+        open={accountOpen !== null}
+        onOpenChange={(o) => !o && setAccountOpen(null)}
+        account={accountOpen === 'edit' ? account : null}
+        onSaved={setAccountId}
+        unused={accountTx.length === 0 && accountRecs.length === 0}
+        onDeleted={() => setAccountId(null)}
+      />
       {entry && <EntryDialog open onOpenChange={(o) => !o && setEntry(null)} kind={entry.kind} account={account} txns={txns} presetClient={entry.client} />}
       <ReverseDialog tx={reversing} onOpenChange={(o) => !o && setReversing(null)} money={money} />
     </div>

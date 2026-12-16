@@ -3360,6 +3360,10 @@ export interface Database {
         Args: { p_account: string; p_client: string; p_matter: string | null; p_kind: string; p_amount: number; p_entry_date: string; p_reference?: string | null; p_counterparty?: string | null; p_memo?: string | null; p_invoice?: string | null }
         Returns: string
       }
+      trust_delete_account: {
+        Args: { p_account: string }
+        Returns: undefined
+      }
       trust_reverse: {
         Args: { p_transaction: string; p_reason: string }
         Returns: string

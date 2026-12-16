@@ -89,5 +89,28 @@ begin
     log := log || ' staff_checks=skipped';
   end if;
 
+  -- 0233: an unused account can be deleted; a used one cannot (as manager)
+  perform set_config('request.jwt.claims', json_build_object('sub', v_mgr, 'role', 'authenticated')::text, true);
+  begin
+    perform public.trust_delete_account(v_acc);
+    fails := fails + 1; log := log || ' delete_used=ALLOWED';
+  exception when others then log := log || ' delete_used=blocked'; end;
+  declare v_empty uuid; v_left int;
+  begin
+    v_empty := public.trust_save_account(v_org, null, 'Zz Empty Account', 'trust', null, null, null, null, true);
+    if v_staff is not null then
+      perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+      begin
+        perform public.trust_delete_account(v_empty);
+        fails := fails + 1; log := log || ' staff_delete=ALLOWED';
+      exception when others then log := log || ' staff_delete=blocked'; end;
+      perform set_config('request.jwt.claims', json_build_object('sub', v_mgr, 'role', 'authenticated')::text, true);
+    end if;
+    perform public.trust_delete_account(v_empty);
+    reset role;
+    select count(*) into v_left from public.trust_accounts where id = v_empty;
+    if v_left = 0 then log := log || ' delete_unused=ok'; else fails := fails + 1; log := log || ' delete_unused=FAILED'; end if;
+  end;
+
   raise exception 'RESULTS:% failures=%', log, fails;
 end $$;

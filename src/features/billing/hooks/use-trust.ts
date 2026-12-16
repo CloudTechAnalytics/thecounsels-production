@@ -62,6 +62,12 @@ export const trustService = {
     return data as string
   },
 
+  /** Only an account with no entries and no reconciliations (0233). */
+  async deleteAccount(id: string): Promise<void> {
+    const { error } = await supabase.rpc('trust_delete_account', { p_account: id })
+    if (error) throw error
+  },
+
   async reverse(id: string, reason: string): Promise<void> {
     const { error } = await supabase.rpc('trust_reverse', { p_transaction: id, p_reason: reason })
     if (error) throw error
@@ -100,6 +106,10 @@ function useInvalidateTrust() {
 export function useSaveTrustAccount(org: string | null) {
   const invalidate = useInvalidateTrust()
   return useMutation({ mutationFn: (input: Parameters<typeof trustService.saveAccount>[1]) => trustService.saveAccount(org!, input), onSuccess: invalidate })
+}
+export function useDeleteTrustAccount() {
+  const invalidate = useInvalidateTrust()
+  return useMutation({ mutationFn: (id: string) => trustService.deleteAccount(id), onSuccess: invalidate })
 }
 export function useRecordTrust() {
   const invalidate = useInvalidateTrust()

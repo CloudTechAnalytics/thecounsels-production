@@ -41,5 +41,6 @@ Disallow: /onboarding
 Disallow: /hr
 Disallow: /subscription
 Disallow: /w/
+Disallow: /partner-docs/
 
 Sitemap: https://www.thecounsels.org/sitemap.xml

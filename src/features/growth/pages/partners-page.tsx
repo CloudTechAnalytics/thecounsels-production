@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { format, isPast } from 'date-fns'
-import { Handshake, Plus } from 'lucide-react'
+import { Download, FileText, Handshake, Plus } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Badge } from '@/shared/components/ui/badge'
@@ -21,6 +21,44 @@ export function Tile({ label, value, hint, tone }: { label: string; value: React
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className={`mt-1 font-display text-2xl font-semibold tabular-nums ${tone === 'warn' ? 'text-warning' : ''}`}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+    </Card>
+  )
+}
+
+const PARTNER_DOCS = [
+  { title: 'Referral Partnership Agreement', note: 'Cover letter, agreement and registration schedule · 10 pages', file: 'Referral-Partnership-Agreement' },
+  { title: 'Referral Registration Form', note: 'One page, one form per firm', file: 'Referral-Registration-Form' },
+]
+
+/** The signed-paper side of the programme: blank documents on The Counsel letterhead. */
+function PartnerDocuments() {
+  return (
+    <Card className="mt-5 overflow-hidden">
+      <div className="border-b px-4 py-3">
+        <h2 className="font-semibold">Partner documents</h2>
+        <p className="text-xs text-muted-foreground">Blank copies on The Counsel letterhead. Send the PDF to sign; edit the Word file to fill in details first.</p>
+      </div>
+      <ul className="divide-y">
+        {PARTNER_DOCS.map((d) => (
+          <li key={d.file} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <p className="font-medium">{d.title}</p>
+                <p className="text-xs text-muted-foreground">{d.note}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <Button asChild variant="outline">
+                <a href={`/partner-docs/${d.file}.pdf`} download><Download className="h-4 w-4" /> PDF</a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href={`/partner-docs/${d.file}.docx`} download><Download className="h-4 w-4" /> Word</a>
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Card>
   )
 }
@@ -128,6 +166,7 @@ export function PartnersPage() {
           </Card>
         </>
       )}
+      <PartnerDocuments />
       <PartnerDialog open={open} onOpenChange={setOpen} onSaved={(id) => navigate(`/platform/growth/partners/${id}`)} />
     </div>
   )

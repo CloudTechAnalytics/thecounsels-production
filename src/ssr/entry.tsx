@@ -17,7 +17,6 @@ import { takeSsrSeo, type SeoMeta } from '@/shared/hooks/use-seo'
 import { LandingPage } from '@/features/landing/pages/landing-page'
 import { TermsPage } from '@/features/landing/pages/terms-page'
 import { PrivacyPage } from '@/features/landing/pages/privacy-page'
-import { LegalPracticeManagementSoftwareAfricaPage } from '@/features/landing/pages/legal-practice-management-software-africa-page'
 import { PricingPage } from '@/features/landing/pages/pricing-page'
 import { FeaturesPage } from '@/features/landing/pages/features-page'
 import { BlogPage } from '@/features/blog/pages/blog-page'
@@ -27,9 +26,7 @@ import { LegalCaseManagementSoftwarePage } from '@/features/landing/pages/legal-
 import { LawFirmBillingSoftwarePage } from '@/features/landing/pages/law-firm-billing-software-page'
 import { POSTS } from '@/features/blog/posts'
 import { TemplatePage, TemplatesPage } from '@/features/landing/pages/template-pages'
-import { CountryPage } from '@/features/landing/pages/country-page'
 import { TEMPLATES } from '@/features/landing/lib/templates'
-import { COUNTRIES } from '@/features/landing/lib/countries'
 
 /** Every public, indexable URL. The sitemap is generated from this list (scripts/prerender.mjs). */
 export const ROUTES: string[] = [
@@ -38,11 +35,9 @@ export const ROUTES: string[] = [
   '/pricing',
   '/blog',
   ...POSTS.map((p) => `/blog/${p.slug}`),
-  '/legal-practice-management-software-africa',
   '/law-firm-management-software',
   '/legal-case-management-software',
   '/law-firm-billing-software',
-  ...COUNTRIES.map((c) => `/law-firm-software-${c.slug}`),
   '/templates',
   ...TEMPLATES.map((t) => `/templates/${t.slug}`),
   '/terms',
@@ -63,15 +58,11 @@ export function render(url: string): { html: string; seo: SeoMeta | null } {
                 <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/blog" element={<BlogPage />} />
                 <Route path="/blog/:slug" element={<BlogPostPage />} />
-                <Route path="/legal-practice-management-software-africa" element={<LegalPracticeManagementSoftwareAfricaPage />} />
                 <Route path="/law-firm-management-software" element={<LawFirmManagementSoftwarePage />} />
                 <Route path="/legal-case-management-software" element={<LegalCaseManagementSoftwarePage />} />
                 <Route path="/law-firm-billing-software" element={<LawFirmBillingSoftwarePage />} />
                 <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:slug" element={<TemplatePage />} />
-                {COUNTRIES.map((c) => (
-                  <Route key={c.slug} path={`/law-firm-software-${c.slug}`} element={<CountryPage slug={c.slug} />} />
-                ))}
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
               </Routes>

@@ -119,7 +119,7 @@ const TABS: Tab[] = [
     points: [
       'Time entries, expenses and invoices together',
       'Unbilled work, invoiced, collected and outstanding',
-      'Naira billing today, built for firms across Africa',
+      'Earned, collected and owed always in view',
     ],
   },
   {
@@ -277,7 +277,7 @@ export function FeaturesPage() {
   useSeo({
     title: 'Features: Legal Practice Management for Law Firms | The Counsel',
     description:
-      'See The Counsel in action: matters, clients, hearings, documents, billing, reports and an AI assistant in one workspace for law firms across Africa.',
+      'See The Counsel in action: matters, clients, hearings, documents, billing, reports and an AI assistant in one workspace for law firms and lawyers everywhere.',
     canonicalPath: '/features',
   })
 

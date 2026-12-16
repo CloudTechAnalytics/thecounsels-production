@@ -2,6 +2,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/legal-practice-management-software-africa", "destination": "/law-firm-management-software", "permanent": true },
+    { "source": "/legal-practice-management-software-nigeria", "destination": "/law-firm-management-software", "permanent": true },
+    { "source": "/law-firm-software-:country(nigeria|ghana|kenya|south-africa)", "destination": "/law-firm-management-software", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/((?!assets/).*)",

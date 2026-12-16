@@ -21,7 +21,7 @@ export function BlogPage() {
   useSeo({
     title: 'The Counsel Journal: Practice Management Articles for Law Firms',
     description:
-      'Practical articles for law firms across Africa on court dates, billing, matter management and running a modern practice.',
+      'Practical articles for law firms on court dates, billing, matter management and running a modern practice.',
     canonicalPath: '/blog',
   })
   const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>('All')
@@ -39,7 +39,7 @@ export function BlogPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">The Journal</p>
           <MaskWords as="h1" play text="Notes on running a modern law practice" className="mt-3 font-display text-[2.1rem] font-semibold sm:text-5xl lg:text-6xl leading-[1.08]" />
           <Rise as="p" delay={0.35} className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Practical guides for firms across Africa on court dates, billing, matters and the everyday work
+            Practical guides for law firms on court dates, billing, matters and the everyday work
             that keeps a practice running well.
           </Rise>
 

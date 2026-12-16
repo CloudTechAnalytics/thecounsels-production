@@ -52,8 +52,8 @@ const FAQS = [
     a: 'Yes. Upgrades apply immediately; downgrades take effect on your next billing date.',
   },
   {
-    q: 'We practise outside Nigeria. What currency do you bill in?',
-    a: 'Prices are shown in naira today. If your firm is elsewhere in Africa, start your free trial and we will confirm pricing in your own currency.',
+    q: 'What currency do you bill in?',
+    a: 'Prices are shown in naira (₦) today, with US dollar pricing coming soon. Wherever your firm is, start your free trial and we will confirm pricing in your own currency.',
   },
   {
     q: 'What if we outgrow 25 users?',
@@ -65,7 +65,7 @@ export function PricingPage() {
   useSeo({
     title: 'Pricing | The Counsel: Legal Practice Management Software',
     description:
-      'Simple per-firm pricing for law firms across Africa. Start a free 30-day trial; plans from ₦15,000 a month with savings on quarterly, six-monthly and yearly billing.',
+      'Simple per-firm pricing for law firms of every size. Start a free 30-day trial; plans from ₦15,000 a month with savings on quarterly, six-monthly and yearly billing.',
     canonicalPath: '/pricing',
   })
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
@@ -208,7 +208,7 @@ export function PricingPage() {
             })}
           </div>
           <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
-            Prices are shown in naira (₦) per firm. Practising outside Nigeria? Start your free trial and
+            Prices are shown in naira (₦) per firm. Wherever you practise, start your free trial and
             we&rsquo;ll confirm pricing in your own currency.
           </p>
         </section>

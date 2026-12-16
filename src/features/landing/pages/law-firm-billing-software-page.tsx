@@ -17,12 +17,12 @@ const BILLING_AREAS = [
   { icon: BarChart3, title: 'Financial reporting', text: 'Revenue, collection rate, work in progress and per-lawyer billable performance, in one report, exportable to Excel.' },
 ]
 
-/** SEO landing page targeting "law firm billing software Nigeria" and close variants. */
+/** SEO landing page targeting "law firm billing software" and close variants. */
 export function LawFirmBillingSoftwarePage() {
   useSeo({
     title: 'Law Firm Billing & Invoicing Software | The Counsel',
     description:
-      'Billing and invoicing software for law firms — track time entries, legal fees, expenses, invoices, payments, outstanding balances and financial reporting in one system, built for firms across Africa.',
+      'Billing and invoicing software for law firms — track time entries, legal fees, expenses, invoices, payments, outstanding balances and financial reporting in one system, built for law firms of every size.',
     canonicalPath: '/law-firm-billing-software',
   })
 

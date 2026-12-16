@@ -54,7 +54,7 @@ export function LegalCaseManagementSoftwarePage() {
   useSeo({
     title: 'Legal Case Management Software | The Counsel',
     description:
-      'Manage legal cases and matters in one place with The Counsel — status tracking, assigned lawyers, documents, notes, tasks, hearings and a full audit trail per matter, for law firms across Africa.',
+      'Manage legal cases and matters in one place with The Counsel — status tracking, assigned lawyers, documents, notes, tasks, hearings and a full audit trail per matter, for law firms of every size.',
     canonicalPath: '/legal-case-management-software',
   })
 
@@ -105,7 +105,7 @@ export function LegalCaseManagementSoftwarePage() {
               separate tracker someone has to keep in sync, a partner can see the real state of the whole
               caseload — what's open, what's in court, what's stalled — without pulling every lawyer aside
               for an update. That same status data feeds straight into{' '}
-              <Link to="/legal-practice-management-software-africa" className="text-primary hover:underline">
+              <Link to="/features#reports" className="text-primary hover:underline">
                 firm-wide reporting
               </Link>
               , and once a matter starts generating billable work, into{' '}

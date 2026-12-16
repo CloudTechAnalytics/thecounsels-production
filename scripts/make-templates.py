@@ -220,7 +220,7 @@ def fee_invoice():
         "1. Replace everything in [square brackets] with your firm's and the client's details.",
         "2. List professional fees line by line: date, what was done, hours and rate. The amount calculates itself.",
         "3. List disbursements separately: clients expect to see filing fees and travel apart from your fees.",
-        "4. Set the VAT rate for your country (it's pre-filled at 7.5%, Nigeria's standard rate; change or zero it as needed).",
+        "4. Set the VAT rate for your country (it's pre-filled at 7.5% as an example; change or zero it as needed).",
         "5. Deduct any retainer already received so the balance due is exactly what the client owes.",
         "6. Number invoices in sequence and never reuse a number.",
         "In The Counsel, unbilled time and disbursements for a matter turn into a numbered draft invoice in one click.",

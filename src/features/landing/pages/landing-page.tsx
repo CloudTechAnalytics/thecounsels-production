@@ -23,7 +23,6 @@ import { Button } from '@/shared/components/ui/button'
 import { APP } from '@/shared/config/env'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { CounselMark } from '@/shared/components/counsel-mark'
-import { AfricaReach, AFRICA_TOTAL } from '@/features/landing/components/africa-reach'
 import { SiteHeader } from '@/features/landing/components/site-header'
 import { EXPO, Eyebrow, MaskLines, NightSection, Odometer, Rise, Stagger, StaggerItem } from '@/features/landing/components/motion-kit'
 import { useLoaderLifted } from '@/features/landing/components/loader-store'
@@ -94,7 +93,7 @@ const FEATURES = [
   {
     icon: Banknote,
     title: 'Billing & invoicing',
-    text: 'Log time and disbursements, sweep unbilled work into numbered invoices, and reconcile payments in naira.',
+    text: 'Log time and disbursements, sweep unbilled work into numbered invoices, and reconcile payments as they come in.',
   },
   {
     icon: Gavel,
@@ -137,10 +136,6 @@ const FAQS = [
   {
     q: 'Can we bring in our existing matters and clients?',
     a: 'Our onboarding team helps you migrate matters, clients and documents when you get started, so you’re not starting from a blank workspace.',
-  },
-  {
-    q: 'Does billing work in naira?',
-    a: 'Yes. Time, disbursements and invoices are tracked and billed in naira by default.',
   },
   {
     q: 'Can we change plans later?',
@@ -241,7 +236,7 @@ export function LandingPage() {
               {[
                 { v: '6', unit: 'modules', label: 'Working as one workspace' },
                 { v: '30', unit: 'days', label: 'Free trial on any plan, no card required' },
-                { v: String(AFRICA_TOTAL), unit: 'countries', label: 'Firms across Africa can sign up today' },
+                { v: '100', unit: '% cloud', label: 'Work from the office, the courtroom or home, wherever you practise' },
                 { v: '1', unit: 'workspace', label: 'Row-level security isolating every firm' },
               ].map((s) => (
                 <div key={s.unit} className="pr-4">
@@ -255,8 +250,6 @@ export function LandingPage() {
             </div>
           </div>
         </NightSection>
-
-        <AfricaReach />
 
         {/* ── Trust ─────────────────────────────────────────────── */}
         <section className="border-t border-border">
@@ -403,11 +396,6 @@ export function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <Link to="/legal-practice-management-software-africa" className="transition-colors hover:text-primary">
-                    Legal Practice Management
-                  </Link>
-                </li>
-                <li>
                   <Link to="/law-firm-management-software" className="transition-colors hover:text-primary">
                     Law Firm Management
                   </Link>
@@ -479,7 +467,7 @@ export function LandingPage() {
               <a href="/terms" className="transition-colors hover:text-primary">Terms &amp; Conditions</a>
               <a href="/privacy" className="transition-colors hover:text-primary">Privacy Policy</a>
             </div>
-            <p>Built for firms practicing across Africa.</p>
+            <p>Built for law firms and lawyers everywhere.</p>
           </div>
         </div>
       </footer>

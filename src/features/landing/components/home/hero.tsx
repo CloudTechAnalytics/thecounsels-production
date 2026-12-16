@@ -11,7 +11,7 @@ import { useInstallAction } from '@/shared/components/install-app'
 
 const PROOF = [
   ['6', 'modules, one workspace'],
-  ['₦', 'billing built for Africa'],
+  ['24/7', 'secure access, anywhere'],
   ['30', 'days free, no card'],
 ]
 
@@ -150,7 +150,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
                 </span>
                 <div className="min-w-0 leading-tight">
                   <p className="text-[12px] font-semibold">Invoice paid</p>
-                  <p className="text-[11px] text-muted-foreground">₦450,000 received</p>
+                  <p className="text-[11px] text-muted-foreground">$4,500 received</p>
                 </div>
               </div>
             </Depth>

@@ -30,7 +30,7 @@ export const TEMPLATES: TemplateDoc[] = [
     name: 'Legal fee invoice',
     seoTitle: 'Free Legal Fee Invoice Template for Law Firms (Excel) | The Counsel',
     seoDescription:
-      'Download a free legal fee invoice template in Excel. Professional fees, disbursements, VAT and retainer deductions calculate automatically. Built for law firms across Africa.',
+      'Download a free legal fee invoice template in Excel. Professional fees, disbursements, VAT and retainer deductions calculate automatically. Built for law firms anywhere.',
     h1: 'Free Legal Fee Invoice Template (Excel)',
     file: '/templates/legal-fee-invoice-template.xlsx',
     format: 'Excel',
@@ -67,14 +67,14 @@ export const TEMPLATES: TemplateDoc[] = [
         heading: 'What a legal invoice should show',
         body: [
           'Clients pay faster when they can see what they are paying for. A good legal invoice names the matter, lists the work done line by line with dates, and keeps professional fees apart from disbursements such as filing fees, service of processes and travel.',
-          'It should also carry a unique invoice number, the date, a clear due date, your payment details and the balance actually owed after any retainer or earlier payment. Vague single-line invoices ("professional services: ₦500,000") invite questions and delay payment.',
+          'It should also carry a unique invoice number, the date, a clear due date, your payment details and the balance actually owed after any retainer or earlier payment. Vague single-line invoices ("professional services: $5,000") invite questions and delay payment.',
         ],
       },
       {
         heading: 'Fees, disbursements and VAT',
         body: [
           'Professional fees are what you charge for the work itself. Disbursements are costs you paid on the client’s behalf. Show them separately so the client can see which is which.',
-          'VAT rules differ by country and by how your firm is registered, so the template leaves the rate editable. It is pre-filled at 7.5%, Nigeria’s standard rate; change it, or set it to zero, to match your own position.',
+          'VAT rules differ by country and by how your firm is registered, so the template leaves the rate editable. It is pre-filled at 7.5% as an example; change it, or set it to zero, to match your own position.',
         ],
       },
       {
@@ -186,9 +186,9 @@ export const TEMPLATES: TemplateDoc[] = [
       kind: 'sheet',
       columns: ['Date', 'Court', 'Suit no.', 'Matter', 'Business', 'Next date'],
       rows: [
-        ['20/10', 'Federal High Court, Lagos', 'FHC/L/CS/123', 'Bello Ltd v. Apex', 'Hearing', '18/11'],
-        ['21/10', 'High Court of Lagos State', 'LD/456/2025', 'Estate of Okon', 'Mention', '—'],
-        ['23/10', 'Court of Appeal, Lagos', 'CA/L/789/2024', 'Eze & Sons v. Ade', 'Adoption of addresses', '—'],
+        ['20/10', 'High Court, Courtroom 4', 'HC/CV/123/2026', 'Bell Ltd v. Apex', 'Hearing', '18/11'],
+        ['21/10', 'Probate Division', 'PD/456/2025', 'Estate of Okafor', 'Mention', '—'],
+        ['23/10', 'Court of Appeal', 'CA/789/2024', 'Reyes & Sons v. Adams', 'Final arguments', '—'],
       ],
     },
     steps: [
@@ -221,7 +221,7 @@ export const TEMPLATES: TemplateDoc[] = [
     faqs: [
       { q: 'Can my whole team use one court diary?', a: 'Yes: store the file somewhere shared, such as Google Drive or OneDrive, and have whoever attends court update it the same day.' },
       { q: 'Does it send reminders?', a: 'A spreadsheet can only highlight dates. If you want automatic email and WhatsApp reminders before each hearing, The Counsel sends them for you.' },
-      { q: 'Does it work outside Nigeria?', a: 'Yes. The court and business-of-the-day columns are free text plus a short drop-down that you can edit for your own courts.' },
+      { q: 'Does it work for courts in my country?', a: 'Yes. The court and business-of-the-day columns are free text plus a short drop-down that you can edit for your own courts.' },
     ],
     product: {
       pitch: 'The Counsel keeps every hearing on one firm calendar and reminds the whole team by email and WhatsApp the day before. Nothing depends on someone opening a spreadsheet.',
@@ -282,7 +282,7 @@ export const TEMPLATES: TemplateDoc[] = [
     ],
     faqs: [
       { q: 'Is a retainer agreement the same as a letter of engagement?', a: 'In everyday practice the terms are used interchangeably: both set out the terms on which the firm acts. The template works as either.' },
-      { q: 'Can I use this template in Ghana, Kenya or South Africa?', a: 'You can use it as a starting point anywhere, but check each clause against the professional conduct rules that apply where you practise.' },
+      { q: 'Can I use this template in my country?', a: 'You can use it as a starting point anywhere, but check each clause against the professional conduct rules that apply where you practise.' },
       { q: 'Is this template legal advice?', a: 'No. It is a general drafting aid for qualified lawyers, to be adapted to each matter and jurisdiction.' },
     ],
     product: {

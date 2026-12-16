@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CounselMark } from '@/shared/components/counsel-mark'
 import { APP } from '@/shared/config/env'
-import { COUNTRIES } from '@/features/landing/lib/countries'
 import { TEMPLATES } from '@/features/landing/lib/templates'
 import { ChatWidget } from '@/features/growth/webchat/chat-widget'
 
@@ -26,7 +25,7 @@ export function SiteFooter() {
               <span className="font-display font-semibold">{APP.product}</span>
             </div>
             <p className="mt-4 max-w-[220px] text-sm leading-relaxed text-muted-foreground">
-              Legal practice management software for law firms across Nigeria and Africa.
+              Legal practice management software for law firms and lawyers everywhere.
             </p>
           </div>
 
@@ -37,13 +36,9 @@ export function SiteFooter() {
               <li><Link to="/features" className="transition-colors hover:text-primary">Features</Link></li>
               <li><Link to="/pricing" className="transition-colors hover:text-primary">Pricing</Link></li>
               <li><Link to="/blog" className="transition-colors hover:text-primary">Blog</Link></li>
-              <li><Link to="/legal-practice-management-software-africa" className="transition-colors hover:text-primary">For African Law Firms</Link></li>
               <li><Link to="/law-firm-management-software" className="transition-colors hover:text-primary">Law Firm Management</Link></li>
               <li><Link to="/legal-case-management-software" className="transition-colors hover:text-primary">Case Management</Link></li>
               <li><Link to="/law-firm-billing-software" className="transition-colors hover:text-primary">Billing &amp; Invoicing</Link></li>
-              {COUNTRIES.map((c) => (
-                <li key={c.slug}><Link to={`/law-firm-software-${c.slug}`} className="transition-colors hover:text-primary">Law firm software {c.country}</Link></li>
-              ))}
             </ul>
           </div>
 
@@ -74,7 +69,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-8 text-xs text-muted-foreground sm:flex-row">
           <p>© {year} CloudTech Legal Suite, a product of CloudTech Analytics. All rights reserved.</p>
-          <p>Built for firms practicing across Africa.</p>
+          <p>Built for law firms and lawyers everywhere.</p>
         </div>
       </div>
     </footer>

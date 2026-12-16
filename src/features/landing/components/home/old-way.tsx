@@ -107,7 +107,7 @@ export function OldWay() {
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <Bell className="h-3.5 w-3.5 text-primary" /> Hearing tomorrow, 9:00 AM
               </p>
-              <p className="text-xs text-muted-foreground">Cargo Loss Dispute · Federal High Court · Court 4</p>
+              <p className="text-xs text-muted-foreground">Cargo Loss Dispute · Commercial Court · Court 4</p>
               <motion.div
                 className="mt-2.5 flex flex-wrap gap-1.5"
                 initial={reduce ? false : { opacity: 0, scale: 0.8 }}

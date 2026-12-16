@@ -106,7 +106,7 @@ export function BlogPostPage() {
                 <div>
                   <p className="text-sm font-semibold">{AUTHOR}</p>
                   <p className="text-sm text-muted-foreground">
-                    Practical notes for law firms across Africa from the team building The Counsel.
+                    Practical notes for law firms from the team building The Counsel.
                   </p>
                 </div>
               </div>

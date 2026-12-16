@@ -53,7 +53,7 @@ export function PhoneMock({ className }: { className?: string }) {
             <div className="mt-1.5 flex gap-2 border-l-2 border-primary pl-2">
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-semibold">Cargo Loss Dispute</p>
-                <p className="text-[9.5px] text-muted-foreground">Federal High Court · Court 4</p>
+                <p className="text-[9.5px] text-muted-foreground">Commercial Court · Court 4</p>
                 <p className="mt-0.5 text-[9.5px] font-semibold text-primary">Tomorrow, 9:00 AM</p>
               </div>
             </div>

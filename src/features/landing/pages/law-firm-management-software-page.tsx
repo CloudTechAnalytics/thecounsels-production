@@ -36,7 +36,7 @@ export function LawFirmManagementSoftwarePage() {
   useSeo({
     title: 'Law Firm Management Software | The Counsel',
     description:
-      'The Counsel is law firm management software that brings clients, matters, lawyers, documents, tasks, hearings, billing and reporting into one workspace for modern legal practices across Africa.',
+      'The Counsel is law firm management software that brings clients, matters, lawyers, documents, tasks, hearings, billing and reporting into one workspace for modern legal practices.',
     canonicalPath: '/law-firm-management-software',
   })
 
@@ -47,7 +47,7 @@ export function LawFirmManagementSoftwarePage() {
       <main>
         <section className="mx-auto max-w-4xl px-6 pb-16 pt-20 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Law Firm Management</p>
-          <MaskWords as="h1" play text="Law Firm Management Software for Modern African Practices" className="mt-3 font-display text-[2.1rem] font-semibold sm:text-5xl lg:text-6xl leading-[1.08]" />
+          <MaskWords as="h1" play text="Law Firm Management Software for Modern Legal Practices" className="mt-3 font-display text-[2.1rem] font-semibold sm:text-5xl lg:text-6xl leading-[1.08]" />
           <Rise as="p" delay={0.35} className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             Running a firm means managing more than any one case — it's the people, the workload across the
             whole team, the documents everyone needs access to, and the numbers leadership needs to see. The
@@ -94,10 +94,6 @@ export function LawFirmManagementSoftwarePage() {
             A solo practitioner and a twenty-partner chambers use the same system, scoped differently — more
             users, more branches, and finer-grained reporting as the firm grows, without switching tools
             partway through. For the pieces that deserve a closer look, see{' '}
-            <Link to="/legal-practice-management-software-africa" className="text-primary hover:underline">
-              legal practice management for law firms across Africa
-            </Link>
-            ,{' '}
             <Link to="/legal-case-management-software" className="text-primary hover:underline">
               case management workflows
             </Link>{' '}

@@ -18,7 +18,6 @@ import type { PlanFeatureKey } from '@/features/administration/lib/plan-features
 import { LandingPage } from '@/features/landing/pages/landing-page'
 import { TermsPage } from '@/features/landing/pages/terms-page'
 import { PrivacyPage } from '@/features/landing/pages/privacy-page'
-import { LegalPracticeManagementSoftwareAfricaPage } from '@/features/landing/pages/legal-practice-management-software-africa-page'
 import { PricingPage } from '@/features/landing/pages/pricing-page'
 import { NotFoundPage } from '@/features/landing/pages/not-found-page'
 import { FeaturesPage } from '@/features/landing/pages/features-page'
@@ -28,8 +27,6 @@ import { LawFirmManagementSoftwarePage } from '@/features/landing/pages/law-firm
 import { LegalCaseManagementSoftwarePage } from '@/features/landing/pages/legal-case-management-software-page'
 import { LawFirmBillingSoftwarePage } from '@/features/landing/pages/law-firm-billing-software-page'
 import { TemplatePage, TemplatesPage } from '@/features/landing/pages/template-pages'
-import { CountryPage } from '@/features/landing/pages/country-page'
-import { COUNTRIES } from '@/features/landing/lib/countries'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
 import { AuthCallbackPage } from '@/features/auth/pages/auth-callback-page'
@@ -189,8 +186,10 @@ export const router = createBrowserRouter([
   // Public: unsubscribe link in Counsel Growth emails.
   { path: '/unsubscribe', element: <UnsubscribePage /> },
   // SEO content pages — public, indexable, no auth required.
-  { path: '/legal-practice-management-software-nigeria', element: <Navigate to="/legal-practice-management-software-africa" replace /> },
-  { path: '/legal-practice-management-software-africa', element: <LegalPracticeManagementSoftwareAfricaPage /> },
+  // Retired regional pages (Africa / country pages): Vercel 301s these to the
+  // general page; this covers in-app navigation and the installed app.
+  { path: '/legal-practice-management-software-nigeria', element: <Navigate to="/law-firm-management-software" replace /> },
+  { path: '/legal-practice-management-software-africa', element: <Navigate to="/law-firm-management-software" replace /> },
   { path: '/features', element: <FeaturesPage /> },
   { path: '/pricing', element: <PricingPage /> },
   { path: '/blog', element: <BlogPage /> },
@@ -200,7 +199,7 @@ export const router = createBrowserRouter([
   { path: '/law-firm-billing-software', element: <LawFirmBillingSoftwarePage /> },
   { path: '/templates', element: <TemplatesPage /> },
   { path: '/templates/:slug', element: <TemplatePage /> },
-  ...COUNTRIES.map((c) => ({ path: `/law-firm-software-${c.slug}`, element: <CountryPage slug={c.slug} /> })),
+  ...['nigeria', 'ghana', 'kenya', 'south-africa'].map((slug) => ({ path: `/law-firm-software-${slug}`, element: <Navigate to="/law-firm-management-software" replace /> })),
   // Workspace-branded login — temporary stand-in for {slug}.thecounsels.org
   // until wildcard subdomains are configured (see LoginPage's own comment).
   // Purely cosmetic: real auth + membership scoping is unchanged either way.

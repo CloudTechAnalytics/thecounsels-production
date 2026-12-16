@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { HearingStatus } from '@/shared/types/database.types'
 import type { HearingFormValues } from '@/features/hearings/schemas'
 import type { HearingRow, HearingSupportingLawyerRow } from '@/features/hearings/types'
@@ -50,7 +51,7 @@ export const hearingsService = {
       const s = `%${filters.search.trim()}%`
       q = q.or(`title.ilike.${s},court.ilike.${s},judge.ilike.${s}`)
     }
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     return (data ?? []) as unknown as HearingRow[]
   },

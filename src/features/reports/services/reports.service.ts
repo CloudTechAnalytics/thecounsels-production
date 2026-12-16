@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { administrationService } from '@/features/administration/services/administration.service'
 import type { MemberWithRelations } from '@/features/administration/types'
 import type { MatterStatus } from '@/shared/types/database.types'
@@ -94,7 +95,7 @@ async function resolveMatterIds(orgId: string, filters: ReportFilters): Promise<
   if (filters.practiceArea && filters.practiceArea !== 'all') q = q.eq('practice_area', filters.practiceArea)
   if (filters.court?.trim()) q = q.ilike('court', `%${filters.court.trim()}%`)
   if (filters.status && filters.status !== 'all') q = q.eq('status', filters.status)
-  const { data, error } = await q
+  const { data, error } = await fetchAllRows(q)
   if (error) throw error
   return (data ?? []).map((m) => m.id)
 }
@@ -145,13 +146,14 @@ export const reportsService = {
     let clientsQ = supabase.from('clients').select('id,display_name,type').eq('organization_id', orgId)
     if (filters.clientId && filters.clientId !== 'all') clientsQ = clientsQ.eq('id', filters.clientId)
 
+    // Reports add these rows up, so read every page (the API caps each at 1,000).
     const [invoices, timeEntries, expenses, matters, tasks, clients, members] = await Promise.all([
-      invQ,
-      timeQ,
-      expQ,
-      mattersQ,
-      tasksQ,
-      clientsQ,
+      fetchAllRows(invQ),
+      fetchAllRows(timeQ),
+      fetchAllRows(expQ),
+      fetchAllRows(mattersQ),
+      fetchAllRows(tasksQ),
+      fetchAllRows(clientsQ),
       administrationService.listMembers(orgId),
     ])
     for (const r of [invoices, timeEntries, expenses, matters, tasks, clients]) {
@@ -234,11 +236,11 @@ export const reportsService = {
     if (tasksQ && filters.dateTo) tasksQ = tasksQ.lte('due_date', filters.dateTo)
 
     const [mattersRes, activeClientsRes, newClientsRes, timeRes, invRes, hearingsRes, tasksRes] = await Promise.all([
-      mattersQ,
+      fetchAllRows(mattersQ),
       activeClientsQ,
       newClientsQ,
-      timeQ ?? Promise.resolve({ data: [], error: null }),
-      invQ ?? Promise.resolve({ data: [], error: null }),
+      timeQ ? fetchAllRows(timeQ) : Promise.resolve({ data: [], error: null }),
+      invQ ? fetchAllRows(invQ) : Promise.resolve({ data: [], error: null }),
       hearingsQ ?? Promise.resolve({ count: 0, error: null }),
       tasksQ ?? Promise.resolve({ count: 0, error: null }),
     ])

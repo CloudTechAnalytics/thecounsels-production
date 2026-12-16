@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { TaskStatus } from '@/shared/types/database.types'
 import type { TaskFormValues } from '@/features/tasks/schemas'
 import type { TaskRow } from '@/features/tasks/types'
@@ -52,7 +53,7 @@ export const tasksService = {
       q = q.eq('assignee_id', filters.assigneeId)
     if (filters.branchId) q = q.eq('branch_id', filters.branchId)
     if (filters.search?.trim()) q = q.ilike('title', `%${filters.search.trim()}%`)
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     return (data ?? []) as unknown as TaskRow[]
   },

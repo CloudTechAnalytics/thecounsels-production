@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { storageQuotaService, storageLimitMessage } from '@/shared/services/storage-quota.service'
 import { formatStorage } from '@/shared/lib/format'
 import {
@@ -98,11 +99,11 @@ export const fundsService = {
   /** Every request the caller can see — RLS scopes it to their own, those
    * they approve, or all of them for finance/partners. */
   async listRequests(organizationId: string): Promise<FundRequest[]> {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows(supabase
       .from('fund_requests')
       .select(REQUEST_SELECT)
       .eq('organization_id', organizationId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }))
     if (error) throw error
     return ((data ?? []) as unknown as RawRequest[]).map(shape)
   },

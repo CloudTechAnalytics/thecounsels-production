@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { differenceInCalendarDays, format } from 'date-fns'
 import { supabase } from '@/shared/lib/supabase'
 import { reportsService } from '@/features/reports/services/reports.service'
@@ -34,7 +35,7 @@ export function useFirmInsights(organizationId: string | null, includeFinancial 
 
       const [report, hearingsRes, docsTodayRes] = await Promise.all([
         reportsService.getReportData(organizationId!),
-        supabase
+        fetchAllRows(supabase
           .from('hearings')
           // Only still-pending hearings are "imminent" — 'held' already
           // happened (even if hearing_at technically still matches a
@@ -43,7 +44,7 @@ export function useFirmInsights(organizationId: string | null, includeFinancial 
           .eq('organization_id', organizationId!)
           .in('status', ['scheduled', 'adjourned'])
           .gte('hearing_at', nowIso)
-          .order('hearing_at', { ascending: true }),
+          .order('hearing_at', { ascending: true })),
         supabase
           .from('documents')
           .select('id', { count: 'exact', head: true })
@@ -190,11 +191,20 @@ export function useFirmInsights(organizationId: string | null, includeFinancial 
       // 9. A matter that's gone quiet — no logged activity (or none since opening) in 15+ days.
       const activeMatterIds = report.matters.filter((m) => ['open', 'pending', 'in_court', 'under_review'].includes(m.status)).map((m) => m.id)
       if (activeMatterIds.length > 0) {
-        const { data: events, error: eventsErr } = await supabase
-          .from('matter_events')
-          .select('matter_id, created_at')
-          .in('matter_id', activeMatterIds)
-          .order('created_at', { ascending: false })
+        // In batches: hundreds of matter ids make one request's URL too long,
+        // and each batch can itself pass 1,000 events.
+        const events: { matter_id: string; created_at: string }[] = []
+        let eventsErr: unknown = null
+        for (let i = 0; i < activeMatterIds.length && !eventsErr; i += 150) {
+          const res = await fetchAllRows(supabase
+            .from('matter_events')
+            .select('matter_id, created_at')
+            .in('matter_id', activeMatterIds.slice(i, i + 150))
+            .order('created_at', { ascending: false }))
+          eventsErr = res.error
+          events.push(...(res.data as { matter_id: string; created_at: string }[]))
+        }
+        events.sort((x, y) => y.created_at.localeCompare(x.created_at))
         if (eventsErr) throw eventsErr
         const lastActivity = new Map<string, string>()
         for (const e of events ?? []) {

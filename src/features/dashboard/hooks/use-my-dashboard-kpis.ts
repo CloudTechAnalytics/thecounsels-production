@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { supabase } from '@/shared/lib/supabase'
 
 export interface MyDashboardKpis {
@@ -15,11 +16,11 @@ export function useMyDashboardKpis(organizationId: string | null, userId: string
     queryKey: ['dashboard', 'my-kpis', organizationId, userId],
     enabled: Boolean(organizationId && userId),
     queryFn: async (): Promise<MyDashboardKpis> => {
-      const { data: myMatters, error: mattersErr } = await supabase
+      const { data: myMatters, error: mattersErr } = await fetchAllRows(supabase
         .from('matters')
         .select('id, status, client_id')
         .eq('organization_id', organizationId!)
-        .eq('lead_lawyer_id', userId!)
+        .eq('lead_lawyer_id', userId!))
       if (mattersErr) throw mattersErr
 
       const myActiveMatters = (myMatters ?? []).filter((m) => ACTIVE_STATUSES.includes(m.status)).length

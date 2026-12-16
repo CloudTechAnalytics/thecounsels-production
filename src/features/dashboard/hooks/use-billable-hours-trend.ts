@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { supabase } from '@/shared/lib/supabase'
 import type { DateRange } from '@/features/dashboard/hooks/use-date-range'
 
@@ -24,14 +25,14 @@ export function useBillableHoursTrend(organizationId: string | null, userId: str
     queryKey: ['dashboard', 'billable-hours-trend', organizationId, userId, range.from, range.to],
     enabled: Boolean(organizationId && userId),
     queryFn: async (): Promise<BillableHoursTrend> => {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows(supabase
         .from('time_entries')
         .select('work_date, minutes, matter:matters(title)')
         .eq('organization_id', organizationId!)
         .eq('user_id', userId!)
         .eq('billable', true)
         .gte('work_date', range.from)
-        .lte('work_date', range.to)
+        .lte('work_date', range.to))
       if (error) throw error
 
       const fromDate = new Date(`${range.from}T00:00:00`)

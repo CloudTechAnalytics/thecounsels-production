@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { DocumentRow, Matter, Profile } from '@/shared/types/database.types'
 import { storageQuotaService, storageLimitMessage } from '@/shared/services/storage-quota.service'
 import { formatStorage } from '@/shared/lib/format'
@@ -61,7 +62,7 @@ export const documentsService = {
     if (filters.search?.trim()) q = q.ilike('display_name', `%${filters.search.trim()}%`)
     // One extra row beyond PAGE_SIZE to detect "more" without a second count query.
     q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     const rows = (data ?? []) as unknown as DocumentWithMatter[]
     return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE }

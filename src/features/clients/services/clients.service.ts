@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { Client, ClientCommunication, ClientContact, ClientStatus, ClientType, Database, DocumentRow, Invoice, Payment, Profile } from '@/shared/types/database.types'
 import { clientDisplayName, type ClientFormValues, type ContactFormValues } from '@/features/clients/schemas'
 import type { TaskRow } from '@/features/tasks/types'
@@ -291,7 +292,7 @@ export const clientsService = {
       // Scoped to client-level fields — per-contact name/email isn't searched here.
       q = q.or(`display_name.ilike.${s},email.ilike.${s},company_name.ilike.${s},registration_number.ilike.${s}`)
     }
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     return (data ?? []) as unknown as ClientRow[]
   },

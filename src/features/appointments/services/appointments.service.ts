@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { AppointmentStatus } from '@/shared/types/database.types'
 import type { AppointmentFormValues } from '@/features/appointments/schemas'
 import type { AppointmentRow } from '@/features/appointments/types'
@@ -52,7 +53,7 @@ export const appointmentsService = {
       const s = `%${filters.search.trim()}%`
       q = q.or(`title.ilike.${s},location.ilike.${s}`)
     }
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     return (data ?? []) as unknown as AppointmentRow[]
   },

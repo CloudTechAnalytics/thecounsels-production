@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import { supabase } from '@/shared/lib/supabase'
 
 export interface DashboardKpis {
@@ -49,8 +50,8 @@ export function useDashboardKpis(organizationId: string | null, branchId?: strin
       }
 
       const [matters, hearings, clients] = await Promise.all([
-        // One query for all three matter-status KPIs — cheaper than three count-head queries.
-        mattersQ,
+        // One query for all three matter-status KPIs; every page, so counts stay right past 1,000 matters.
+        fetchAllRows(mattersQ),
         hearingsQ,
         clientsQ,
       ])

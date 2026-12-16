@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows } from '@/shared/lib/fetch-all'
 import type { MatterStatus } from '@/shared/types/database.types'
 import type { MatterFormValues } from '@/features/matters/schemas'
 import {
@@ -58,7 +59,7 @@ export const mattersService = {
       const s = `%${filters.search.trim()}%`
       q = q.or(`title.ilike.${s},matter_number.ilike.${s}`)
     }
-    const { data, error } = await q
+    const { data, error } = await fetchAllRows(q)
     if (error) throw error
     return (data ?? []) as unknown as MatterRow[]
   },

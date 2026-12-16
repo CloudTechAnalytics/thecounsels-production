@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/lib/supabase'
+import { fetchAllRows, fetchAllRowsIn } from '@/shared/lib/fetch-all'
 import type { InvoiceStatus, TimeEntryStatus } from '@/shared/types/database.types'
 import { storageQuotaService, storageLimitMessage } from '@/shared/services/storage-quota.service'
 import { formatStorage } from '@/shared/lib/format'
@@ -57,11 +58,11 @@ export const billingService = {
     // client isn't a direct column on time_entries — resolve via its matters first.
     let matterIds: string[] | null = null
     if (filters.clientId && filters.clientId !== 'all') {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows(supabase
         .from('matters')
         .select('id')
         .eq('organization_id', organizationId)
-        .eq('client_id', filters.clientId)
+        .eq('client_id', filters.clientId))
       if (error) throw error
       matterIds = (data ?? []).map((m) => m.id)
       if (matterIds.length === 0) return { rows: [], total: 0 }
@@ -169,7 +170,7 @@ export const billingService = {
     let q = supabase.from('expenses').select(EXP_SELECT).eq('organization_id', organizationId)
     if (status === 'unbilled') q = q.eq('invoiced', false)
     else if (status === 'billed') q = q.eq('invoiced', true)
-    const { data, error } = await q.order('expense_date', { ascending: false })
+    const { data, error } = await fetchAllRows(q.order('expense_date', { ascending: false }))
     if (error) throw error
     return (data ?? []) as unknown as ExpenseRow[]
   },
@@ -292,11 +293,11 @@ export const billingService = {
 
   // Invoices ------------------------------------------------------------------
   async listInvoices(organizationId: string): Promise<InvoiceRow[]> {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows(supabase
       .from('invoices')
       .select(INV_SELECT)
       .eq('organization_id', organizationId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }))
     if (error) throw error
     return (data ?? []) as unknown as InvoiceRow[]
   },
@@ -503,11 +504,11 @@ export const billingService = {
     })
   },
   async listPayments(organizationId: string): Promise<PaymentRow[]> {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows(supabase
       .from('payments')
       .select(PAYMENT_SELECT)
       .eq('organization_id', organizationId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }))
     if (error) throw error
     return (data ?? []) as unknown as PaymentRow[]
   },
@@ -567,7 +568,7 @@ export const billingService = {
 
     let branchMatterIds: string[] | null = null
     if (branchId) {
-      const { data, error } = await supabase.from('matters').select('id').eq('organization_id', organizationId).eq('branch_id', branchId)
+      const { data, error } = await fetchAllRows(supabase.from('matters').select('id').eq('organization_id', organizationId).eq('branch_id', branchId))
       if (error) throw error
       branchMatterIds = (data ?? []).map((m) => m.id)
       if (branchMatterIds.length === 0) {
@@ -578,16 +579,23 @@ export const billingService = {
       }
     }
 
-    let timeQ = supabase.from('time_entries').select('minutes, rate, billable, invoiced, work_date').eq('organization_id', organizationId)
-    let expQ = supabase.from('expenses').select('amount, billable, invoiced').eq('organization_id', organizationId)
-    let invQ = supabase.from('invoices').select('id, total, amount_paid, status, issue_date, due_date').eq('organization_id', organizationId)
-    if (branchMatterIds) {
-      timeQ = timeQ.in('matter_id', branchMatterIds)
-      expQ = expQ.in('matter_id', branchMatterIds)
-      invQ = invQ.in('matter_id', branchMatterIds)
-    }
+    const timeQ = () => supabase.from('time_entries').select('minutes, rate, billable, invoiced, work_date').eq('organization_id', organizationId)
+    const expQ = () => supabase.from('expenses').select('amount, billable, invoiced').eq('organization_id', organizationId)
+    const invQ = () => supabase.from('invoices').select('id, total, amount_paid, status, issue_date, due_date').eq('organization_id', organizationId)
 
-    const [time, exp, inv] = await Promise.all([timeQ, expQ, invQ])
+    // Every row, not just the first 1,000: these are firm-wide totals. With a
+    // branch filter, the branch's matter ids go in batches (long id lists
+    // overflow the request URL).
+    const ids = branchMatterIds
+    const [time, exp, inv] = await Promise.all(
+      ids
+        ? [
+            fetchAllRowsIn(ids, (c) => timeQ().in('matter_id', c)),
+            fetchAllRowsIn(ids, (c) => expQ().in('matter_id', c)),
+            fetchAllRowsIn(ids, (c) => invQ().in('matter_id', c)),
+          ]
+        : [fetchAllRows(timeQ()), fetchAllRows(expQ()), fetchAllRows(invQ())],
+    )
 
     const timeRows = time.data ?? []
     const expRows = exp.data ?? []
@@ -596,9 +604,10 @@ export const billingService = {
 
     // Payments are scoped by invoice, not matter directly — filter by the
     // same branch-scoped invoice set above rather than a second matter join.
-    let payQ = supabase.from('payments').select('amount, paid_at, invoice_id').eq('organization_id', organizationId).gte('paid_at', monthStartStr)
-    if (branchMatterIds) payQ = payQ.in('invoice_id', invRows.map((i) => i.id))
-    const { data: payData, error: payErr } = await payQ
+    const payQ = () => supabase.from('payments').select('amount, paid_at, invoice_id').eq('organization_id', organizationId).gte('paid_at', monthStartStr)
+    const { data: payData, error: payErr } = branchMatterIds
+      ? await fetchAllRowsIn(invRows.map((i) => (i as { id: string }).id), (c) => payQ().in('invoice_id', c))
+      : await fetchAllRows(payQ())
     if (payErr) throw payErr
     const payRows = payData ?? []
 
@@ -639,16 +648,16 @@ export const billingService = {
     const monthStartStr = monthStart.toISOString().slice(0, 10)
 
     const [time, exp, tasks] = await Promise.all([
-      supabase
+      fetchAllRows(supabase
         .from('time_entries')
         .select('minutes, rate, billable, invoiced, work_date')
         .eq('organization_id', organizationId)
-        .eq('user_id', userId),
-      supabase
+        .eq('user_id', userId)),
+      fetchAllRows(supabase
         .from('expenses')
         .select('amount, billable, invoiced, expense_date')
         .eq('organization_id', organizationId)
-        .eq('user_id', userId),
+        .eq('user_id', userId)),
       supabase
         .from('tasks')
         .select('id', { count: 'exact', head: true })
@@ -681,12 +690,12 @@ export const billingService = {
    * separately-maintained total that could drift). Draft/void invoices are
    * excluded from Invoiced, same "issued only" rule getStats() uses. */
   async getClientFinancialSummary(organizationId: string, clientId: string): Promise<ClientFinancialSummary> {
-    const { data: invRows, error: invErr } = await supabase
+    const { data: invRows, error: invErr } = await fetchAllRows(supabase
       .from('invoices')
       .select(INV_SELECT)
       .eq('organization_id', organizationId)
       .eq('client_id', clientId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }))
     if (invErr) throw invErr
     const invoices = (invRows ?? []) as unknown as InvoiceRow[]
     const nonVoid = invoices.filter((i) => i.status !== 'void' && i.status !== 'draft')
@@ -717,9 +726,9 @@ export const billingService = {
   /** §20 — same reconciliation, scoped to one matter instead of a whole client. */
   async getMatterFinancialSummary(organizationId: string, matterId: string): Promise<MatterFinancialSummary> {
     const [invRes, expRes, timeRes] = await Promise.all([
-      supabase.from('invoices').select('total, amount_paid, status').eq('organization_id', organizationId).eq('matter_id', matterId),
-      supabase.from('expenses').select('amount, billable, invoiced').eq('organization_id', organizationId).eq('matter_id', matterId),
-      supabase.from('time_entries').select('minutes, rate, billable, invoiced').eq('organization_id', organizationId).eq('matter_id', matterId),
+      fetchAllRows(supabase.from('invoices').select('total, amount_paid, status').eq('organization_id', organizationId).eq('matter_id', matterId)),
+      fetchAllRows(supabase.from('expenses').select('amount, billable, invoiced').eq('organization_id', organizationId).eq('matter_id', matterId)),
+      fetchAllRows(supabase.from('time_entries').select('minutes, rate, billable, invoiced').eq('organization_id', organizationId).eq('matter_id', matterId)),
     ])
     if (invRes.error) throw invRes.error
     if (expRes.error) throw expRes.error

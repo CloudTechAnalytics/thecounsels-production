@@ -133,6 +133,8 @@ import { SequencesPage } from '@/features/growth/pages/sequences-page'
 import { TeamTasksPage } from '@/features/growth/pages/team-tasks-page'
 import { ReportsPage as GrowthReportsPage } from '@/features/growth/pages/reports-page'
 import { CampaignPage } from '@/features/growth/pages/campaign-page'
+import { PartnersPage } from '@/features/growth/pages/partners-page'
+import { PartnerDetailPage } from '@/features/growth/pages/partner-detail-page'
 import { UnsubscribePage } from '@/features/growth/pages/unsubscribe-page'
 import { AssistantPage as GrowthAssistantPage } from '@/features/growth/pages/assistant-page'
 
@@ -299,6 +301,8 @@ export const router = createBrowserRouter([
                   { path: 'growth/reports', element: <GrowthReportsPage /> },
                   { path: 'growth/campaigns', element: <CampaignsPage /> },
                   { path: 'growth/campaigns/:id', element: <CampaignPage /> },
+                  { path: 'growth/partners', element: <PartnersPage /> },
+                  { path: 'growth/partners/:id', element: <PartnerDetailPage /> },
                 ],
               },
             ],

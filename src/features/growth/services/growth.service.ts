@@ -20,6 +20,11 @@ import type {
   AiConfig,
   AudienceRow,
   TeamTaskCommentRow,
+  CommissionLine,
+  PartnerPayoutRow,
+  PartnerRow,
+  ReferralRow,
+  ReferredPayment,
   TeamTaskRow,
   GrowthReport,
   SequenceEnrollmentRow,
@@ -55,6 +60,11 @@ import type {
 } from '../types'
 
 const g = () => supabase.schema('growth')
+
+const REFERRAL_SELECT = '*, lead:leads(id, stage, organization_id, firm:firms(id, name, city, country))'
+export type ReferralWithLead = ReferralRow & {
+  lead: { id: string; stage: string; organization_id: string | null; firm: { id: string; name: string; city: string | null; country: string | null } | null } | null
+}
 
 export type AssistantTask = 'status' | 'answer' | 'objection' | 'draft' | 'summary' | 'next_action' | 'demo_prep'
 export type AssistantRequest = { task: AssistantTask; question?: string; lead_id?: string; template_key?: string }
@@ -773,5 +783,106 @@ export const growthService = {
     const { error, count } = await g().from('settings').update({ scoring }, { count: 'exact' }).eq('id', true)
     if (error) throw error
     if (!count) throw new Error('Only a platform owner or administrator can change scoring.')
+  },
+
+  // -- Referral partners (owner / administrator only) -------------------------
+  async listPartners(): Promise<PartnerRow[]> {
+    const { data, error } = await g().from('partners').select('*').order('full_name')
+    if (error) throw error
+    return (data ?? []) as PartnerRow[]
+  },
+
+  async getPartner(id: string): Promise<PartnerRow | null> {
+    const { data, error } = await g().from('partners').select('*').eq('id', id).maybeSingle()
+    if (error) throw error
+    return data as PartnerRow | null
+  },
+
+  async savePartner(input: Partial<PartnerRow> & { full_name: string }, id?: string): Promise<string> {
+    const payload = clean(input)
+    if (id) {
+      const { error } = await g().from('partners').update(payload).eq('id', id)
+      if (error) throw error
+      return id
+    }
+    const { data, error } = await g().from('partners').insert(payload).select('id').single()
+    if (error) throw error
+    return data.id
+  },
+
+  async deletePartner(id: string): Promise<void> {
+    const { error } = await g().from('partners').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  async listReferrals(partnerId?: string): Promise<ReferralWithLead[]> {
+    let q = g().from('referrals').select(REFERRAL_SELECT).order('registered_at', { ascending: false })
+    if (partnerId) q = q.eq('partner_id', partnerId)
+    const { data, error } = await q
+    if (error) throw error
+    return (data ?? []) as unknown as ReferralWithLead[]
+  },
+
+  async registerReferral(input: { partner_id: string; lead_id: string; registered_at?: string; prospect_consented: boolean; notes?: string }): Promise<ReferralRow> {
+    const { data, error } = await g().from('referrals').insert(clean(input)).select('*').single()
+    if (error) throw error
+    return data as ReferralRow
+  },
+
+  async updateReferral(id: string, patch: Partial<ReferralRow>): Promise<void> {
+    const { error } = await g().from('referrals').update(patch).eq('id', id)
+    if (error) throw error
+  },
+
+  async deleteReferral(id: string): Promise<void> {
+    const { error } = await g().from('referrals').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  async commissionLines(partnerId?: string): Promise<CommissionLine[]> {
+    const { data, error } = await g().rpc('commission_lines', { p_partner: partnerId ?? null })
+    if (error) throw error
+    return (data ?? []) as CommissionLine[]
+  },
+
+  async referredPayments(partnerId?: string): Promise<ReferredPayment[]> {
+    const { data, error } = await g().rpc('referred_payments', { p_partner: partnerId ?? null })
+    if (error) throw error
+    return (data ?? []) as ReferredPayment[]
+  },
+
+  async listPayouts(partnerId?: string): Promise<PartnerPayoutRow[]> {
+    let q = g().from('partner_payouts').select('*').order('paid_on', { ascending: false })
+    if (partnerId) q = q.eq('partner_id', partnerId)
+    const { data, error } = await q
+    if (error) throw error
+    return (data ?? []) as PartnerPayoutRow[]
+  },
+
+  async addPayout(input: { partner_id: string; amount: number; currency: string; paid_on: string; reference?: string; note?: string }): Promise<void> {
+    const { error } = await g().from('partner_payouts').insert(clean(input))
+    if (error) throw error
+  },
+
+  async deletePayout(id: string): Promise<void> {
+    const { error } = await g().from('partner_payouts').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  async recordPayment(input: { orgId: string; amount: number; paidAt: string; currency: string; note?: string }): Promise<void> {
+    const { error } = await g().rpc('record_payment', {
+      p_org: input.orgId, p_amount: input.amount, p_paid_at: input.paidAt, p_currency: input.currency, p_note: input.note || null,
+    })
+    if (error) throw error
+  },
+
+  async setPaymentRefunded(paymentId: string, refunded: boolean, refundedAt?: string): Promise<void> {
+    const { error } = await g().rpc('set_payment_refunded', { p_payment: paymentId, p_refunded: refunded, p_refunded_at: refundedAt ?? null })
+    if (error) throw error
+  },
+
+  async deleteRecordedPayment(paymentId: string): Promise<void> {
+    const { error } = await g().rpc('delete_recorded_payment', { p_payment: paymentId })
+    if (error) throw error
   },
 }

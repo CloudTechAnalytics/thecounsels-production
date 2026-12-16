@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { growthService } from '../services/growth.service'
 import type { CallOutcome, CampaignFilters, CampaignRow, SequenceRow, SequenceStepRow, WhatsappConfig } from '@/shared/types/growth.types'
+import type { PartnerRow, ReferralRow } from '@/shared/types/growth.types'
 import type { AiConfig, DemoBookingRow, GrowthFollowupRow, GrowthLeadRow, KnowledgeDocumentRow, OutreachConfig, ScoringConfig, WebchatConfig, WebchatSessionRow } from '@/shared/types/growth.types'
 import type { AssistantRequest, AssistantStatus } from '../services/growth.service'
 import type { ImportRow } from '../lib/csv'
@@ -9,6 +10,12 @@ import type { LeadFormInput } from '../types'
 export const growthKeys = {
   all: ['growth'] as const,
   canAdmin: ['growth', 'can-admin'] as const,
+  partners: ['growth', 'partners'] as const,
+  partner: (id: string) => ['growth', 'partner', id] as const,
+  referrals: (partnerId?: string) => ['growth', 'referrals', partnerId ?? 'all'] as const,
+  commission: (partnerId?: string) => ['growth', 'commission', partnerId ?? 'all'] as const,
+  payouts: (partnerId?: string) => ['growth', 'payouts', partnerId ?? 'all'] as const,
+  referredPayments: (partnerId?: string) => ['growth', 'referred-payments', partnerId ?? 'all'] as const,
   leads: ['growth', 'leads'] as const,
   lead: (id: string) => ['growth', 'lead', id] as const,
   firms: ['growth', 'firms'] as const,
@@ -375,6 +382,62 @@ export function useBulkFollowupStatus() {
 export function useSaveScoring() {
   const invalidate = useInvalidateGrowth()
   return useMutation({ mutationFn: (s: ScoringConfig) => growthService.saveScoring(s), onSuccess: invalidate })
+}
+
+// -- Referral partners --------------------------------------------------------
+export const usePartners = () => useQuery({ queryKey: growthKeys.partners, queryFn: growthService.listPartners })
+export const usePartner = (id: string) => useQuery({ queryKey: growthKeys.partner(id), queryFn: () => growthService.getPartner(id), enabled: !!id })
+export const useReferrals = (partnerId?: string) => useQuery({ queryKey: growthKeys.referrals(partnerId), queryFn: () => growthService.listReferrals(partnerId) })
+export const useCommissionLines = (partnerId?: string) =>
+  useQuery({ queryKey: growthKeys.commission(partnerId), queryFn: () => growthService.commissionLines(partnerId) })
+export const usePayouts = (partnerId?: string) => useQuery({ queryKey: growthKeys.payouts(partnerId), queryFn: () => growthService.listPayouts(partnerId) })
+export const useReferredPayments = (partnerId?: string) =>
+  useQuery({ queryKey: growthKeys.referredPayments(partnerId), queryFn: () => growthService.referredPayments(partnerId) })
+export function useSavePartner() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: Partial<PartnerRow> & { full_name: string } }) => growthService.savePartner(input, id),
+    onSuccess: invalidate,
+  })
+}
+export function useDeletePartner() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: (id: string) => growthService.deletePartner(id), onSuccess: invalidate })
+}
+export function useRegisterReferral() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: growthService.registerReferral, onSuccess: invalidate })
+}
+export function useUpdateReferral() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: ({ id, patch }: { id: string; patch: Partial<ReferralRow> }) => growthService.updateReferral(id, patch), onSuccess: invalidate })
+}
+export function useDeleteReferral() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: (id: string) => growthService.deleteReferral(id), onSuccess: invalidate })
+}
+export function useAddPayout() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: growthService.addPayout, onSuccess: invalidate })
+}
+export function useDeletePayout() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: (id: string) => growthService.deletePayout(id), onSuccess: invalidate })
+}
+export function useRecordPayment() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: growthService.recordPayment, onSuccess: invalidate })
+}
+export function useSetPaymentRefunded() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({
+    mutationFn: ({ id, refunded, refundedAt }: { id: string; refunded: boolean; refundedAt?: string }) => growthService.setPaymentRefunded(id, refunded, refundedAt),
+    onSuccess: invalidate,
+  })
+}
+export function useDeleteRecordedPayment() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: (id: string) => growthService.deleteRecordedPayment(id), onSuccess: invalidate })
 }
 
 /** Has this contact asked not to be contacted (flag, or email/phone/domain on the suppression list)? */

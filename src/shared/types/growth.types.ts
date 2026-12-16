@@ -492,6 +492,90 @@ export type TeamTaskRow = {
   updated_at: string
 }
 export type TeamTaskCommentRow = { id: string; task_id: string; author_id: string | null; body: string; created_at: string }
+
+// ── Referral partners (0226) ────────────────────────────────────────────────
+export type PartnerStatus = 'active' | 'paused' | 'ended'
+export type PartnerRow = {
+  id: string
+  full_name: string
+  email: string | null
+  phone: string | null
+  country: string | null
+  address: string | null
+  bank_name: string | null
+  account_name: string | null
+  account_number: string | null
+  commission_rate: number
+  commission_months: number
+  conversion_window_months: number
+  agreement_signed_on: string | null
+  status: PartnerStatus
+  ended_on: string | null
+  forfeited: boolean
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+export type ReferralStatus = 'pending' | 'accepted' | 'declined'
+export type ReferralRow = {
+  id: string
+  partner_id: string
+  lead_id: string
+  registered_at: string
+  status: ReferralStatus
+  acknowledged_at: string | null
+  acknowledged_by: string | null
+  decline_reason: string | null
+  commission_rate: number | null
+  commission_cap: number | null
+  prospect_consented: boolean
+  warnings: string[]
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+export type PartnerPayoutRow = {
+  id: string
+  partner_id: string
+  amount: number
+  currency: string
+  paid_on: string
+  reference: string | null
+  note: string | null
+  created_by: string | null
+  created_at: string
+}
+export type CommissionLine = {
+  partner_id: string
+  referral_id: string
+  lead_id: string
+  firm_name: string
+  payment_id: string
+  kind: 'commission' | 'clawback'
+  occurred_at: string
+  payment_amount: number
+  currency: string
+  rate: number
+  commission: number
+  first_paid_at: string
+  period_ends_at: string
+}
+export type ReferredPayment = {
+  payment_id: string
+  referral_id: string
+  partner_id: string
+  firm_name: string
+  organization_id: string
+  amount: number
+  currency: string
+  paid_at: string
+  source: 'paystack' | 'manual' | 'recorded' | 'backfill'
+  status: 'paid' | 'refunded'
+  refunded_at: string | null
+  note: string | null
+}
 export type WhatsappConfig = { business_number: string; cloud_api_ready: boolean }
 
 export type OutreachConfig = {
@@ -717,6 +801,27 @@ export type GrowthSchema = {
       Update: Partial<TeamTaskCommentRow>
       Relationships: []
     }
+    partners: {
+      Row: PartnerRow
+      Insert: Writable<PartnerRow, 'full_name'>
+      Update: Partial<PartnerRow>
+      Relationships: []
+    }
+    referrals: {
+      Row: ReferralRow
+      Insert: Writable<ReferralRow, 'partner_id' | 'lead_id'>
+      Update: Partial<ReferralRow>
+      Relationships: [
+        { foreignKeyName: 'referrals_lead_id_fkey'; columns: ['lead_id']; isOneToOne: false; referencedRelation: 'leads'; referencedColumns: ['id'] },
+        { foreignKeyName: 'referrals_partner_id_fkey'; columns: ['partner_id']; isOneToOne: false; referencedRelation: 'partners'; referencedColumns: ['id'] },
+      ]
+    }
+    partner_payouts: {
+      Row: PartnerPayoutRow
+      Insert: Writable<PartnerPayoutRow, 'partner_id' | 'amount'>
+      Update: Partial<PartnerPayoutRow>
+      Relationships: []
+    }
     suppressions: {
       Row: GrowthSuppressionRow
       Insert: Writable<GrowthSuppressionRow, 'kind' | 'value'>
@@ -748,6 +853,11 @@ export type GrowthSchema = {
     sync_signup_stages: { Args: Record<string, never>; Returns: number }
     report: { Args: { p_from: string; p_to: string }; Returns: Json }
     log_call: { Args: { p_lead: string; p_outcome: string; p_notes?: string | null; p_callback_at?: string | null }; Returns: Json }
+    commission_lines: { Args: { p_partner?: string | null }; Returns: CommissionLine[] }
+    referred_payments: { Args: { p_partner?: string | null }; Returns: ReferredPayment[] }
+    record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }
+    set_payment_refunded: { Args: { p_payment: string; p_refunded: boolean; p_refunded_at?: string | null }; Returns: undefined }
+    delete_recorded_payment: { Args: { p_payment: string }; Returns: undefined }
     search_knowledge: {
       Args: { p_query: string; p_limit?: number; p_category?: string | null }
       Returns: { id: string; title: string; category: KnowledgeCategory; template_key: string | null; body: string; snippet: string; rank: number }[]

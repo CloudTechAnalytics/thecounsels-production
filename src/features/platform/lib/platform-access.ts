@@ -53,6 +53,7 @@ export function platformCan(role: string | null | undefined, area: PlatformArea 
 /** Which area a Platform console URL belongs to. Longest prefix wins. */
 const ROUTE_AREAS: [prefix: string, area: PlatformArea | undefined][] = [
   ['/platform/growth/settings', undefined],
+  ['/platform/growth/partners', undefined],
   ['/platform/growth', 'growth'],
   ['/platform/tasks', 'tasks'],
   ['/platform/tickets', 'support'],

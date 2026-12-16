@@ -27,6 +27,7 @@ import {
   ListOrdered,
   FileBarChart,
   ClipboardList,
+  Handshake,
   type LucideIcon,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
@@ -79,6 +80,8 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
       { label: 'AI Sales Assistant', to: '/platform/growth/assistant', icon: Sparkles, area: 'growth' },
       { label: 'Knowledge Base', to: '/platform/growth/knowledge', icon: BookOpen, area: 'growth' },
       { label: 'Growth Reports', to: '/platform/growth/reports', icon: FileBarChart, area: 'growth' },
+      // Bank details and commission: owner / administrator only (no area).
+      { label: 'Referral Partners', to: '/platform/growth/partners', icon: Handshake },
       { label: 'Growth Settings', to: '/platform/growth/settings', icon: SlidersHorizontal },
     ],
   },

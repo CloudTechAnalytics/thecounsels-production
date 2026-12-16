@@ -39,6 +39,8 @@ export function SiteFooter() {
               <li><Link to="/law-firm-management-software" className="transition-colors hover:text-primary">Law Firm Management</Link></li>
               <li><Link to="/legal-case-management-software" className="transition-colors hover:text-primary">Case Management</Link></li>
               <li><Link to="/law-firm-billing-software" className="transition-colors hover:text-primary">Billing &amp; Invoicing</Link></li>
+              <li><Link to="/trust-accounting-software" className="transition-colors hover:text-primary">Trust Accounting</Link></li>
+              <li><Link to="/clio-alternative" className="transition-colors hover:text-primary">Clio Alternative</Link></li>
             </ul>
           </div>
 

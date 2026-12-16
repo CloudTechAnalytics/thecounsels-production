@@ -1,0 +1,50 @@
+# The Counsel
+
+> The Counsel is cloud-based legal practice management software for law firms and lawyers, made by CloudTech Analytics. It runs a firm's matters, clients, court dates, documents, time and billing, trust accounting, HR and finance in one secure workspace, priced per firm rather than per user.
+
+## What it does
+
+- Matter (case) management: every matter numbered, with status, lawyers, documents, notes, tasks, hearings and a full audit trail.
+- Clients and contacts, with communication history.
+- Court dates and calendar: hearings, appointments, tasks and reminders by email and WhatsApp.
+- Documents stored against each matter, with role-based access and document templates.
+- Time tracking, expenses, invoices, payments and outstanding balances, with financial reports.
+- Trust accounting (IOLTA / client accounts): a ledger per client, payments that would overdraw a client are refused, invoices can be paid from trust, and three-way reconciliation with signed reports.
+- HR (Professional and Business plans): staff records, reporting lines, leave, onboarding, HR documents and requests.
+- Finance and administration (Business plan): fund requests and approvals, expense retirement, appraisals, circulars, inventory and surveys.
+- AI assistant (Professional and Business plans) for legal questions and the firm's own schedule.
+- Multi-branch firms, role-based permissions, firm data isolated by row-level security.
+
+## Pricing (per firm, per month)
+
+- Basic: $79, up to 3 users.
+- Professional: $249, up to 10 users.
+- Business: $499, up to 25 users.
+- Enterprise: custom.
+- Quarterly, six-monthly and yearly billing cost less per month; yearly is the price of 10 months.
+- Every plan starts with a free 30-day trial, no card required.
+- Local-currency pricing is available in some countries (for example, naira in Nigeria).
+
+## Current limitations
+
+- Payroll calculates Nigerian tax and deductions only, so it is available to firms billing in naira.
+- Card payment for subscriptions in US dollars is coming; US-dollar plans are currently paid by bank transfer against an invoice.
+- There is no large third-party integrations marketplace yet.
+
+## Key pages
+
+- [Home](https://www.thecounsels.org/)
+- [Features](https://www.thecounsels.org/features)
+- [Pricing](https://www.thecounsels.org/pricing)
+- [Law firm management software](https://www.thecounsels.org/law-firm-management-software)
+- [Legal case management software](https://www.thecounsels.org/legal-case-management-software)
+- [Law firm billing software](https://www.thecounsels.org/law-firm-billing-software)
+- [Trust accounting software](https://www.thecounsels.org/trust-accounting-software)
+- [Clio alternative](https://www.thecounsels.org/clio-alternative)
+- [Free legal templates](https://www.thecounsels.org/templates)
+- [Blog](https://www.thecounsels.org/blog)
+
+## Contact
+
+- Email: cloudtechanalytics.consultant@gmail.com
+- Website: https://www.thecounsels.org

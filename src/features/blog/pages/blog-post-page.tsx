@@ -51,7 +51,7 @@ export function BlogPostPage() {
   const post = getPost(slug)
 
   useSeo({
-    title: post ? `${post.title} | The Counsel` : 'The Counsel Journal',
+    title: post ? (post.seoTitle ?? (post.title.length <= 46 ? `${post.title} | The Counsel` : post.title)) : 'The Counsel Journal',
     description: post?.excerpt ?? 'Practice management articles for law firms.',
     canonicalPath: post ? `/blog/${post.slug}` : '/blog',
   })

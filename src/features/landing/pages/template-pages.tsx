@@ -81,9 +81,9 @@ function DownloadButton({ t, className }: { t: TemplateDoc; className?: string }
 /** /templates — the hub listing every free template. */
 export function TemplatesPage() {
   useSeo({
-    title: 'Free Legal Templates for Law Firms: Invoice, Timesheet, Court Diary | The Counsel',
+    title: 'Free Legal Templates for Law Firms | The Counsel',
     description:
-      'Free, editable templates for law firms: legal fee invoice, lawyer timesheet, court diary, retainer agreement and client intake form. Excel and Word, no sign-up needed.',
+      'Free, editable law firm templates: legal invoice, attorney timesheet, court diary, retainer agreement and client intake form. Excel and Word, no sign-up.',
     canonicalPath: '/templates',
   })
   return (
@@ -146,7 +146,7 @@ export function TemplatePage() {
         }}
       />
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-14 sm:pt-20 lg:grid-cols-2">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-14 sm:pt-20 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
               <Link to="/templates" className="hover:text-primary">
@@ -169,7 +169,7 @@ export function TemplatePage() {
         </section>
 
         <section className="border-y border-border bg-card/40">
-          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <MaskWords as="h2" text="What's inside" className="font-display text-2xl font-semibold sm:text-3xl" />
               <StaggerGrid as="ul" className="mt-6 space-y-3">

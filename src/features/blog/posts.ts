@@ -18,6 +18,8 @@ export interface BlogPost {
   /** Cover image under /public/blog (1200x675). */
   cover: string
   title: string
+  /** Shorter title for search results when the headline is long (Google shows ~60 chars). */
+  seoTitle?: string
   /** One or two sentences, shown on cards and used as the meta description. */
   excerpt: string
   category: 'Practice management' | 'Litigation' | 'Billing' | 'Growing a firm'
@@ -30,6 +32,7 @@ export interface BlogPost {
 export const POSTS: BlogPost[] = [
   {
     slug: 'keeping-clients-informed-without-the-phone-calls',
+    seoTitle: 'Keep Law Firm Clients Informed Without Endless Calls',
     cover: '/blog/keeping-clients-informed-without-the-phone-calls.webp',
     title: 'Keeping clients informed without answering the same call ten times',
     excerpt:
@@ -228,6 +231,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'from-work-done-to-money-collected',
+    seoTitle: 'Where Law Firm Revenue Leaks, and How to Stop It',
     cover: '/blog/from-work-done-to-money-collected.webp',
     title: 'From work done to money collected: where law firm revenue leaks',
     excerpt:
@@ -384,6 +388,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'organise-legal-documents-so-anyone-can-find-them',
+    seoTitle: 'How to Organise Legal Documents So Anyone Can Find Them',
     cover: '/blog/organise-legal-documents-so-anyone-can-find-them.webp',
     title: 'Organising legal documents so anyone on the team can find them',
     excerpt:
@@ -611,6 +616,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'billing-terms-every-lawyer-should-know',
+    seoTitle: 'Retainer, WIP, Disbursement & Write-off Explained',
     cover: '/blog/billing-terms-every-lawyer-should-know.webp',
     title: 'Retainer, WIP, disbursement, write-off: four billing terms explained',
     excerpt:
@@ -691,6 +697,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'five-questions-every-managing-partner-should-answer',
+    seoTitle: '5 Questions Every Managing Partner Should Answer',
     cover: '/blog/five-questions-every-managing-partner-should-answer.webp',
     title: 'Five questions every managing partner should answer in seconds',
     excerpt:

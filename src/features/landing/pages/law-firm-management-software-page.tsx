@@ -36,7 +36,7 @@ export function LawFirmManagementSoftwarePage() {
   useSeo({
     title: 'Law Firm Management Software | The Counsel',
     description:
-      'The Counsel is law firm management software that brings clients, matters, lawyers, documents, tasks, hearings, billing and reporting into one workspace for modern legal practices.',
+      'Law firm management software that brings clients, matters, documents, tasks, court dates, billing and reports into one workspace. One price per firm.',
     canonicalPath: '/law-firm-management-software',
   })
 

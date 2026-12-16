@@ -24,6 +24,8 @@ import { BlogPostPage } from '@/features/blog/pages/blog-post-page'
 import { LawFirmManagementSoftwarePage } from '@/features/landing/pages/law-firm-management-software-page'
 import { LegalCaseManagementSoftwarePage } from '@/features/landing/pages/legal-case-management-software-page'
 import { LawFirmBillingSoftwarePage } from '@/features/landing/pages/law-firm-billing-software-page'
+import { TrustAccountingSoftwarePage } from '@/features/landing/pages/trust-accounting-software-page'
+import { ClioAlternativePage } from '@/features/landing/pages/clio-alternative-page'
 import { POSTS } from '@/features/blog/posts'
 import { TemplatePage, TemplatesPage } from '@/features/landing/pages/template-pages'
 import { TEMPLATES } from '@/features/landing/lib/templates'
@@ -38,6 +40,8 @@ export const ROUTES: string[] = [
   '/law-firm-management-software',
   '/legal-case-management-software',
   '/law-firm-billing-software',
+  '/trust-accounting-software',
+  '/clio-alternative',
   '/templates',
   ...TEMPLATES.map((t) => `/templates/${t.slug}`),
   '/terms',
@@ -61,6 +65,8 @@ export function render(url: string): { html: string; seo: SeoMeta | null } {
                 <Route path="/law-firm-management-software" element={<LawFirmManagementSoftwarePage />} />
                 <Route path="/legal-case-management-software" element={<LegalCaseManagementSoftwarePage />} />
                 <Route path="/law-firm-billing-software" element={<LawFirmBillingSoftwarePage />} />
+                <Route path="/trust-accounting-software" element={<TrustAccountingSoftwarePage />} />
+                <Route path="/clio-alternative" element={<ClioAlternativePage />} />
                 <Route path="/templates" element={<TemplatesPage />} />
                 <Route path="/templates/:slug" element={<TemplatePage />} />
                 <Route path="/terms" element={<TermsPage />} />

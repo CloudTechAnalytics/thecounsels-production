@@ -26,6 +26,8 @@ import { BlogPostPage } from '@/features/blog/pages/blog-post-page'
 import { LawFirmManagementSoftwarePage } from '@/features/landing/pages/law-firm-management-software-page'
 import { LegalCaseManagementSoftwarePage } from '@/features/landing/pages/legal-case-management-software-page'
 import { LawFirmBillingSoftwarePage } from '@/features/landing/pages/law-firm-billing-software-page'
+import { TrustAccountingSoftwarePage } from '@/features/landing/pages/trust-accounting-software-page'
+import { ClioAlternativePage } from '@/features/landing/pages/clio-alternative-page'
 import { TemplatePage, TemplatesPage } from '@/features/landing/pages/template-pages'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
@@ -202,6 +204,8 @@ export const router = createBrowserRouter([
   { path: '/law-firm-management-software', element: <LawFirmManagementSoftwarePage /> },
   { path: '/legal-case-management-software', element: <LegalCaseManagementSoftwarePage /> },
   { path: '/law-firm-billing-software', element: <LawFirmBillingSoftwarePage /> },
+  { path: '/trust-accounting-software', element: <TrustAccountingSoftwarePage /> },
+  { path: '/clio-alternative', element: <ClioAlternativePage /> },
   { path: '/templates', element: <TemplatesPage /> },
   { path: '/templates/:slug', element: <TemplatePage /> },
   ...['nigeria', 'ghana', 'kenya', 'south-africa'].map((slug) => ({ path: `/law-firm-software-${slug}`, element: <Navigate to="/law-firm-management-software" replace /> })),

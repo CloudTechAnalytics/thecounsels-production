@@ -19,6 +19,9 @@ Allow: /blog/delegate-tasks-without-chasing
 Allow: /law-firm-management-software
 Allow: /legal-case-management-software
 Allow: /law-firm-billing-software
+Allow: /trust-accounting-software
+Allow: /clio-alternative
+Allow: /templates
 Allow: /auth/login
 Allow: /auth/register
 Disallow: /platform

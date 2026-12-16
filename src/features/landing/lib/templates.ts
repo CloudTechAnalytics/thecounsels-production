@@ -28,9 +28,9 @@ export const TEMPLATES: TemplateDoc[] = [
   {
     slug: 'legal-fee-invoice-template',
     name: 'Legal fee invoice',
-    seoTitle: 'Free Legal Fee Invoice Template for Law Firms (Excel) | The Counsel',
+    seoTitle: 'Free Legal Invoice Template for Law Firms (Excel)',
     seoDescription:
-      'Download a free legal fee invoice template in Excel. Professional fees, disbursements, tax and retainer deductions calculate automatically. Built for law firms anywhere.',
+      'Free legal invoice template in Excel. Fees, disbursements, tax and retainer deductions calculate automatically. For law firms and attorneys anywhere.',
     h1: 'Free Legal Fee Invoice Template (Excel)',
     file: '/templates/legal-fee-invoice-template.xlsx',
     format: 'Excel',
@@ -99,7 +99,7 @@ export const TEMPLATES: TemplateDoc[] = [
   {
     slug: 'lawyer-timesheet-template',
     name: 'Lawyer timesheet',
-    seoTitle: 'Free Lawyer Timesheet Template (Excel) for Law Firms | The Counsel',
+    seoTitle: 'Free Attorney & Lawyer Timesheet Template (Excel)',
     seoDescription:
       'Free Excel timesheet for lawyers. Log time by client and matter, mark it billable, and see hours and billable amounts total automatically.',
     h1: 'Free Lawyer Timesheet Template (Excel)',
@@ -166,9 +166,9 @@ export const TEMPLATES: TemplateDoc[] = [
   {
     slug: 'court-diary-template',
     name: 'Court diary',
-    seoTitle: 'Free Court Diary & Cause List Tracker Template (Excel) | The Counsel',
+    seoTitle: 'Free Court Diary & Docket Calendar Template (Excel)',
     seoDescription:
-      'Free court diary template for law firms. Track every hearing, suit number, business of the day, outcome and next date, with the week ahead highlighted automatically.',
+      'Free court diary and docket calendar for law firms. Track every hearing, case number, outcome and next date, with the week ahead highlighted.',
     h1: 'Free Court Diary & Cause List Tracker (Excel)',
     file: '/templates/court-diary-template.xlsx',
     format: 'Excel',
@@ -232,7 +232,7 @@ export const TEMPLATES: TemplateDoc[] = [
   {
     slug: 'retainer-agreement-template',
     name: 'Retainer agreement',
-    seoTitle: 'Free Retainer Agreement / Letter of Engagement Template (Word) | The Counsel',
+    seoTitle: 'Free Retainer Agreement Template for Lawyers (Word)',
     seoDescription:
       'Free letter of engagement and retainer agreement template for lawyers, in Word. Scope of work, fees, retainer deposit, disbursements, billing, termination and more.',
     h1: 'Free Retainer Agreement & Letter of Engagement Template (Word)',
@@ -349,6 +349,82 @@ export const TEMPLATES: TemplateDoc[] = [
       pitch: 'In The Counsel, a new client and matter are created in one go, with documents, deadlines and the assigned team in the same record from day one.',
       to: '/legal-case-management-software',
       label: 'See clients and matters in The Counsel',
+    },
+  },
+  {
+    slug: 'client-trust-ledger-template',
+    name: 'Client trust ledger',
+    seoTitle: 'Free Client Trust Ledger Template (Excel) for Lawyers',
+    seoDescription:
+      'Free client trust ledger template for lawyers and law firms, with a running balance that flags overdrafts and a three-way reconciliation sheet. Excel, no sign-up.',
+    h1: 'Free Client Trust Ledger Template (Excel)',
+    file: '/templates/client-trust-ledger-template.xlsx',
+    format: 'Excel',
+    intro:
+      'Track the money you hold in trust for each client, one ledger per client. Record every deposit and payment out, and the running balance updates itself and turns red if it ever goes below zero. A second sheet walks you through the monthly three-way reconciliation.',
+    includes: [
+      'One ledger per client: date, description, payer or payee, reference, deposit, payment out',
+      'Running balance that turns red if a client’s balance goes below zero',
+      'Totals for deposits, payments out and the balance held',
+      'Three-way reconciliation sheet: bank statement, trust register and client ledgers',
+      'Sign-off lines for the person reconciling and the reviewing partner',
+      'A "How to use" sheet',
+    ],
+    preview: {
+      kind: 'sheet',
+      columns: ['Date', 'Description', 'Received from / paid to', 'Deposit', 'Payment out', 'Balance'],
+      rows: [
+        ['', 'Opening balance', '', '', '', '0.00'],
+        ['02/11', 'Retainer received', 'Client (wire)', '5,000.00', '', '5,000.00'],
+        ['09/11', 'Court filing fee', 'Clerk of Court', '', '405.00', '4,595.00'],
+        ['30/11', 'Earned fees, invoice INV-0042', 'Firm operating account', '', '1,800.00', '2,795.00'],
+      ],
+    },
+    steps: [
+      'Download the file and make one copy of the Client ledger sheet for each client.',
+      'Enter every deposit and payment out on the day it happens, with the reference.',
+      'Watch the Balance column: red means that client is overdrawn, which must be fixed straight away.',
+      'At each month end, complete the three-way reconciliation sheet and have a partner sign it.',
+    ],
+    guide: [
+      {
+        heading: 'What a client trust ledger is',
+        body: [
+          'When a law firm holds money that belongs to a client, such as a retainer not yet earned, settlement funds or money for costs, it must keep that money in a trust or client account, separate from the firm’s own money. In the United States this is often an IOLTA account; in the UK, Canada and Australia it is usually called a client or trust account.',
+          'A client trust ledger is the record of one client’s money in that account: what came in, what went out, and what is still held. Bar and law society rules expect a ledger for every client whose money you hold.',
+        ],
+      },
+      {
+        heading: 'The rule that matters most: never overdraw a client',
+        body: [
+          'Each client’s balance must never go below zero. If it does, you have used one client’s money for another client, even if the bank account as a whole is in credit. It is one of the most common reasons lawyers face disciplinary action over trust money.',
+          'That is why the balance in this template turns red the moment it goes negative. Check the balance before every payment out, not after.',
+        ],
+      },
+      {
+        heading: 'Three-way reconciliation, simply explained',
+        body: [
+          'Every month, three numbers must agree: the closing balance on the bank statement (adjusted for deposits in transit and cheques not yet cleared), the balance in your trust account register, and the total of every client’s ledger balance.',
+          'If they don’t agree, something was missed, entered twice or put against the wrong client. Find the difference before you sign the reconciliation, and keep the signed copy with the bank statement.',
+        ],
+      },
+      {
+        heading: 'Moving earned fees out of trust',
+        body: [
+          'Fees can be moved from trust to the firm’s own account only once they are earned and billed, and only from that client’s balance. Record the transfer as a payment out on the client’s ledger, with the invoice number, so the client and any auditor can see exactly what was taken and why.',
+        ],
+      },
+    ],
+    faqs: [
+      { q: 'Is this the same as an IOLTA ledger?', a: 'Yes. An IOLTA account pools many clients’ money in one bank account, so you need a separate ledger for each client within it. Use one Client ledger sheet per client.' },
+      { q: 'How often should I reconcile?', a: 'At least monthly. Many US states and the SRA in England and Wales require regular reconciliations and expect you to keep the records for several years. Check the rules where you practise.' },
+      { q: 'What does a red balance mean?', a: 'That client’s balance has gone below zero, meaning their account has paid out more than it received. Put the money back from the firm’s own funds straight away and find out how it happened.' },
+      { q: 'Can I keep all clients in one sheet?', a: 'You can, but one sheet per client makes it much harder to overdraw a client by mistake. Your trust register is the place for every entry across all clients.' },
+    ],
+    product: {
+      pitch: 'The Counsel has trust accounting built in: it refuses any payment that would overdraw a client, keeps every client’s ledger for you, lets you pay invoices straight from trust, and reconciles in one click.',
+      to: '/trust-accounting-software',
+      label: 'See trust accounting in The Counsel',
     },
   },
 ]

@@ -54,7 +54,7 @@ export function LegalCaseManagementSoftwarePage() {
   useSeo({
     title: 'Legal Case Management Software | The Counsel',
     description:
-      'Manage legal cases and matters in one place with The Counsel — status tracking, assigned lawyers, documents, notes, tasks, hearings and a full audit trail per matter, for law firms of every size.',
+      'Legal case management software: track every matter’s status, lawyers, documents, tasks and hearings, with a full audit trail. Free 30-day trial.',
     canonicalPath: '/legal-case-management-software',
   })
 

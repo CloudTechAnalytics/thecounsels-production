@@ -22,7 +22,7 @@ export function LawFirmBillingSoftwarePage() {
   useSeo({
     title: 'Law Firm Billing & Invoicing Software | The Counsel',
     description:
-      'Billing and invoicing software for law firms — track time entries, legal fees, expenses, invoices, payments, outstanding balances and financial reporting in one system, built for law firms of every size.',
+      'Billing software for law firms: track time and expenses, send invoices, record payments, see what is owed and hold client money in trust, all in one system.',
     canonicalPath: '/law-firm-billing-software',
   })
 

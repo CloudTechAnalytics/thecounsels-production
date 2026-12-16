@@ -381,7 +381,89 @@ def intake():
     d.save(OUT / "client-intake-form-template.docx")
 
 
+# ---------------------------------------------------------------- 6. client trust ledger
+def trust_ledger():
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Client ledger"
+    cols = ["Date", "Description", "Received from / paid to", "Reference (cheque / wire no.)", "Deposit", "Payment out", "Balance"]
+    title(ws, "Client Trust Ledger", f"Client: ______________________    Matter: ______________________    Trust account: ______________    {CREDIT}", len(cols))
+    header_row(ws, 4, cols, [12, 40, 28, 22, 14, 14, 15])
+    ws.cell(row=5, column=2, value="Opening balance").font = Font(bold=True)
+    ws.cell(row=5, column=7, value=0).number_format = "#,##0.00"
+    first, last = 6, 105
+    for r in range(first, last + 1):
+        ws.cell(row=r, column=1).number_format = "dd/mm/yyyy"
+        for c in (5, 6):
+            ws.cell(row=r, column=c).number_format = "#,##0.00"
+        prev = f"G{r - 1}"
+        ws.cell(row=r, column=7, value=f'=IF(AND(E{r}="",F{r}=""),"",N({prev})+N(E{r})-N(F{r}))').number_format = "#,##0.00"
+    body_grid(ws, 5, last, len(cols))
+    # A client's trust balance must never go below zero.
+    ws.conditional_formatting.add(f"G{first}:G{last}", FormulaRule(formula=[f'AND(ISNUMBER(G{first}),G{first}<0)'], fill=PatternFill("solid", fgColor="F6D0CB"), font=Font(bold=True, color="9B1C1C")))
+    t = last + 2
+    for label, formula in [
+        ("Total deposits", f"=SUM(E{first}:E{last})"),
+        ("Total payments out", f"=SUM(F{first}:F{last})"),
+        ("Balance held for this client", f"=G5+E{t}-E{t + 1}"),
+    ]:
+        ws.cell(row=t, column=4, value=label).font = Font(bold=True)
+        c = ws.cell(row=t, column=5, value=formula)
+        c.font = Font(bold=True)
+        c.number_format = "#,##0.00"
+        t += 1
+    ws.freeze_panes = "A6"
+
+    rec = wb.create_sheet("3-way reconciliation")
+    rec.column_dimensions["A"].width = 52
+    rec.column_dimensions["B"].width = 20
+    rec["A1"] = "Three-Way Trust Reconciliation"
+    rec["A1"].font = Font(bold=True, size=16, color=INK)
+    rec["A2"] = f"Trust account: ______________    Month ending: ____________    {CREDIT}"
+    rec["A2"].font = Font(italic=True, size=9, color="7C7468")
+    rows = [
+        ("1. Bank", None),
+        ("Closing balance on the bank statement", 0),
+        ("Add: deposits in transit (banked, not yet on the statement)", 0),
+        ("Less: outstanding cheques / payments not yet cleared", 0),
+        ("Adjusted bank balance", "=B5+B6-B7"),
+        ("2. Trust register", None),
+        ("Balance in your trust account register / journal", 0),
+        ("3. Client ledgers", None),
+        ("Total of every client's ledger balance", 0),
+        ("Result", None),
+        ("Bank vs register (should be 0)", "=B8-B10"),
+        ("Register vs client ledgers (should be 0)", "=B10-B12"),
+        ("Balanced?", '=IF(AND(ROUND(B14,2)=0,ROUND(B15,2)=0),"Yes, all three agree","NO: find the difference before you sign")'),
+    ]
+    for i, (label, value) in enumerate(rows, start=4):
+        a = rec.cell(row=i, column=1, value=label)
+        if value is None:
+            a.font = Font(bold=True, color=GOLD)
+            continue
+        a.border = BOX
+        b = rec.cell(row=i, column=2, value=value)
+        b.border = BOX
+        b.number_format = "#,##0.00"
+        if isinstance(value, str):
+            b.font = Font(bold=True)
+    rec.cell(row=18, column=1, value="Reconciled by: ____________________    Date: __________").font = Font(color="7C7468")
+    rec.cell(row=19, column=1, value="Reviewed by (partner): ____________________    Date: __________").font = Font(color="7C7468")
+
+    instructions(wb, [
+        "1. Keep one Client ledger sheet per client (right-click the tab and choose Move or Copy to duplicate it). Fill in the client, matter and trust account at the top.",
+        "2. Enter every deposit and every payment out on the day it happens, with who it came from or went to and the cheque, wire or transfer reference.",
+        "3. The Balance column updates by itself. If it ever turns red, that client's balance has gone below zero: one client's money has been used for another, which trust rules do not allow.",
+        "4. Never pay your own fees out of trust until they are earned and billed, and record the transfer as a payment out.",
+        "5. Every month, fill in the 3-way reconciliation sheet: the bank statement, your trust register and the total of all client ledgers must agree.",
+        "6. Trust account rules differ by country and state (in the US, the rules of professional conduct in your state; in England and Wales, the SRA Accounts Rules). Check yours.",
+        "In The Counsel, trust accounting is built in: it blocks any payment that would overdraw a client, keeps a client ledger for you, and reconciles in one click.",
+    ])
+    wb.save(OUT / "client-trust-ledger-template.xlsx")
+
+
 if __name__ == "__main__":
+    trust_ledger()
     timesheet()
     court_diary()
     fee_invoice()

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -185,7 +186,7 @@ export function StaffProfileDialog({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField control={form.control} name="hourlyRate" render={({ field }) => (
-                  <FormItem><FormLabel>Hourly rate (₦)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>
+                  <FormItem><FormLabel>Hourly rate ({currencySymbol()})</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>
                 )} />
                 <FormField control={form.control} name="phone" render={({ field }) => (
                   <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>

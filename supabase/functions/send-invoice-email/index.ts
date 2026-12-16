@@ -30,7 +30,16 @@ function esc(s: string | number | null | undefined): string {
   return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 }
 
-const naira = (n: number) => '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+/** Money in the firm's own currency (organizations.settings.currency, 0229). */
+function moneyFormatter(currency: string) {
+  const code = /^[A-Z]{3}$/.test(currency) ? currency : 'NGN'
+  try {
+    const f = new Intl.NumberFormat(code === 'NGN' ? 'en-NG' : 'en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+    return (n: number) => f.format(n)
+  } catch {
+    return (n: number) => `${code} ${Number(n).toLocaleString('en', { maximumFractionDigits: 2 })}`
+  }
+}
 
 function longDate(d: string | null | undefined): string {
   if (!d) return '—'
@@ -41,6 +50,7 @@ function longDate(d: string | null | undefined): string {
 interface Item { description: string; quantity: number; unit: string | null; rate: number; amount: number }
 
 function invoiceHtml(p: {
+  currency: string
   firm: { name: string; logo_url: string | null; phone: string | null; billing_email: string | null; website: string | null }
   inv: { invoice_number: string | null; issue_date: string; due_date: string | null; subtotal: number; discount: number; tax: number; tax_rate: number; total: number; amount_paid: number; notes: string | null }
   clientName: string
@@ -50,6 +60,7 @@ function invoiceHtml(p: {
   senderName: string
 }): string {
   const { firm, inv } = p
+  const naira = moneyFormatter(p.currency)
   const balance = Number(inv.total) - Number(inv.amount_paid)
   const contacts = [firm.phone, firm.billing_email, firm.website].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')
   const initials = firm.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
@@ -178,7 +189,7 @@ Deno.serve(async (req: Request) => {
 
   const [{ data: items }, { data: org }, { data: sender }] = await Promise.all([
     admin.from('invoice_items').select('description, quantity, unit, rate, amount').eq('invoice_id', inv.id).order('created_at'),
-    admin.from('organizations').select('name, legal_name, logo_url, phone, billing_email, website').eq('id', inv.organization_id).single(),
+    admin.from('organizations').select('name, legal_name, logo_url, phone, billing_email, website, settings').eq('id', inv.organization_id).single(),
     admin.from('profiles').select('full_name, email').eq('id', userData.user.id).single(),
   ])
   if (!items || items.length === 0) return json({ error: 'An invoice cannot be sent until it contains at least one item.' }, 400)
@@ -187,6 +198,7 @@ Deno.serve(async (req: Request) => {
   const subject = (body.subject ?? '').trim() || `Invoice ${inv.invoice_number ?? ''} from ${firmName}`
   const message = (body.message ?? '').trim() || `Please find below invoice ${inv.invoice_number ?? ''} for professional services rendered.`
   const html = invoiceHtml({
+    currency: ((org?.settings as { currency?: string } | null)?.currency) ?? 'NGN',
     firm: { name: firmName, logo_url: org?.logo_url ?? null, phone: org?.phone ?? null, billing_email: org?.billing_email ?? null, website: org?.website ?? null },
     inv,
     clientName: inv.client?.display_name ?? 'Client',

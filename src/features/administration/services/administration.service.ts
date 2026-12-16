@@ -80,6 +80,12 @@ export const administrationService = {
    * direct table update — it normalizes the input and gives a clean "that
    * address is taken" error instead of a raw unique-constraint violation.
    * Never touches organization_id or any other column/table. */
+  /** Country and billing currency (0229). Needs organization.manage. */
+  async setFirmRegion(organizationId: string, country: string, currency: string): Promise<void> {
+    const { error } = await supabase.rpc('set_firm_region', { p_org: organizationId, p_country: country, p_currency: currency })
+    if (error) throw error
+  },
+
   async updateOrganizationSlug(organizationId: string, slug: string): Promise<Organization> {
     const { data, error } = await supabase.rpc('update_organization_slug', { p_org: organizationId, p_slug: slug })
     if (error) throw error

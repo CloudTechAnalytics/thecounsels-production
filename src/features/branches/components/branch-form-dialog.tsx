@@ -66,7 +66,7 @@ export function BranchFormDialog({
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{branch ? 'Edit branch' : 'Add a branch'}</DialogTitle>
-          <DialogDescription>A physical office within your firm — Lagos, Abuja, Kano, etc.</DialogDescription>
+          <DialogDescription>A physical office within your firm, e.g. your head office or a second city.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -78,7 +78,7 @@ export function BranchFormDialog({
                   <FormItem>
                     <FormLabel>Branch name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Lagos" {...field} />
+                      <Input placeholder="e.g. Head Office" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -118,7 +118,7 @@ export function BranchFormDialog({
                   <FormItem>
                     <FormLabel>City</FormLabel>
                     <FormControl>
-                      <Input placeholder="Lagos" {...field} />
+                      <Input placeholder="e.g. Chicago" {...field} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -130,7 +130,7 @@ export function BranchFormDialog({
                   <FormItem>
                     <FormLabel>State</FormLabel>
                     <FormControl>
-                      <Input placeholder="Lagos State" {...field} />
+                      <Input placeholder="e.g. Illinois" {...field} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -142,7 +142,7 @@ export function BranchFormDialog({
                   <FormItem>
                     <FormLabel>Country</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nigeria" {...field} />
+                      <Input placeholder="e.g. United States" {...field} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -168,7 +168,7 @@ export function BranchFormDialog({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="lagos@firm.com" {...field} />
+                      <Input type="email" placeholder="office@firm.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { Plus, Trash2, ArrowDown, Pencil } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { useApprovalWorkflows, useSaveWorkflow, useDeleteWorkflow } from '@/features/funds/hooks/use-funds'
@@ -123,15 +124,15 @@ function WorkflowDialog({ workflow, open, onOpenChange }: { workflow: WorkflowWi
         </DialogHeader>
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-            <div className="space-y-1.5"><Label>Name</Label><Input placeholder="e.g. ₦50,000 – ₦200,000" value={name} onChange={(e) => setName(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Name</Label><Input placeholder={`e.g. ${formatNaira(50000)} – ${formatNaira(200000)}`} value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="space-y-1.5"><Label>Priority</Label><Input type="number" min={1} value={priority} onChange={(e) => setPriority(e.target.value)} /></div>
           </div>
 
           <section className="space-y-3">
             <p className="font-display text-sm font-semibold">When it applies</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5"><Label>From amount (₦)</Label><Input type="number" min={0} placeholder="Any" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Up to amount (₦)</Label><Input type="number" min={0} placeholder="No limit" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>From amount ({currencySymbol()})</Label><Input type="number" min={0} placeholder="Any" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Up to amount ({currencySymbol()})</Label><Input type="number" min={0} placeholder="No limit" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} /></div>
             </div>
             <div className="space-y-1.5"><Label>Categories <span className="font-normal text-muted-foreground">(none selected = all)</span></Label>
               <MultiChips options={FUND_CATEGORIES} value={categories} onChange={setCategories} empty="" />
@@ -244,7 +245,7 @@ export function WorkflowSettings() {
       </div>
       {isLoading ? null : workflows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No workflows yet. Example: under ₦50,000 → Department head; ₦50,000–₦200,000 → Department head, then Finance; above ₦200,000 → add Managing Partner.
+          No workflows yet. Example: under {formatNaira(50000)} → Department head; {formatNaira(50000)}–{formatNaira(200000)} → Department head, then Finance; above {formatNaira(200000)} → add Managing Partner.
         </p>
       ) : (
         <ul className="space-y-3">

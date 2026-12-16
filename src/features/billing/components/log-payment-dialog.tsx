@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { useInvoices, useAddPayment } from '@/features/billing/hooks/use-billing'
 import { PAYABLE_INVOICE_STATUSES } from '@/features/billing/types'
@@ -99,7 +100,7 @@ export function LogPaymentDialog({ open, onOpenChange, onLogged }: { open: boole
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Amount (₦)<span className="text-destructive"> *</span></Label>
+                <Label>Amount ({currencySymbol()})<span className="text-destructive"> *</span></Label>
                 <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={invoice ? String(balance) : undefined} />
               </div>
               <div className="space-y-1.5">

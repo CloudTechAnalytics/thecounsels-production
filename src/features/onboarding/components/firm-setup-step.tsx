@@ -18,7 +18,7 @@ const TIMEZONES: string[] = (() => {
   } catch {
     // fall through to the curated list below
   }
-  return ['UTC', 'Africa/Lagos', 'Africa/Accra', 'Africa/Nairobi', 'Africa/Johannesburg', 'Europe/London', 'America/New_York']
+  return ['UTC', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Dubai', 'Asia/Singapore', 'Australia/Sydney']
 })()
 
 const GUESSED_TIMEZONE = (() => {
@@ -43,7 +43,7 @@ export function FirmSetupStep({
       firmName: '',
       shortName: '',
       legalName: '',
-      country: 'Nigeria',
+      country: '',
       timezone: GUESSED_TIMEZONE,
       website: '',
       industry: '',

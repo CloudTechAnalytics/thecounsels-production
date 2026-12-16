@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useFirmCurrency } from '@/shared/hooks/use-firm-currency'
 import { Outlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { HrSidebar } from '@/features/hr/components/hr-sidebar'
@@ -15,6 +16,7 @@ import { useLeaveBadgeRealtime, useAnnouncementBadgeRealtime } from '@/features/
  * profile menu is what got you here — see topbar.tsx's "Back to Workspace"
  * link for the way back). */
 export function HrLayout() {
+  useFirmCurrency()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   // See organization-layout.tsx's own comment — same icon-rail collapse,
   // separate persisted key since this is a different sidebar.

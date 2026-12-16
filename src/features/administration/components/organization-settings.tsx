@@ -15,6 +15,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avat
 import { initialsOf } from '@/shared/lib/format'
 import { toast } from '@/shared/components/ui/sonner'
 import { APP } from '@/shared/config/env'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
+import { administrationService } from '@/features/administration/services/administration.service'
+import { COUNTRY_NAMES } from '@/shared/lib/country-currency'
+import { CURRENCY_CODES, currencyForCountry, currencyLabel, firmCountry, firmCurrency } from '@/shared/lib/firm-region'
 
 export function OrganizationSettings() {
   const { activeMembership, activeOrgId, refresh } = useAuth()
@@ -46,6 +50,20 @@ export function OrganizationSettings() {
     name: '', legal_name: '', industry: '', website: '', phone: '', billing_email: '', timezone: '',
   })
   const [logo, setLogo] = React.useState<string | null>(null)
+  const [country, setCountry] = React.useState('')
+  const [currency, setCurrency] = React.useState('NGN')
+  const savedCountry = firmCountry(org) ?? ''
+  const savedCurrency = firmCurrency(org)
+  React.useEffect(() => {
+    setCountry(firmCountry(org) ?? '')
+    setCurrency(firmCurrency(org))
+  }, [org])
+  const regionChanged = country !== savedCountry || currency !== savedCurrency
+  const onCountry = (c: string) => {
+    setCountry(c)
+    // Suggest the country's currency; the firm can still pick another.
+    if (c !== 'Other') setCurrency(currencyForCountry(c))
+  }
 
   React.useEffect(() => {
     if (org) {
@@ -72,6 +90,7 @@ export function OrganizationSettings() {
         billing_email: form.billing_email || null,
         timezone: form.timezone || undefined,
       })
+      if (regionChanged && country && activeOrgId) await administrationService.setFirmRegion(activeOrgId, country, currency)
       await refresh()
       toast.success('Firm profile saved')
     } catch (err) {
@@ -122,13 +141,44 @@ export function OrganizationSettings() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><Label>Industry</Label><Input value={form.industry} onChange={(e) => set('industry', e.target.value)} placeholder="Corporate Law" /></div>
-          <div className="space-y-1.5"><Label>Timezone</Label><Input value={form.timezone} onChange={(e) => set('timezone', e.target.value)} placeholder="Africa/Lagos" /></div>
+          <div className="space-y-1.5"><Label>Timezone</Label><Input value={form.timezone} onChange={(e) => set('timezone', e.target.value)} placeholder="e.g. America/New_York" /></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><Label>Website</Label><Input value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="https://" /></div>
           <div className="space-y-1.5"><Label>Phone</Label><Input value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
         </div>
         <div className="space-y-1.5"><Label>Billing email</Label><Input type="email" value={form.billing_email} onChange={(e) => set('billing_email', e.target.value)} /></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label>Country</Label>
+            <Select value={country || undefined} onValueChange={onCountry}>
+              <SelectTrigger><SelectValue placeholder="Select country" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {country && !COUNTRY_NAMES.includes(country) && <SelectItem value={country}>{country}</SelectItem>}
+                {COUNTRY_NAMES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Currency</Label>
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {CURRENCY_CODES.map((c) => <SelectItem key={c} value={c}>{currencyLabel(c)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Invoices, fees and reports use this currency.</p>
+          </div>
+        </div>
+        {currency !== savedCurrency && (
+          <p className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <span>
+              Amounts already recorded are not converted: an invoice for {savedCurrency} 100,000 will read {currency} 100,000.
+              {savedCurrency === 'NGN' && ' Payroll (Nigerian PAYE, pension and NHF) is only available to firms using naira.'}
+            </span>
+          </p>
+        )}
       </fieldset>
 
       {canManage && (

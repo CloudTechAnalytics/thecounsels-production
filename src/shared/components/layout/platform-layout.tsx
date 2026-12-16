@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { setActiveCurrency } from '@/shared/lib/firm-region'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, RefreshCw, ShieldCheck } from 'lucide-react'
@@ -28,6 +29,8 @@ function PlatformAreaGuard() {
 
 /** CloudTech Platform console shell. Entirely separate from the firm workspace. */
 export function PlatformLayout() {
+  // Subscriptions, commission and revenue here are in naira, whatever firm is active.
+  setActiveCurrency('NGN')
   const [mobileOpen, setMobileOpen] = React.useState(false)
   // See organization-layout.tsx's own comment — same icon-rail collapse.
   // Platform owners/admins were missed entirely the first time this was

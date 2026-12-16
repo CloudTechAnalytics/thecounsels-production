@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { format } from 'date-fns'
 import { Paperclip, Trash2, AlertTriangle, Undo2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
@@ -237,7 +238,7 @@ export function ExpenseSubmissions({ r, isMine, canVerify }: { r: FundRequest; i
           <p className="text-sm font-medium">Add an expense</p>
           <div className="grid gap-3 sm:grid-cols-[1fr_130px_150px]">
             <Input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            <Input type="number" min={0} step="0.01" placeholder="Amount ₦" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <Input type="number" min={0} step="0.01" placeholder={`Amount ${currencySymbol()}`} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             <Input type="date" value={form.spentOn} onChange={(e) => setForm({ ...form, spentOn: e.target.value })} />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -357,7 +358,7 @@ function MoneyForm({ title, submitLabel, defaultAmount, withEvidence, busy, onSu
     <div className="space-y-3 rounded-lg border border-border p-4">
       <p className="text-sm font-medium">{title}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1.5"><Label>Amount (₦)</Label><Input type="number" min={0} step="0.01" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} /></div>
+        <div className="space-y-1.5"><Label>Amount ({currencySymbol()})</Label><Input type="number" min={0} step="0.01" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} /></div>
         <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></div>
         <div className="space-y-1.5">
           <Label>Method</Label>
@@ -396,7 +397,7 @@ function ClaimRow({ f, isMine, canApprove, canPay }: { f: FundRefund; isMine: bo
 
   const runDecide = async (approve: boolean) => {
     const value = Number(amount)
-    if (approve && !(value > 0 && value <= Number(f.amount))) { toast.error(`Approve between ₦1 and ${formatNaira(Number(f.amount))}`); return }
+    if (approve && !(value > 0 && value <= Number(f.amount))) { toast.error(`Approve between ${formatNaira(1)} and ${formatNaira(Number(f.amount))}`); return }
     if ((!approve || value < Number(f.amount)) && !reason.trim()) { toast.error(approve ? 'Say why you are approving less than claimed' : 'Give a reason for declining'); return }
     try {
       await decide.mutateAsync({ claimId: f.id, approve, amount: approve ? value : undefined, reason: reason.trim() || undefined })
@@ -452,7 +453,7 @@ function ClaimRow({ f, isMine, canApprove, canPay }: { f: FundRefund; isMine: bo
       {mode === 'decide' && (
         <div className="space-y-2 rounded-md bg-muted/40 p-3">
           <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
-            <div className="space-y-1"><Label className="text-xs">Approve amount (₦)</Label><Input type="number" min={0} max={Number(f.amount)} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+            <div className="space-y-1"><Label className="text-xs">Approve amount ({currencySymbol()})</Label><Input type="number" min={0} max={Number(f.amount)} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
             <div className="space-y-1"><Label className="text-xs">Reason</Label><Input placeholder="Required to decline or approve less" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
           </div>
           <p className="text-xs text-muted-foreground">Whatever isn’t approved is recorded as borne by the employee, so the advance can still close.</p>
@@ -500,7 +501,7 @@ function ClaimForm({ r, claimable }: { r: FundRequest; claimable: number }) {
   React.useEffect(() => setAmount(String(claimable)), [claimable])
   const run = async () => {
     const value = Number(amount)
-    if (!(value > 0 && value <= claimable)) { toast.error(`Claim between ₦1 and ${formatNaira(claimable)}`); return }
+    if (!(value > 0 && value <= claimable)) { toast.error(`Claim between ${formatNaira(1)} and ${formatNaira(claimable)}`); return }
     if (!fileOk(evidence)) { toast.error('Evidence must be a PDF or image up to 10 MB'); return }
     try {
       await claim.mutateAsync({ id: r.id, amount: value, reason: reason.trim(), evidence })
@@ -535,7 +536,7 @@ function ClaimForm({ r, claimable }: { r: FundRequest; claimable: number }) {
         <p className="text-xs text-muted-foreground">Your verified expenses are more than the money you received. Claim the difference — an approver signs it off, then finance pays you.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
-        <div className="space-y-1.5"><Label>Amount (₦)</Label><Input type="number" min={0} max={claimable} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label>Amount ({currencySymbol()})</Label><Input type="number" min={0} max={claimable} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
         <div className="space-y-1.5"><Label>Why did it cost more?</Label><Input placeholder="e.g. Hotel rate went up on arrival" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

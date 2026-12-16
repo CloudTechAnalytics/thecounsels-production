@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { X } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
@@ -138,7 +139,7 @@ export function FundRequestForm({ request, initial, onDone, onCancel }: { reques
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>What is it for?</Label>
-            <Input placeholder="e.g. Filing fees — Federal High Court, Lagos" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input placeholder="e.g. Court filing fees" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -151,7 +152,7 @@ export function FundRequestForm({ request, initial, onDone, onCancel }: { reques
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Amount (₦)</Label>
+              <Label>Amount ({currencySymbol()})</Label>
               <Input type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
           </div>

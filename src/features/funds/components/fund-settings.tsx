@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { format } from 'date-fns'
 import { UserCheck } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
@@ -68,7 +69,7 @@ export function FundRulesCard() {
       <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Nobody can approve, pay out or review their own request. This can't be switched off.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Partner approval for amounts of (₦)</Label>
+          <Label>Partner approval for amounts of ({currencySymbol()})</Label>
           <Input type="number" min={0} placeholder="Leave blank to never require it" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
         </div>
         <div className="space-y-1.5">

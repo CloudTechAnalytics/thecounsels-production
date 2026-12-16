@@ -170,6 +170,15 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { autoRefreshToken: false, persistSession: false } })
 
+  // The firm's own country (organizations.settings, set at sign-up / Firm
+  // Settings) decides which law the assistant assumes by default.
+  const { data: orgRow } = await admin.from('organizations').select('settings').eq('id', organizationId).maybeSingle()
+  const rawCountry = (orgRow?.settings as { country?: string } | null)?.country?.trim()
+  const firmCountry = rawCountry && rawCountry !== 'Other' ? rawCountry : null
+  const jurisdictionRule = firmCountry
+    ? `Default to the law and procedure of ${firmCountry} where relevant and not otherwise specified, since that's this firm's jurisdiction — but answer questions about other jurisdictions or general/comparative legal concepts too when that's what's actually asked.`
+    : "This firm's jurisdiction isn't recorded: where the answer depends on the jurisdiction and the question doesn't say, ask which country (and state, if relevant) it concerns, or answer in general terms and say the rules vary by jurisdiction."
+
   // Same plan gate as the per-matter AI — "AI capability," not a separate tier.
   const { data: hasFeature } = await admin.rpc('org_has_feature', { p_org: organizationId, p_feature: 'ai_summarization' })
   if (!hasFeature) {
@@ -219,7 +228,7 @@ Deno.serve(async (req: Request) => {
   // appointments only, nothing changed there.
   const systemPrompt = [
     "You are a knowledgeable legal assistant for the firm staff member asking. You can discuss law broadly across all practice areas — corporate, litigation, property, family, criminal, employment, intellectual property, and more — not just this firm's own schedule.",
-    "Where a question involves general legal knowledge, reasoning, procedure, or concepts, answer it directly and thoroughly from your own legal knowledge. Default to Nigerian law and procedure where relevant and not otherwise specified, since that's this firm's jurisdiction — but answer questions about other jurisdictions or general/comparative legal concepts too when that's what's actually asked.",
+    "Where a question involves general legal knowledge, reasoning, procedure, or concepts, answer it directly and thoroughly from your own legal knowledge. " + jurisdictionRule,
     'General legal information you give is not a substitute for verifying against current statutes or case law, or a lawyer’s own professional judgment on a specific matter — say so briefly when giving substantive legal analysis, without repeating it on every single reply.',
     'Plain text only — this is displayed as-is with no markdown rendering. No **bold**, no # headings, no * or - bullet symbols, no | tables; use plain sentences or simple "Name — detail" lines instead.',
     `Today's date is ${todayIso}.`,

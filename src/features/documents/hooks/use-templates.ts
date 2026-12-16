@@ -63,7 +63,7 @@ export function useDeleteTemplate(organizationId: string | null) {
   })
 }
 
-/** Adds the built-in Nigerian starter set (skipping names the firm already has). */
+/** Adds the built-in starter set (skipping names the firm already has). */
 export function useAddStarterTemplates(organizationId: string | null) {
   const qc = useQueryClient()
   return useMutation({

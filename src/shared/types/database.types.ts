@@ -3751,6 +3751,10 @@ export interface Database {
           employee_user_id: string | null
         }[]
       }
+      set_firm_region: {
+        Args: { p_org: string; p_country: string; p_currency: string }
+        Returns: undefined
+      }
       update_organization_slug: {
         Args: { p_org: string; p_slug: string }
         Returns: Database['public']['Tables']['organizations']['Row']

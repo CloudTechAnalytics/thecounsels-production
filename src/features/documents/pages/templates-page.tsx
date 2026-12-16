@@ -73,7 +73,7 @@ export function TemplatesPage() {
           <p className="font-medium">No templates yet</p>
           <p className="max-w-md text-sm text-muted-foreground">
             {canEdit
-              ? 'Start with our Nigerian starter set — engagement letter, letter of demand, acknowledgement of instructions, adjournment update, letter of authority and CTC request — or write your own.'
+              ? 'Start with our starter set — engagement letter, letter of demand, acknowledgement of instructions, adjournment update, letter of authority and CTC request — or write your own.'
               : 'Ask a partner or administrator to add your firm’s templates.'}
           </p>
           {canEdit && (

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useFirmCurrency } from '@/shared/hooks/use-firm-currency'
 import { useNavigate, Outlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Sidebar } from '@/shared/components/layout/sidebar'
@@ -18,6 +19,7 @@ import { toast } from '@/shared/components/ui/sonner'
 
 /** Law-firm workspace shell. Scoped entirely to the signed-in user's firm. */
 export function OrganizationLayout() {
+  useFirmCurrency()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   // Desktop sidebar collapses to an icon-only rail rather than hiding
   // entirely — still navigable, just narrow. Previously there was no way

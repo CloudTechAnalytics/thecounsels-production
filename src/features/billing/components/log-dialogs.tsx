@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FileText } from 'lucide-react'
@@ -231,7 +232,7 @@ export function TimeEntryDialog({
                   name="rate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Rate (₦/hr)</FormLabel>
+                      <FormLabel>Rate ({currencySymbol()}/hr)</FormLabel>
                       <FormControl><Input type="number" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -436,7 +437,7 @@ export function ExpenseDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Amount (₦)</Label><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Amount ({currencySymbol()})</Label><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
             <div className="space-y-1.5">
               <Label>Category</Label>
               <Select value={category || NONE} onValueChange={setCategory}>

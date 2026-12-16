@@ -1,5 +1,6 @@
 /** Building blocks of a fund request's page: approvals, decision, payout, attachments. */
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { format } from 'date-fns'
 import { Check, X, Circle, Clock, Paperclip, Trash2, CornerUpLeft, MinusCircle } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
@@ -81,7 +82,7 @@ export function DecisionBox({ request }: { request: FundRequest }) {
   const [amount, setAmount] = React.useState(String(ceiling))
   const run = async (decision: 'approve' | 'reject' | 'return') => {
     const value = Number(amount)
-    if (decision === 'approve' && !(value > 0 && value <= ceiling)) { toast.error(`Approve an amount between ₦1 and ${formatNaira(ceiling)}`); return }
+    if (decision === 'approve' && !(value > 0 && value <= ceiling)) { toast.error(`Approve an amount between ${formatNaira(1)} and ${formatNaira(ceiling)}`); return }
     try {
       await decide.mutateAsync({ id: request.id, decision, comment: comment.trim() || undefined, amount: decision === 'approve' && value < ceiling ? value : undefined })
       toast.success(decision === 'approve' ? 'Approved' : decision === 'reject' ? 'Rejected' : 'Returned for clarification')
@@ -95,7 +96,7 @@ export function DecisionBox({ request }: { request: FundRequest }) {
       <p className="text-sm font-medium">Your decision</p>
       <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
         <div className="space-y-1.5">
-          <Label>Approve amount (₦)</Label>
+          <Label>Approve amount ({currencySymbol()})</Label>
           <Input type="number" min={0} max={ceiling} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="space-y-1.5">
@@ -156,7 +157,7 @@ export function PayoutBox({ request }: { request: FundRequest }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
-          <Label>Amount paid (₦)</Label>
+          <Label>Amount paid ({currencySymbol()})</Label>
           <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="space-y-1.5">

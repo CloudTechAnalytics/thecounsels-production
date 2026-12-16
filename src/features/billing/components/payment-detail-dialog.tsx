@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Download, Pencil, Printer, Trash2 } from 'lucide-react'
@@ -120,7 +121,7 @@ export function PaymentDetailDialog({
             {editing ? (
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5"><Label>Amount (₦)</Label><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+                  <div className="space-y-1.5"><Label>Amount ({currencySymbol()})</Label><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} /></div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">

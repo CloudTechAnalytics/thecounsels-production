@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { currencySymbol } from '@/shared/lib/firm-region'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Printer, Loader2, Plus, Pencil, Receipt as ReceiptIcon, Trash2, X, Check, Mail } from 'lucide-react'
@@ -78,7 +79,7 @@ function ManualItemForm({ onAdd }: { onAdd: (item: ManualInvoiceItemFormValues) 
       <div className="min-w-[160px] flex-1 space-y-1"><Label className="text-xs">Description</Label>
         <Input className="h-9" placeholder="e.g. Professional legal fee for…" value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      <div className="space-y-1"><Label className="text-xs">Amount (₦)</Label>
+      <div className="space-y-1"><Label className="text-xs">Amount ({currencySymbol()})</Label>
         <Input className="h-9 w-32" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </div>
       <Button type="button" size="sm" variant="outline" onClick={submit}><Plus className="h-3.5 w-3.5" /> Add</Button>
@@ -617,7 +618,7 @@ export function InvoiceDetailDialog({
               <div className="grid gap-4 rounded-lg border border-border p-3 sm:grid-cols-2">
                 <div className="space-y-1.5"><Label className="text-xs">Issue date</Label><Input className="h-9" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} onBlur={saveDraftDetails} /></div>
                 <div className="space-y-1.5"><Label className="text-xs">Due date</Label><Input className="h-9" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} onBlur={saveDraftDetails} /></div>
-                <div className="space-y-1.5"><Label className="text-xs">Discount (₦)</Label><Input className="h-9" type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} onBlur={saveDraftDetails} /></div>
+                <div className="space-y-1.5"><Label className="text-xs">Discount ({currencySymbol()})</Label><Input className="h-9" type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} onBlur={saveDraftDetails} /></div>
                 <div className="space-y-1.5"><Label className="text-xs">Tax / VAT (%)</Label><Input className="h-9" type="number" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} onBlur={saveDraftDetails} /></div>
                 <div className="space-y-1.5 sm:col-span-2"><Label className="text-xs">Notes</Label><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveDraftDetails} /></div>
               </div>
@@ -668,7 +669,7 @@ export function InvoiceDetailDialog({
                 <Separator />
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-end gap-2">
-                    <div className="space-y-1"><Label className="text-xs">Payment (₦)</Label><Input className="h-9 w-32" type="number" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder={String(balance)} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Payment ({currencySymbol()})</Label><Input className="h-9 w-32" type="number" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder={String(balance)} /></div>
                     <div className="space-y-1"><Label className="text-xs">Method</Label>
                       <Select value={payMethod || NONE} onValueChange={(v) => setPayMethod(v === NONE ? '' : v)}>
                         <SelectTrigger className="h-9 w-36"><SelectValue placeholder="Method" /></SelectTrigger>

@@ -196,7 +196,7 @@ Our professional fee for this engagement is **{{professional_fee}}**, payable as
 - Settle our invoices within 14 days of receipt.
 
 ## 5. Confidentiality
-All information you give us will be kept confidential, subject to our duties under the law and the Rules of Professional Conduct for Legal Practitioners.
+All information you give us will be kept confidential, subject to our duties under the law and the professional conduct rules that apply to us.
 
 ## 6. Termination
 Either party may end this engagement by written notice. Fees for work done up to that date remain payable.

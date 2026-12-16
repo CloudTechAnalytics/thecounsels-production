@@ -3,6 +3,8 @@ import { supabase } from '@/shared/lib/supabase'
 import { administrationService } from '@/features/administration/services/administration.service'
 import { planHasFeature, type PlanFeatureKey } from '@/features/administration/lib/plan-features'
 import type { BillingCycle } from '@/shared/types/database.types'
+import { useAuth } from '@/features/auth/context/auth-provider'
+import { payrollSupported } from '@/shared/lib/firm-region'
 
 const keys = {
   organizations: ['administration', 'organizations'] as const,
@@ -93,14 +95,21 @@ export function useSubscription(organizationId: string | null) {
 export function usePlanFeature(organizationId: string | null) {
   const { data: subscription, isLoading } = useSubscription(organizationId)
   const { data: overrides, isLoading: overridesLoading } = useFeatureOverrides(organizationId)
+  const { memberships } = useAuth()
+  const org = memberships.find((m) => m.organization_id === organizationId)?.organization
   // A platform admin's per-firm override (0202) wins over the plan — same
   // rule as org_has_feature() on the server.
   const overrideOf = (key: PlanFeatureKey): boolean | null => {
     const o = overrides?.find((x) => x.feature === key)
     return o ? o.enabled : null
   }
+  /** Payroll calculates Nigerian PAYE, pension and NHF in naira, so it is
+   * only offered to firms that use naira (firm-region.ts). */
+  const regionAllows = (key: PlanFeatureKey) => key !== 'payroll' || !org || payrollSupported(org)
   return {
-    has: (key: PlanFeatureKey) => overrideOf(key) ?? planHasFeature(subscription?.plan?.features, key),
+    has: (key: PlanFeatureKey) => regionAllows(key) && (overrideOf(key) ?? planHasFeature(subscription?.plan?.features, key)),
+    /** False when the firm's country/currency rules the feature out (payroll outside naira firms). */
+    regionAllows,
     /** true / false when a platform admin has forced it for this firm, null when it follows the plan. */
     overrideOf,
     isLoading: isLoading || overridesLoading,

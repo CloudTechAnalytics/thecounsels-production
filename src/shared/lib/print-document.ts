@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { currencyWords } from './firm-region'
 
 /**
  * Shared letterhead and print window for every document the app generates
@@ -97,8 +98,9 @@ function wholeWords(n: number): string {
   return parts.join(', ')
 }
 
-/** "One hundred and fifty thousand naira, fifty kobo only" — what Nigerian receipts and payslips carry. */
-export function amountInWords(amount: number, major = 'naira', minor = 'kobo'): string {
+/** "One hundred and fifty thousand naira, fifty kobo only" — the words take the
+ * firm's own currency ("…dollars, fifty cents only") unless given. */
+export function amountInWords(amount: number, major = currencyWords()[0], minor = currencyWords()[1]): string {
   const abs = Math.abs(Math.round(amount * 100))
   const whole = Math.floor(abs / 100)
   const cents = abs % 100

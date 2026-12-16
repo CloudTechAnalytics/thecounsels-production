@@ -1,4 +1,5 @@
 /** Small shared formatting helpers used across features. */
+import { activeCurrency } from './firm-region'
 
 export function initialsOf(name?: string | null, fallback = 'U'): string {
   if (!name) return fallback
@@ -12,21 +13,26 @@ export function titleCase(value: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-/** Format an amount as Nigerian Naira (no decimals). */
-export function formatNaira(amount: number, currency = 'NGN'): string {
+/** Locale for a currency: naira keeps the en-NG look the app always had. */
+const localeFor = (currency: string) => (currency === 'NGN' ? 'en-NG' : 'en')
+
+/** Format money with no decimals, e.g. ₦150,000 or $4,500. The name is
+ * historical: without a currency it uses the firm's own (firm-region.ts). */
+export function formatNaira(amount: number, currency: string = activeCurrency()): string {
   try {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
+    return new Intl.NumberFormat(localeFor(currency), { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(amount)
   } catch {
-    return `₦${Math.round(amount).toLocaleString()}`
+    return `${currency} ${Math.round(amount).toLocaleString()}`
   }
 }
 
-/** Compact money for KPI cards, e.g. ₦1.2M. */
-export function formatMoneyCompact(amount: number, currency = 'NGN'): string {
+/** Compact money for KPI cards, e.g. ₦1.2M or $12K. */
+export function formatMoneyCompact(amount: number, currency: string = activeCurrency()): string {
   try {
-    return new Intl.NumberFormat('en-NG', {
+    return new Intl.NumberFormat(localeFor(currency), {
       style: 'currency',
       currency,
+      currencyDisplay: 'narrowSymbol',
       notation: 'compact',
       maximumFractionDigits: 1,
     }).format(amount)

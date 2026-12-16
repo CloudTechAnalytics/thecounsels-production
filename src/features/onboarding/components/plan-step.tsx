@@ -296,9 +296,9 @@ export function PlanStep({
        * currency — this just says so plainly rather than leaving an
        * international visitor to guess why every price is in Naira. */}
       <p className="text-center text-xs text-muted-foreground">
-        International firms are welcome. Prices are currently displayed in NGN. Customers outside
-        Nigeria can pay using supported international cards or contact us for alternative payment
-        arrangements.
+        Prices are shown in naira (NGN) for now; US dollar pricing is coming. Wherever your firm is,
+        start free for 30 days and we&rsquo;ll confirm pricing in your currency, or contact us to pay
+        another way.
       </p>
 
       {selected !== TRIAL && selectedPlan && !selectedPlan.is_custom && (

@@ -30,7 +30,7 @@ export function MatterReportButton({ matter }: { matter: MatterRow }) {
   const canBilling = has('billing.view')
   const [open, setOpen] = React.useState(false)
   const [busy, setBusy] = React.useState<'pdf' | 'print' | null>(null)
-  const [opts, setOpts] = React.useState<MatterReportOptions>({ tasks: true, activity: false, billing: false })
+  const [opts, setOpts] = React.useState<MatterReportOptions>({ notes: true, tasks: true, activity: false, billing: false })
 
   const build = async () => {
     const data = await loadMatterReport(matter, canBilling && opts.billing)
@@ -78,10 +78,11 @@ export function MatterReportButton({ matter }: { matter: MatterRow }) {
           <DialogHeader>
             <DialogTitle>Matter report</DialogTitle>
             <DialogDescription>
-              A branded report on {matter.matter_number ?? 'this matter'}: details, the court record with outcomes and adjournments, and where things stand. Signed by you.
+              A branded report on {matter.matter_number ?? 'this matter'}: details, the court record with outcomes and adjournments, notes and where things stand. Signed by you.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
+            <Option checked={opts.notes} onChange={(v) => setOpts((o) => ({ ...o, notes: v }))} title="Case notes" hint="Every note on the matter in full, with who wrote it and when. Untick for a client copy if they’re internal." />
             <Option checked={opts.tasks} onChange={(v) => setOpts((o) => ({ ...o, tasks: v }))} title="Work in progress" hint="Open tasks, who has them and when they’re due." />
             <Option checked={opts.activity} onChange={(v) => setOpts((o) => ({ ...o, activity: v }))} title="Recent activity" hint="The last 15 entries from the matter’s timeline." />
             {canBilling && (

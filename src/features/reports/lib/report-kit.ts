@@ -65,6 +65,10 @@ export const REPORT_CSS = `
   .matter ul{margin:6px 0 0;padding-left:16px}
   .matter li{margin:2px 0}
   .desc{margin-top:5mm;color:#292524}
+  .cnote{border-left:3px solid #E7DCC6;padding:4px 0 4px 12px;margin:0 0 9px;break-inside:avoid;color:#292524}
+  .cnote .h{font-size:10.5px;color:#8a817a;margin-bottom:2px}
+  .matter .nt{margin:6px 0 0;padding:6px 10px;background:#FAF7F1;border-radius:6px;font-size:11.5px;color:#292524}
+  .matter .nt .h{font-size:10px;color:#8a817a}
 `
 
 /** Saves a file through the browser's normal download. */

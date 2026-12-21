@@ -14,6 +14,7 @@ import {
  */
 
 export interface MatterReportOptions {
+  notes: boolean
   tasks: boolean
   activity: boolean
   billing: boolean
@@ -22,9 +23,11 @@ export interface MatterReportOptions {
 interface Hearing { id: string; title: string; hearing_at: string; type: string; status: string; court: string | null; judge: string | null; outcome: string | null; notes: string | null; assigned_lawyer_id: string | null }
 interface Task { title: string; status: string; priority: string; due_date: string | null; completed_at: string | null; assignee_id: string | null }
 interface Event { kind: string; summary: string; created_at: string; actor_id: string | null }
+interface Note { body: string; created_at: string; updated_at: string | null; author_id: string | null }
 
 export interface MatterReportData {
   hearings: Hearing[]
+  notes: Note[]
   tasks: Task[]
   team: string[]
   events: Event[]
@@ -37,7 +40,7 @@ export interface MatterReportData {
 }
 
 export async function loadMatterReport(m: MatterRow, withBilling: boolean): Promise<MatterReportData> {
-  const [hearingsRes, tasksRes, teamRes, eventsRes, docsRes, timeRes, invRes] = await Promise.all([
+  const [hearingsRes, tasksRes, teamRes, eventsRes, docsRes, timeRes, invRes, notesRes] = await Promise.all([
     supabase.from('hearings').select('id, title, hearing_at, type, status, court, judge, outcome, notes, assigned_lawyer_id').eq('matter_id', m.id).order('hearing_at', { ascending: true }),
     supabase.from('tasks').select('title, status, priority, due_date, completed_at, assignee_id').eq('matter_id', m.id).order('due_date', { ascending: true, nullsFirst: false }),
     supabase.from('matter_assignments').select('user_id').eq('matter_id', m.id),
@@ -47,8 +50,10 @@ export async function loadMatterReport(m: MatterRow, withBilling: boolean): Prom
     withBilling
       ? supabase.from('invoices').select('total, amount_paid, status').eq('matter_id', m.id).neq('status', 'void')
       : Promise.resolve({ data: null }),
+    supabase.from('matter_notes').select('body, created_at, updated_at, author_id').eq('matter_id', m.id).order('created_at', { ascending: false }),
   ])
   if (hearingsRes.error) throw hearingsRes.error
+  const notes = (notesRes.data ?? []) as Note[]
 
   const hearings = (hearingsRes.data ?? []) as Hearing[]
   const tasks = ((tasksRes.data ?? []) as Task[]).filter((t) => t.status !== 'cancelled')
@@ -57,6 +62,7 @@ export async function loadMatterReport(m: MatterRow, withBilling: boolean): Prom
   const names = await profileNames([
     ...teamIds, m.lead_lawyer?.id, m.responsible_partner?.id,
     ...hearings.map((h) => h.assigned_lawyer_id), ...tasks.map((t) => t.assignee_id), ...events.map((e) => e.actor_id),
+    ...notes.map((n) => n.author_id),
   ])
 
   let minutes = 0, billableMinutes = 0, timeValue = 0
@@ -77,7 +83,7 @@ export async function loadMatterReport(m: MatterRow, withBilling: boolean): Prom
   const team = [...new Set([m.lead_lawyer?.id, m.responsible_partner?.id, ...teamIds].filter((x): x is string => Boolean(x)))]
     .map((id) => names.get(id)).filter((n): n is string => Boolean(n))
 
-  return { hearings, tasks, team, events, documents: docsRes.count ?? 0, minutes, billableMinutes, timeValue, billing, names }
+  return { hearings, notes, tasks, team, events, documents: docsRes.count ?? 0, minutes, billableMinutes, timeValue, billing, names }
 }
 
 const TASK_STATUS: Record<string, [string, 'grey' | 'gold' | 'green']> = {
@@ -145,6 +151,14 @@ export function matterReportDocument(
       <thead><tr><th>Date</th><th>Sitting</th><th>Status</th><th>Outcome / notes</th></tr></thead>
       <tbody>${d.hearings.map(hearingRow).join('')}</tbody>
     </table>` : '<div class="empty">No hearings recorded on this matter.</div>'}
+
+    ${opts.notes ? `
+      <h2 class="sec">Case notes</h2>
+      ${d.notes.length ? d.notes.map((n) => `<div class="cnote">
+        <div class="h">${dt(n.created_at, 'd MMM yyyy, h:mm a')}${n.author_id && d.names.get(n.author_id) ? ` · ${esc(d.names.get(n.author_id)!)}` : ''}${n.updated_at && n.updated_at.slice(0, 16) !== n.created_at.slice(0, 16) ? ' · edited' : ''}</div>
+        <div>${multiline(n.body)}</div>
+      </div>`).join('') : '<div class="empty">No notes on this matter.</div>'}
+    ` : ''}
 
     ${opts.tasks ? `
       <h2 class="sec">Work in progress</h2>

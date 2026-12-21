@@ -29,6 +29,7 @@ export interface MonthlyReportData {
   tasksOpen: { title: string; matter_id: string | null; due_date: string | null; priority: string }[]
   time: { minutes: number; billable: number; byMatter: Map<string, number> }
   events: { matter_id: string; kind: string; summary: string; created_at: string }[]
+  notes: { matter_id: string; body: string; created_at: string }[]
   appointments: { title: string; appointment_at: string; status: string; matter_id: string | null; client: string | null }[]
   upcoming: HearingLite[]
   activeMatterIds: string[]
@@ -84,7 +85,7 @@ export async function loadMonthlyReport(orgId: string, userId: string, monthStar
   const mine = `assigned_lawyer_id.eq.${userId},matter_id.in.${inList(myMatterIds)},id.in.${inList(supportIds)}`
   const HEARING_COLS = 'id, matter_id, title, hearing_at, type, status, court, outcome, notes'
 
-  const [hearingsRes, upcomingRes, reschedRes, doneRes, openRes, timeRes, eventsRes, apptRes, person] = await Promise.all([
+  const [hearingsRes, upcomingRes, reschedRes, doneRes, openRes, timeRes, eventsRes, apptRes, person, notesRes] = await Promise.all([
     supabase.from('hearings').select(HEARING_COLS).eq('organization_id', orgId).gte('hearing_at', iso(start)).lt('hearing_at', iso(end)).or(mine).order('hearing_at'),
     supabase.from('hearings').select(HEARING_COLS).eq('organization_id', orgId).gte('hearing_at', iso(end)).lt('hearing_at', iso(nextEnd)).neq('status', 'cancelled').or(mine).order('hearing_at'),
     myMatterIds.length
@@ -99,6 +100,8 @@ export async function loadMonthlyReport(orgId: string, userId: string, monthStar
     supabase.from('appointments').select('title, appointment_at, status, matter_id, client:clients(display_name)').eq('organization_id', orgId).eq('assigned_to_id', userId)
       .gte('appointment_at', iso(start)).lt('appointment_at', iso(end)).order('appointment_at'),
     personDetails(orgId, userId),
+    supabase.from('matter_notes').select('matter_id, body, created_at').eq('organization_id', orgId).eq('author_id', userId)
+      .gte('created_at', iso(start)).lt('created_at', iso(end)).order('created_at'),
   ])
   if (hearingsRes.error) throw hearingsRes.error
 
@@ -137,12 +140,14 @@ export async function loadMonthlyReport(orgId: string, userId: string, monthStar
   const appointments = ((apptRes.data ?? []) as unknown as { title: string; appointment_at: string; status: string; matter_id: string | null; client: { display_name: string } | null }[])
     .map((a) => ({ ...a, client: a.client?.display_name ?? null }))
   const upcoming = (upcomingRes.data ?? []) as HearingLite[]
+  const notes = (notesRes.data ?? []) as { matter_id: string; body: string; created_at: string }[]
 
   const active = new Set<string>()
   appearances.forEach((a) => a.hearing.matter_id && active.add(a.hearing.matter_id))
   tasksDone.forEach((t) => t.matter_id && active.add(t.matter_id))
   byMatter.forEach((_, id) => active.add(id))
   events.forEach((e) => active.add(e.matter_id))
+  notes.forEach((n) => active.add(n.matter_id))
   appointments.forEach((a) => a.matter_id && active.add(a.matter_id))
 
   const needed = [...new Set([...active, ...myMatterIds, ...upcoming.map((h) => h.matter_id), ...tasksOpen.map((t) => t.matter_id)].filter((x): x is string => Boolean(x)))]
@@ -156,13 +161,14 @@ export async function loadMonthlyReport(orgId: string, userId: string, monthStar
 
   return {
     person, monthStart: start, matters, appearances, tasksDone, tasksOpen, time: { minutes, billable, byMatter },
-    events, appointments, upcoming, activeMatterIds, idleMatterIds,
+    events, notes, appointments, upcoming, activeMatterIds, idleMatterIds,
   }
 }
 
 /** Matter activity worth reporting in words — hearing/task kinds are
  * covered by their own lines, and system noise is left out. */
-const NARRATIVE_KINDS = new Set(['created', 'status_changed', 'note_added', 'document_added', 'matter_closed', 'matter_reopened', 'update'])
+// note_added is left out: the notes themselves are shown in full.
+const NARRATIVE_KINDS = new Set(['created', 'status_changed', 'document_added', 'matter_closed', 'matter_reopened', 'update'])
 
 export function monthlyReportDocument(d: MonthlyReportData, firm: PrintFirm, remarks: string, signature?: string | null): PrintDocumentOptions {
   const month = format(d.monthStart, 'MMMM yyyy')
@@ -198,13 +204,15 @@ export function monthlyReportDocument(d: MonthlyReportData, firm: PrintFirm, rem
     for (const a of d.appointments.filter((x) => x.matter_id === id)) items.push(`${dt(a.appointment_at, 'd MMM')} — Meeting: ${esc(a.title)}`)
     for (const e of d.events.filter((x) => x.matter_id === id && NARRATIVE_KINDS.has(x.kind)).slice(0, 8)) items.push(`${dt(e.created_at, 'd MMM')} — ${esc(e.summary)}`)
     const mins = d.time.byMatter.get(id)
+    const notes = d.notes.filter((n) => n.matter_id === id)
     return `<div class="matter">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">
         <div class="t">${esc(m.title)}</div>
         <div>${pill(MATTER_STATUS_META[m.status]?.label ?? m.status, 'grey')}</div>
       </div>
       <div class="m">${esc([m.matter_number, m.client?.display_name].filter(Boolean).join(' · '))}${mins ? ` · ${hours(mins)} recorded` : ''}</div>
-      ${items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : '<div class="m" style="margin-top:4px">Time recorded; no other activity logged.</div>'}
+      ${items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : notes.length ? '' : '<div class="m" style="margin-top:4px">Time recorded; no other activity logged.</div>'}
+      ${notes.map((n) => `<div class="nt"><div class="h">Note · ${dt(n.created_at, 'd MMM')}</div>${multiline(n.body)}</div>`).join('')}
     </div>`
   }
 

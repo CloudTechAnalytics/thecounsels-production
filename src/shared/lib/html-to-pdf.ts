@@ -90,6 +90,10 @@ export async function printDocumentToPdf(opts: PrintDocumentOptions): Promise<Bl
     while (y < canvas.height - 4) {
       const room = page === 0 ? pageHeightPx : pageHeightPx - topMarginPx
       let end = Math.min(y + room, canvas.height)
+      // If only a sliver (e.g. just the footer) would spill onto a last page,
+      // break this page earlier so the last page carries real content too.
+      const leftover = canvas.height - end
+      if (leftover > 0 && leftover < Math.round(30 * pxPerMm)) end = canvas.height - Math.round(70 * pxPerMm)
       if (end < canvas.height) {
         const limit = Math.max(y + room * 0.6, end - Math.round(60 * pxPerMm))
         let cut = end

@@ -165,6 +165,7 @@ export function MyReportPage() {
                     const sittings = data.appearances.filter((a) => a.hearing.matter_id === id)
                     const done = data.tasksDone.filter((t) => t.matter_id === id).length
                     const mins = data.time.byMatter.get(id) ?? 0
+                    const noteCount = data.notes.filter((n) => n.matter_id === id).length
                     return (
                       <li key={id} className="py-3">
                         <p className="text-sm font-medium">{m.title}</p>
@@ -179,6 +180,7 @@ export function MyReportPage() {
                             )
                           })}
                           {done > 0 && <Badge variant="muted">{done} task{done === 1 ? '' : 's'} done</Badge>}
+                          {noteCount > 0 && <Badge variant="muted">{noteCount} note{noteCount === 1 ? '' : 's'}</Badge>}
                           {mins > 0 && <Badge variant="muted">{(mins / 60).toFixed(1)}h</Badge>}
                         </div>
                       </li>

@@ -95,6 +95,37 @@ export function MattersPage() {
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
           </div>
         ) : data && data.length > 0 ? (
+          <>
+          {/* Phones: one card per matter. */}
+          <ul className="divide-y divide-border md:hidden">
+            {data.map((m) => (
+              <li key={m.id}>
+                <button type="button" onClick={() => navigate(`/matters/${m.id}`)} className="block w-full min-w-0 px-4 py-3.5 text-left active:bg-muted/50">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 text-sm font-medium leading-snug">{m.title}</p>
+                    <Badge variant={MATTER_STATUS_META[m.status].variant} className="shrink-0">{MATTER_STATUS_META[m.status].label}</Badge>
+                  </div>
+                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                    {m.matter_number}{m.case_number ? ` · Case ${m.case_number}` : ''}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {m.client && <span className="min-w-0 truncate text-foreground/80">{m.client.display_name}</span>}
+                    {m.practice_area && <span>{m.practice_area}</span>}
+                    {m.lead_lawyer && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/12 text-[9px] font-semibold text-primary">
+                          {initialsOf(m.lead_lawyer.full_name, 'L')}
+                        </span>
+                        {m.lead_lawyer.full_name}
+                      </span>
+                    )}
+                    <span>Opened {format(new Date(m.opened_on), 'MMM d, yyyy')}</span>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -137,6 +168,8 @@ export function MattersPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
+          </>
         ) : (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">

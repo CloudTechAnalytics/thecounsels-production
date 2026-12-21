@@ -15,6 +15,7 @@ import {
   Settings,
   Users2,
   Megaphone,
+  FileText,
   type LucideIcon,
 } from 'lucide-react'
 import { CounselMessagesNavBadge } from '@/features/support/components/counsel-nav-badges'
@@ -66,6 +67,7 @@ export const NAVIGATION: NavSection[] = [
       { label: 'Lawyers & Staff', to: '/staff', icon: Users, permission: 'staff.view' },
       { label: 'Billing', to: '/billing', icon: Receipt, permission: 'billing.view' },
       { label: 'Reports', to: '/reports', icon: BarChart3, permission: 'reports.view' },
+      { label: 'Monthly Report', to: '/my-report', icon: FileText, permission: 'matters.view' },
       { label: 'Notifications', to: '/notifications', icon: Bell, permission: 'notifications.view' },
       { label: 'Messages', to: '/messages', icon: MessageSquare, permission: 'messaging.view', planFeature: 'messaging', badge: MessagesNavBadge },
     ],

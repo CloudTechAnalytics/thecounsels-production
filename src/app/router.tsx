@@ -46,6 +46,7 @@ import { AdministrationPage } from '@/features/administration/pages/administrati
 import { SettingsPage } from '@/features/settings/pages/settings-page'
 import { BillingPage } from '@/features/billing/pages/billing-page'
 import { ReportsPage } from '@/features/reports/pages/reports-page'
+import { MyReportPage } from '@/features/reports/pages/my-report-page'
 import { ClientsPage } from '@/features/clients/pages/clients-page'
 import { ClientDetailPage } from '@/features/clients/pages/client-detail-page'
 import { NotificationsPage } from '@/features/notifications/pages/notifications-page'
@@ -346,6 +347,7 @@ export const router = createBrowserRouter([
                       { path: 'staff', element: withPermission(<StaffPage />, 'staff.view') },
                       { path: 'billing', element: withPermission(<BillingPage />, 'billing.view') },
                       { path: 'reports', element: withPermission(<ReportsPage />, 'reports.view') },
+                      { path: 'my-report', element: withPermission(<MyReportPage />, 'matters.view') },
                       { path: 'notifications', element: <NotificationsPage /> },
                       { path: 'messages', element: withPlanFeature(withPermission(<MessagesPage />, 'messaging.view'), 'messaging') },
                       { path: 'assistant', element: withPlanFeature(<AssistantPage />, 'ai_summarization') },

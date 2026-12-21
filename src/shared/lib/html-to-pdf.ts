@@ -96,6 +96,12 @@ export async function printDocumentToPdf(opts: PrintDocumentOptions): Promise<Bl
         while (cut > limit && !isBlankRow(cut)) cut -= 2
         if (cut > limit) end = cut
       }
+      // Nothing but the sheet's white padding left — don't add an empty page.
+      if (page > 0) {
+        let blank = true
+        for (let r = y; r < end && blank; r += 6) blank = isBlankRow(r)
+        if (blank) break
+      }
       const slice = document.createElement('canvas')
       slice.width = canvas.width
       slice.height = end - y

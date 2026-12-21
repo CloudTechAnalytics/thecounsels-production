@@ -20,6 +20,7 @@ import { MatterAiSummaryCard } from '@/features/matters/components/matter-ai-sum
 import { MatterAiChatPanel } from '@/features/matters/components/matter-ai-chat-panel'
 import { MatterProgressCard } from '@/features/matters/components/matter-progress-card'
 import { MatterTeamCard } from '@/features/matters/components/matter-team-card'
+import { MatterReportButton } from '@/features/matters/components/matter-report-dialog'
 import { Card } from '@/shared/components/ui/card'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
@@ -127,7 +128,8 @@ export function MatterDetailPage() {
           <h1 className="mt-1 font-display text-2xl font-semibold">{matter.title}</h1>
           {matter.client && <p className="text-sm text-muted-foreground">for {matter.client.display_name}</p>}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <MatterReportButton matter={matter} />
           {has('matters.update') && !isClosed && (
             <Button variant="outline" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" /> Edit
@@ -153,13 +155,13 @@ export function MatterDetailPage() {
       )}
 
       {/* Tabs */}
-      <div className="mt-6 flex gap-1 border-b border-border">
+      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
         {TABS.filter((t) => t.key !== 'ai-chat' || hasAiChat).map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={cn(
-              'flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+              'flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
               tab === t.key
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -172,8 +174,8 @@ export function MatterDetailPage() {
 
       <div className="mt-6">
         {tab === 'overview' && (
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="p-6 lg:col-span-2">
+          <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+            <Card className="p-4 sm:p-6 lg:col-span-2">
               <div className="grid gap-5 sm:grid-cols-2">
                 <Detail label="Client" value={matter.client?.display_name} />
                 <Detail label="Case number" value={matter.case_number} />

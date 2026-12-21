@@ -137,7 +137,7 @@ export function AssistantPage() {
 
   return (
     <div>
-      <PageHeader title="Assistant" description="Ask any legal question, or about hearings, tasks and appointments across the firm." />
+      <PageHeader title="Assistant" description="Ask any legal question, or about your work — tasks, hearings, matters, invoices, payments, leave, payslips and more." />
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <Card className="flex h-[75vh] flex-col overflow-hidden">
@@ -190,7 +190,7 @@ export function AssistantPage() {
               </span>
               <p className="text-sm font-medium">Ask the Assistant anything</p>
               <p className="max-w-xs text-sm text-muted-foreground">
-                Legal questions, or hearings, tasks and appointments across the firm — say hello to get started.
+                Legal questions, or anything about your work you can see in The Counsel — try “What’s on my plate this week?”, “Who is on leave today?” or “What was paid this month?”
               </p>
             </div>
           )}

@@ -4,10 +4,12 @@
 // week with client names and advocates" — distinct from the existing
 // per-matter AI (summarize-matter/chat-with-matter, 0070/0102), which
 // pre-fetches ONE matter's own context and never decides what to look up.
-// This one uses tool calling to decide, per question, which of 3 tools to
-// call (hearings/tasks/appointments), then answers in plain language. v1 is
-// deliberately scoped to schedule/workload questions only — not clients,
-// billing, or matter content.
+// This one uses tool calling to decide, per question, which tools to call —
+// schedule (hearings/tasks/appointments, below) and the rest of the person's
+// work (matters, clients, billing, time, leave, staff, payroll, funds, trust,
+// appraisals, circulars, documents — work-tools.ts) — then answers in plain
+// language. What each person can see is exactly what their role sees in the
+// app, because every lookup runs as them.
 //
 // *** IMPORTANT — the one deliberate departure from summarize-matter's/
 // chat-with-matter's own pattern: every tool-lookup query below runs
@@ -30,6 +32,7 @@
 // Secrets: none new — GROQ_API_KEY is already project-scoped.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.46.1'
+import { WORK_TOOL_NAMES, compactJson, makeWorkTools, pickWorkTools } from './work-tools.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -45,7 +48,8 @@ function json(body: unknown, status = 200) {
 // real key, cheapest full-capability Groq model, tool-calling confirmed
 // separately for this exact shape.
 const GROQ_MODEL = 'openai/gpt-oss-120b'
-const MAX_TOKENS = 4096
+// Groq counts max_tokens against the per-minute token budget up front, so keep it modest.
+const MAX_TOKENS = 2048
 // gpt-oss "thinks" before answering and that thinking counts against
 // MAX_TOKENS — at the default effort a schedule question could spend the
 // whole budget reasoning and come back with an empty answer. Low is plenty
@@ -56,7 +60,9 @@ const REASONING_EFFORT = 'low'
 // second tool request came back as an empty reply ("The assistant did not
 // return a reply") — the bug staff hit asking "what's pending today?".
 const MAX_TOOL_ROUNDS = 4
-const HISTORY_LIMIT = 20
+// Kept small: Groq's tokens-per-minute budget covers history too.
+const HISTORY_LIMIT = 8
+const HISTORY_CHARS = 1200
 // This can call Groq TWICE in one request (tool-selection, then the final
 // answer once tool results are in). Groq's LPU inference is dramatically
 // faster than Gemini's ever was (measured 300ms-1s for a tool-calling
@@ -68,7 +74,7 @@ const GROQ_TIMEOUT_MS = 20_000
 
 const ASSIGNEE_ENUM = ['anyone', 'me'] as const
 
-const TOOLS = [
+const SCHEDULE_TOOLS = [
   {
     type: 'function',
     function: {
@@ -121,6 +127,7 @@ const TOOLS = [
   },
 ]
 
+
 type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } }
 type ChatMessage = { role: string; content: string | null; tool_calls?: ToolCall[]; tool_call_id?: string; name?: string }
 
@@ -159,7 +166,7 @@ Deno.serve(async (req: Request) => {
   // only returns this row if it's genuinely their own active membership.
   const { data: membership } = await caller
     .from('memberships')
-    .select('organization_id')
+    .select('organization_id, title, role_id')
     .eq('organization_id', organizationId)
     .eq('user_id', userId)
     .eq('status', 'active')
@@ -172,7 +179,12 @@ Deno.serve(async (req: Request) => {
 
   // The firm's own country (organizations.settings, set at sign-up / Firm
   // Settings) decides which law the assistant assumes by default.
-  const { data: orgRow } = await admin.from('organizations').select('settings').eq('id', organizationId).maybeSingle()
+  const { data: orgRow } = await admin.from('organizations').select('name, settings').eq('id', organizationId).maybeSingle()
+  const firmCurrency = (orgRow?.settings as { currency?: string } | null)?.currency || 'NGN'
+  const { data: me } = await admin.from('profiles').select('full_name, email').eq('id', userId).maybeSingle()
+  const { data: roleRow } = await admin.from('roles').select('name').eq('id', (membership as { role_id: string }).role_id).maybeSingle()
+  const roleName = roleRow?.name ?? 'staff member'
+  const jobTitle = (membership as { title?: string | null }).title
   const rawCountry = (orgRow?.settings as { country?: string } | null)?.country?.trim()
   const firmCountry = rawCountry && rawCountry !== 'Other' ? rawCountry : null
   const jurisdictionRule = firmCountry
@@ -232,11 +244,14 @@ Deno.serve(async (req: Request) => {
     'General legal information you give is not a substitute for verifying against current statutes or case law, or a lawyer’s own professional judgment on a specific matter — say so briefly when giving substantive legal analysis, without repeating it on every single reply.',
     'Plain text only — this is displayed as-is with no markdown rendering. No **bold**, no # headings, no * or - bullet symbols, no | tables; use plain sentences or simple "Name — detail" lines instead.',
     `Today's date is ${todayIso}.`,
-    "For questions about this firm's own hearings, tasks or appointments, use the lookup_hearings, lookup_tasks and lookup_appointments tools to find real data before answering anything about dates, names, or counts — never guess or invent them. Only report what the tools return; they already only return what this user is permitted to see, so if something is missing from the results, say you found nothing rather than assuming access was the issue.",
-    "Never mention, estimate or speculate about matters, clients, staff, hearings or activity in any branch, office or team whose records the tools did not return to you — the person asking may only have access to their own branch.",
-    "When the user asks what is pending, due or coming up, call the tools you need in one go (e.g. tasks and hearings and appointments together) and then answer.",
-    "For this firm's own clients, billing, matter documents/content, or firm settings, you have no tool to look that up here — say so plainly and point to the relevant page, rather than guessing at firm-specific data you cannot actually see.",
-    'Decline only questions with no legal or firm-schedule relevance at all (general trivia, coding help, and the like) — say that is outside what you can help with here.',
+    `The person asking is ${me?.full_name || me?.email || 'a staff member'}${jobTitle ? ` (${jobTitle})` : ''}, whose role at ${orgRow?.name ?? 'the firm'} is ${roleName}. "I", "me" and "my" in their questions mean this person — use who "me" on the lookup tools for those.`,
+    `Money in this firm is in ${firmCurrency}. Show amounts with the currency and thousands separators (e.g. ${firmCurrency} 1,250,000.00).`,
+    "You can look up this firm's real records with the tools: hearings, tasks, appointments, matters, clients, invoices and what is owed, payments received, time recorded, expenses, leave (who is away, pending requests, balances), staff, payroll runs and payslips, fund requests, trust account balances, appraisals, HR circulars and documents. Use them before answering anything about the firm's own dates, names, people, counts or amounts — never guess or invent them. Call several tools at once when a question needs them.",
+    "The tools only return what this person is allowed to see under their role (for example an associate sees their own matters, leave and payslips; Finance sees billing; HR sees staff and leave; the Managing Partner sees the whole firm). If a lookup comes back empty or with an error, say you found nothing they have access to, and suggest who in the firm could help — never imply the records don't exist and never speculate about records you were not given.",
+    "Never mention, estimate or speculate about matters, clients, staff, pay, leave or activity in any branch, office or team whose records the tools did not return to you.",
+    "Appraisal ratings and comments are private and not available here — point them to HR → Appraisals. You cannot change anything: if they ask you to create, approve or edit something, tell them which page to use.",
+    "When the user asks what is pending, due or coming up, check tasks, hearings and appointments together, and for managers also pending leave and fund requests, then answer.",
+    'Decline only questions with no legal or firm-work relevance at all (general trivia, coding help, and the like) — say that is outside what you can help with here.',
   ].join('\n')
 
   // Stored roles ('user' / 'assistant') already match OpenAI-compatible
@@ -244,13 +259,32 @@ Deno.serve(async (req: Request) => {
   const orderedHistory = (history ?? []).slice().reverse()
   const messages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
-    ...orderedHistory.map((m) => ({ role: m.role, content: m.content })),
+    ...orderedHistory.map((m) => ({ role: m.role, content: m.content.length > HISTORY_CHARS ? `${m.content.slice(0, HISTORY_CHARS)}…` : m.content })),
     { role: 'user', content: message },
   ]
 
+  // Only offer the lookups this question needs (see pickWorkTools). Schedule
+  // tools ride along when nothing else matched, so "what's pending?"-style
+  // and plain legal questions behave exactly as before.
+  const lastUser = [...orderedHistory].reverse().find((m) => m.role === 'user')?.content ?? ''
+  const picked = pickWorkTools(`${message}
+${lastUser}`)
+  const scheduleWanted = picked.names.has('lookup_tasks') || picked.workTools.length === 0
+  const TOOLS = [...(scheduleWanted ? SCHEDULE_TOOLS : []), ...picked.workTools.filter((t) => !SCHEDULE_TOOLS.some((x) => x.function.name === t.function.name))]
+
   let groqFailureReason: string | null = null
 
+  // A per-minute rate limit usually clears within seconds — wait it out
+  // (briefly) instead of failing the question.
   async function callGroq(toolChoice: 'auto' | 'none' = 'auto') {
+    for (let attempt = 0; ; attempt++) {
+      const r = await callGroqOnce(toolChoice)
+      if (r !== 'retry') return r
+      if (attempt >= 2) return null
+    }
+  }
+
+  async function callGroqOnce(toolChoice: 'auto' | 'none'): Promise<any> {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS)
     try {
@@ -267,6 +301,11 @@ Deno.serve(async (req: Request) => {
       if (!res.ok) {
         const errText = await res.text().catch(() => '')
         console.error('Groq API error:', res.status, errText)
+        const wait = Number(res.headers.get('retry-after'))
+        if (res.status === 429 && Number.isFinite(wait) && wait > 0 && wait <= 12) {
+          await new Promise((ok) => setTimeout(ok, wait * 1000 + 250))
+          return 'retry'
+        }
         groqFailureReason = res.status === 503 || res.status === 429
           ? 'AI is experiencing high demand right now. Please try again in a moment.'
           : 'Could not get a reply right now. Please try again.'
@@ -281,7 +320,10 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const runWorkTool = makeWorkTools(caller, organizationId, userId, todayIso)
+
   async function runTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+    if (WORK_TOOL_NAMES.has(name)) return runWorkTool(name, args)
     const from = String(args.from_date ?? todayIso)
     const to = String(args.to_date ?? todayIso)
     const status = typeof args.status === 'string' ? args.status : undefined
@@ -399,7 +441,7 @@ Deno.serve(async (req: Request) => {
         // Malformed JSON from the model — treat as no args rather than fail the whole request.
       }
       const result = await runTool(c.function.name, args)
-      messages.push({ role: 'tool', tool_call_id: c.id, name: c.function.name, content: JSON.stringify(result) })
+      messages.push({ role: 'tool', tool_call_id: c.id, name: c.function.name, content: compactJson(result) })
     }
   }
 

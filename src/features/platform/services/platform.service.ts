@@ -213,12 +213,15 @@ export const platformService = {
       supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('last_seen_at', startOfDay.toISOString()).then((r) => r.count ?? 0),
       supabase
         .from('subscriptions')
-        .select('billing_cycle, status, plan:plans!subscriptions_plan_id_fkey(price_monthly, price_quarterly, price_semiannual, price_yearly)')
+        .select('billing_cycle, status, plan:plans!subscriptions_plan_id_fkey(price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(organization_type)')
         .eq('status', 'active'),
     ])
 
     if (subs.error) throw subs.error
-    const mrr = ((subs.data ?? []) as unknown as { billing_cycle: BillingCycle; plan: Plan | null }[]).reduce(
+    // Demo and internal firms are not revenue.
+    const mrr = ((subs.data ?? []) as unknown as { billing_cycle: BillingCycle; plan: Plan | null; organization: { organization_type: string } | null }[])
+      .filter((s) => (s.organization?.organization_type ?? 'customer') === 'customer')
+      .reduce(
       (sum, s) => sum + monthlyValue(s),
       0,
     )
@@ -551,7 +554,7 @@ export const platformService = {
     const { data, error } = await supabase
       .from('subscriptions')
       .select(
-        'status, billing_cycle, created_at, cancelled_at, plan:plans!subscriptions_plan_id_fkey(name, price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(id, name)',
+        'status, billing_cycle, created_at, cancelled_at, plan:plans!subscriptions_plan_id_fkey(name, price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(id, name, organization_type)',
       )
     if (error) throw error
 
@@ -561,9 +564,10 @@ export const platformService = {
       created_at: string
       cancelled_at: string | null
       plan: { name: string; price_monthly: number; price_quarterly: number | null; price_semiannual: number | null; price_yearly: number } | null
-      organization: { id: string; name: string } | null
+      organization: { id: string; name: string; organization_type: string } | null
     }
-    const subs = (data ?? []) as unknown as Row[]
+    // Demo and internal firms are not revenue.
+    const subs = ((data ?? []) as unknown as Row[]).filter((s) => (s.organization?.organization_type ?? 'customer') === 'customer')
     const mv = (s: Row) => (!s.plan ? 0 : monthlyEquivalent(s.billing_cycle, s.plan))
 
     const active = subs.filter((s) => s.status === 'active')

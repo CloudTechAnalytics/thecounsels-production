@@ -9,6 +9,7 @@ Allow: /privacy
 Allow: /features
 Allow: /pricing
 Allow: /blog
+Allow: /blog/how-to-reconcile-a-trust-account
 Allow: /blog/keeping-clients-informed-without-the-phone-calls
 Allow: /blog/time-tracking-habits-lawyers-actually-keep
 Allow: /blog/running-a-law-firm-across-more-than-one-office

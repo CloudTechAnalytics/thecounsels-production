@@ -2,16 +2,32 @@
  * Blog content lives in code on purpose: every article is a plain, reviewed,
  * versioned file change, ships with the site, and is fully crawlable. To
  * publish a new article, add an object to the TOP of POSTS, add a cover at
- * public/blog/<slug>.webp, and add its /blog/<slug> line to
- * public/sitemap.xml and public/robots.txt.
+ * public/blog/<slug>.webp, and add an `Allow: /blog/<slug>` line to
+ * public/robots.txt (the sitemap is generated at build time).
  */
 
+/**
+ * Text in p / ul / ol / table cells may use two inline marks:
+ *   **bold**              -> <strong>
+ *   [anchor text](/path)  -> internal link (or <a> for full URLs)
+ * h2 / h3 / quote text is plain.
+ */
 export type PostBlock =
   | { type: 'p'; text: string }
   | { type: 'h2'; text: string }
+  | { type: 'h3'; text: string }
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
   | { type: 'quote'; text: string }
+  | {
+      type: 'table'
+      /** Column headers. An empty string renders a screen-reader-only "Item" label. */
+      head: string[]
+      /** One string per column; the first cell is the row header. */
+      rows: string[][]
+      /** Optional alignment per column, e.g. ['left', 'right'] for amounts. */
+      align?: ('left' | 'right')[]
+    }
 
 export interface BlogPost {
   slug: string
@@ -30,6 +46,215 @@ export interface BlogPost {
 }
 
 export const POSTS: BlogPost[] = [
+  {
+    slug: 'how-to-reconcile-a-trust-account',
+    title: 'How to reconcile a law firm trust account: three-way reconciliation step by step',
+    seoTitle: 'How to Reconcile a Trust Account: 3-Way Reconciliation',
+    cover: '/blog/how-to-reconcile-a-trust-account.webp',
+    excerpt:
+      'A step-by-step guide to three-way reconciliation for law firm trust and IOLTA accounts: the three balances, a monthly routine and what to do on a mismatch.',
+    category: 'Billing',
+    date: '2027-01-04',
+    readMinutes: 7,
+    body: [
+      {
+        type: 'p',
+        text: 'Most trust account problems are not fraud. They are a deposit recorded against the wrong client, a check that never cleared, or a bank fee taken from the wrong account. Each one is small. Left alone for six months, they become a mess no one can untangle in an afternoon.',
+      },
+      {
+        type: 'p',
+        text: 'A monthly three-way reconciliation catches those mistakes while they are still small. This guide explains what the three balances are, walks through a monthly routine you can follow, and covers what to do when the numbers don’t agree.',
+      },
+      {
+        type: 'p',
+        text: 'This article is general information, not legal advice. Trust account rules differ by jurisdiction. Check the rules that apply to your firm with your regulator.',
+      },
+
+      { type: 'h2', text: 'What three-way reconciliation means' },
+      {
+        type: 'p',
+        text: 'A trust account (called an IOLTA account in much of the US, and a client account in England and Wales) holds money that belongs to clients, not the firm: retainers not yet earned, settlement funds, money for filing fees. A three-way reconciliation checks that three separate records agree on the same date.',
+      },
+      { type: 'h3', text: '1. The bank statement balance' },
+      {
+        type: 'p',
+        text: 'What the bank says is in the account on the last day of the month. On its own it can be misleading, because it doesn’t yet show checks you have written that haven’t cleared, or deposits made on the last day that the bank hasn’t posted. So you adjust it:',
+      },
+      {
+        type: 'ul',
+        items: [
+          '**Bank statement balance**',
+          '**plus** deposits in transit (recorded by you, not yet shown by the bank)',
+          '**minus** outstanding checks and payments (recorded by you, not yet cleared)',
+          '**equals** the adjusted bank balance',
+        ],
+      },
+      { type: 'h3', text: '2. The trust register balance' },
+      {
+        type: 'p',
+        text: 'Your own record of every deposit and payment in and out of the trust account, in date order. Think of it as the account’s checkbook. Its balance is what the firm believes is in the account.',
+      },
+      { type: 'h3', text: '3. The total of all client ledgers' },
+      {
+        type: 'p',
+        text: 'Each client with money in trust has their own ledger showing what came in for them, what went out for them, and what they have left. Add up every client’s balance. That total is what the firm owes its clients.',
+      },
+      {
+        type: 'p',
+        text: '**When all three numbers match, the account is reconciled.** The adjusted bank balance shows the money is really there, the register shows the firm recorded it, and the client ledgers show who it belongs to.',
+      },
+      {
+        type: 'p',
+        text: 'A two-way reconciliation (bank against register) can look clean while a client ledger is wrong. If $500 was posted to Priya Shah’s ledger instead of Daniel Okafor’s, the bank and register still agree. Only the client ledgers reveal it.',
+      },
+
+      { type: 'h2', text: 'Why the rules differ, and what they have in common' },
+      {
+        type: 'p',
+        text: 'There is no single global rule for trust accounting. In the United States, each state sets its own rules of professional conduct and IOLTA program requirements, and some spell out a monthly three-way reconciliation. California’s rule 1.15, for example, requires lawyers to keep each monthly reconciliation of the client ledgers, the account journal and the bank statements. In England and Wales, the SRA Accounts Rules require solicitors to reconcile every client account at least every five weeks, comparing the bank statement, the cash book and the client ledger total, and to have each reconciliation signed off by the firm’s COFA or a manager. In Canada, the provincial and territorial law societies set the trust accounting rules; in Australia, state and territory law societies and legal regulators do.',
+      },
+      {
+        type: 'p',
+        text: 'The details differ: how often you must reconcile, who must sign, how long you keep records, and what you must report. But the core principles are shared almost everywhere:',
+      },
+      {
+        type: 'ul',
+        items: [
+          'keep client money separate from the firm’s own money;',
+          'never let one client’s balance go below zero;',
+          'keep complete, dated records for every client;',
+          'reconcile regularly and fix differences promptly.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Before you set up your routine, read your own regulator’s rules and follow them where they are stricter than this guide.',
+      },
+
+      { type: 'h2', text: 'A monthly reconciliation routine, step by step' },
+      {
+        type: 'p',
+        text: 'Set a fixed day, such as the fifth business day of each month, once the previous month’s bank statement is available.',
+      },
+      { type: 'h3', text: 'Step 1: Get the documents together' },
+      {
+        type: 'ul',
+        items: [
+          'The bank statement for the trust account, for the full month.',
+          'Your trust register up to the last day of the month.',
+          'Each client’s trust ledger up to the same date.',
+          'Last month’s signed reconciliation, so you can carry forward anything still outstanding.',
+        ],
+      },
+      { type: 'h3', text: 'Step 2: Check every register entry against the bank' },
+      {
+        type: 'p',
+        text: 'Go line by line. Tick each deposit and payment that appears on both the bank statement and the register. Whatever is left unticked is either timing (a deposit in transit, an uncleared check) or a genuine difference that needs investigating.',
+      },
+      { type: 'h3', text: 'Step 3: Work out the adjusted bank balance' },
+      {
+        type: 'p',
+        text: 'Take the bank statement balance, add deposits in transit, subtract outstanding checks. Write down each item, with its date and amount, so the next person can follow your work.',
+      },
+      { type: 'h3', text: 'Step 4: Total the client ledgers' },
+      {
+        type: 'p',
+        text: 'Add up every client’s closing balance. Scan the list while you do it. A negative balance on any client is a problem on its own, even if the totals happen to match, because it means one client’s money has been used for another.',
+      },
+      { type: 'h3', text: 'Step 5: Compare the three numbers' },
+      {
+        type: 'p',
+        text: 'Here is a simple example from an illustrative firm with three clients in trust on January 31:',
+      },
+      {
+        type: 'table',
+        head: ['', 'Amount'],
+        align: ['left', 'right'],
+        rows: [
+          ['Bank statement balance', '$48,250.00'],
+          ['plus deposit in transit (Jan 31)', '$2,000.00'],
+          ['minus outstanding check #1047', '($1,250.00)'],
+          ['**Adjusted bank balance**', '**$49,000.00**'],
+          ['**Trust register balance**', '**$49,000.00**'],
+          ['Client ledgers: L. Moreau $30,000 + K. Tanaka $12,500 + A. Haddad $6,500', '**$49,000.00**'],
+        ],
+      },
+      { type: 'p', text: 'All three agree. The account is reconciled.' },
+      { type: 'h3', text: 'Step 6: Sign, date and file it' },
+      {
+        type: 'p',
+        text: 'The person who prepared the reconciliation signs it, and a partner reviews and signs too. Keep it with the bank statement and the list of outstanding items. Many regulators expect to see these records on inspection or audit.',
+      },
+
+      { type: 'h2', text: 'What to do when the numbers don’t match' },
+      {
+        type: 'p',
+        text: 'A difference is normal. An unexplained difference you carry forward month after month is not. Work through it in this order.',
+      },
+      { type: 'h3', text: 'Find out which number is the odd one out' },
+      {
+        type: 'ul',
+        items: [
+          '**Bank differs from register and ledgers:** something happened at the bank that you didn’t record, such as a bank fee, interest, a returned check or a deposit you missed. Or you recorded something that never reached the bank.',
+          '**Register differs from ledgers:** an entry was posted to the register but not to a client ledger, or the other way around, or posted twice.',
+          '**Ledgers total correctly but one client is wrong:** usually a posting to the wrong client. The totals hide it, so read the individual ledgers.',
+        ],
+      },
+      { type: 'h3', text: 'Look for the usual suspects' },
+      {
+        type: 'ul',
+        items: [
+          '**Transposed digits.** If the difference divides evenly by 9, look for a number keyed in the wrong order, like $1,530 entered as $1,350.',
+          '**Half the difference.** If an entry was recorded on the wrong side (a deposit as a payment), the difference is twice the amount. Look for an entry equal to half of it.',
+          '**Bank fees and interest.** Bank charges must not be paid out of client money. Many rules, including the ABA Model Rule followed by most US states, let the firm keep a small amount of its own money in the trust account only to cover them. Record fees and any interest the moment you see them on the statement, and check your own rules.',
+          '**Stale checks.** Checks that have been outstanding for months need follow-up, not endless carrying forward.',
+        ],
+      },
+      { type: 'h3', text: 'Correct it with a trail, never with a plug' },
+      {
+        type: 'p',
+        text: 'Don’t make the numbers match with an unexplained adjusting entry. Record a correcting entry that says what went wrong, when you found it, and who approved the fix. If a client’s balance went negative, the firm usually has to replace the shortfall from its own funds promptly. Some jurisdictions require you to report certain shortfalls to the regulator, so check yours.',
+      },
+
+      { type: 'h2', text: 'Why January is a good month to start' },
+      {
+        type: 'p',
+        text: 'If you haven’t been reconciling monthly, year-end is the natural place to start.',
+      },
+      {
+        type: 'ul',
+        items: [
+          '**Clean opening balances.** December 31 is a date everyone already works to. Reconcile to it once, carefully, and you have a trusted starting point for the new year.',
+          '**Year-end work is due anyway.** Many firms close their books, prepare tax filings and, in some jurisdictions, file annual trust account reports or accountant’s reports each year. A reconciled December makes all of that easier.',
+          '**Old problems surface now, not at inspection.** Dormant balances, stale checks and small differences are easier to resolve in January than when a regulator asks.',
+        ],
+      },
+
+      { type: 'h2', text: 'Tools that make it easier' },
+      {
+        type: 'p',
+        text: 'You can run this routine on paper or in a spreadsheet. Our [free client trust ledger template](/templates/client-trust-ledger-template) gives you one ledger per client, a running balance that turns red if a client goes below zero, and a three-way reconciliation sheet with sign-off lines.',
+      },
+      {
+        type: 'p',
+        text: 'As client numbers grow, spreadsheets get harder to keep in step. In [The Counsel’s trust accounting](/trust-accounting-software), every deposit and payment is recorded on a client’s ledger, a payment that would overdraw a client is refused, and you enter the bank statement balance to have it checked against the trust register and the total of every client ledger. Earned fees can pay a client’s invoice straight from trust, with [billing](/law-firm-billing-software) updated at the same time.',
+      },
+
+      { type: 'h2', text: 'Start the year reconciled' },
+      {
+        type: 'p',
+        text: 'Pick your reconciliation day, reconcile to December 31, and put the next eleven months on the calendar.',
+      },
+      {
+        type: 'p',
+        text: '**Start your 30-day free trial at [thecounsels.org](/auth/register)** and run your January reconciliation in The Counsel.',
+      },
+      {
+        type: 'p',
+        text: 'This article is general information, not legal advice. Trust account rules vary by jurisdiction; check the rules that apply to your firm with your state bar, law society or regulator.',
+      },
+    ],
+  },
   {
     slug: 'keeping-clients-informed-without-the-phone-calls',
     seoTitle: 'Keep Law Firm Clients Informed Without Endless Calls',
@@ -862,7 +1087,7 @@ export function getPost(slug: string | undefined): BlogPost | undefined {
 }
 
 export function formatPostDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

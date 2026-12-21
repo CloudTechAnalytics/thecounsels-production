@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useSeo } from '@/shared/hooks/use-seo'
@@ -10,6 +11,35 @@ import { MaskWords, Rise, StaggerGrid } from '@/features/landing/components/moti
 
 const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
+const INLINE = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*/g
+const linkClass = 'font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary'
+
+/** Renders **bold** and [text](href) inside block text. Everything else stays plain text. */
+function Inline({ text }: { text: string }) {
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of text.matchAll(INLINE)) {
+    const at = m.index ?? 0
+    if (at > last) out.push(text.slice(last, at))
+    if (m[1] !== undefined) {
+      const href = m[2]
+      out.push(
+        href.startsWith('/') ? (
+          <Link key={at} to={href} className={linkClass}>{m[1]}</Link>
+        ) : (
+          <a key={at} href={href} className={linkClass}>{m[1]}</a>
+        ),
+      )
+    } else {
+      // Recurse so a link can sit inside bold.
+      out.push(<strong key={at} className="font-semibold text-foreground"><Inline text={m[3]} /></strong>)
+    }
+    last = at + m[0].length
+  }
+  if (last < text.length) out.push(text.slice(last))
+  return <>{out}</>
+}
+
 function Block({ block }: { block: PostBlock }) {
   switch (block.type) {
     case 'h2':
@@ -18,21 +48,35 @@ function Block({ block }: { block: PostBlock }) {
           {block.text}
         </h2>
       )
+    case 'h3':
+      return (
+        <h3 id={slugify(block.text)} className="mt-8 scroll-mt-6 font-display text-xl font-semibold">
+          {block.text}
+        </h3>
+      )
     case 'p':
-      return <p className="mt-4 text-base leading-[1.8] text-foreground/90">{block.text}</p>
+      return (
+        <p className="mt-4 text-base leading-[1.8] text-foreground/90">
+          <Inline text={block.text} />
+        </p>
+      )
     case 'ul':
       return (
         <ul className="mt-4 list-disc space-y-2 pl-6 text-base leading-[1.8] text-foreground/90">
-          {block.items.map((i) => (
-            <li key={i}>{i}</li>
+          {block.items.map((item, n) => (
+            <li key={n}>
+              <Inline text={item} />
+            </li>
           ))}
         </ul>
       )
     case 'ol':
       return (
         <ol className="mt-4 list-decimal space-y-2 pl-6 text-base leading-[1.8] text-foreground/90">
-          {block.items.map((i) => (
-            <li key={i}>{i}</li>
+          {block.items.map((item, n) => (
+            <li key={n}>
+              <Inline text={item} />
+            </li>
           ))}
         </ol>
       )
@@ -42,6 +86,42 @@ function Block({ block }: { block: PostBlock }) {
           {block.text}
         </blockquote>
       )
+    case 'table': {
+      const cell = (c: number) =>
+        `px-4 py-2.5 align-top ${block.align?.[c] === 'right' ? 'text-right tabular-nums whitespace-nowrap' : 'text-left'}`
+      return (
+        <div className="mt-6 overflow-x-auto rounded-xl border border-border">
+          <table className="w-full border-collapse text-[0.95rem] leading-relaxed text-foreground/90">
+            <thead className="bg-card">
+              <tr>
+                {block.head.map((h, c) => (
+                  <th key={c} scope="col" className={`${cell(c)} font-semibold text-foreground`}>
+                    {h ? <Inline text={h} /> : <span className="sr-only">Item</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r} className="border-t border-border">
+                  {row.map((v, c) =>
+                    c === 0 ? (
+                      <th key={c} scope="row" className={`${cell(c)} font-normal`}>
+                        <Inline text={v} />
+                      </th>
+                    ) : (
+                      <td key={c} className={cell(c)}>
+                        <Inline text={v} />
+                      </td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
   }
 }
 
@@ -66,6 +146,23 @@ export function BlogPostPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: post.title,
+            description: post.excerpt,
+            image: `https://www.thecounsels.org${post.cover}`,
+            datePublished: post.date,
+            dateModified: post.date,
+            author: { '@type': 'Organization', name: 'The Counsel', url: 'https://www.thecounsels.org/' },
+            publisher: { '@type': 'Organization', name: 'CloudTech Analytics', url: 'https://www.thecounsels.org/' },
+            mainEntityOfPage: `https://www.thecounsels.org/blog/${post.slug}`,
+          }),
+        }}
+      />
 
       <main>
         <article className="mx-auto max-w-6xl px-6 pb-16 pt-12">

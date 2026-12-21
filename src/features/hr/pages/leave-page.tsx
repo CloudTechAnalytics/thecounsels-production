@@ -27,6 +27,11 @@ import { useMyReports } from '@/features/hr/hooks/use-my-reports'
 function LeaveSummaryTable() {
   const { activeOrgId, userId } = useAuth()
   const { data: summary, isLoading } = useMyLeaveSummary(activeOrgId, userId)
+  // "Earned" only means something for leave that builds up monthly — without
+  // it the narrow card keeps "Available" (the number people want) in view.
+  const anyAccrues = (summary ?? []).some((s) => s.accrues)
+  const th = 'pb-2 pl-2 text-right font-medium whitespace-nowrap'
+  const td = 'py-2 pl-2 text-right tabular-nums text-muted-foreground'
 
   return (
     <Card className="overflow-hidden p-5">
@@ -40,22 +45,22 @@ function LeaveSummaryTable() {
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="pb-2 font-medium">Leave type</th>
-                <th className="pb-2 text-right font-medium">Per year</th>
-                <th className="pb-2 text-right font-medium">Earned</th>
-                <th className="pb-2 text-right font-medium">Taken</th>
-                <th className="pb-2 text-right font-medium">Pending</th>
-                <th className="pb-2 text-right font-medium">Available</th>
+                <th className={th} title="Days per year">Per yr</th>
+                {anyAccrues && <th className={th}>Earned</th>}
+                <th className={th}>Taken</th>
+                <th className={th}>Pending</th>
+                <th className={cn(th, 'text-foreground')}>Available</th>
               </tr>
             </thead>
             <tbody>
               {summary.map((s) => (
                 <tr key={s.leaveTypeId} className="border-b border-border/60 last:border-0">
                   <td className="py-2 pr-2">{s.name}</td>
-                  <td className="py-2 text-right tabular-nums text-muted-foreground">{s.limit}</td>
-                  <td className="py-2 text-right tabular-nums text-muted-foreground" title={s.accrues ? 'Earned monthly through the year' : undefined}>{s.accrues ? s.accrued : '—'}</td>
-                  <td className="py-2 text-right tabular-nums text-muted-foreground">{s.taken}</td>
-                  <td className="py-2 text-right tabular-nums text-muted-foreground">{s.pending || '—'}</td>
-                  <td className="py-2 text-right tabular-nums font-medium">{s.balance}</td>
+                  <td className={td}>{s.limit}</td>
+                  {anyAccrues && <td className={td} title={s.accrues ? 'Earned monthly through the year' : undefined}>{s.accrues ? s.accrued : '—'}</td>}
+                  <td className={td}>{s.taken}</td>
+                  <td className={td}>{s.pending || '—'}</td>
+                  <td className="py-2 pl-2 text-right tabular-nums font-medium">{s.balance}</td>
                 </tr>
               ))}
             </tbody>

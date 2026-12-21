@@ -21,8 +21,9 @@ const fn = (name: string, description: string, properties: Record<string, unknow
   ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } })
 
 export const WORK_TOOLS = [
-  fn('lookup_matters', 'Find matters (cases/files): number, title, client, status, practice area, court, lead lawyer, opened date.', {
+  fn('lookup_matters', 'Find matters (cases/files): number, title, client, branch/office, status, practice area, court, lead lawyer, opened date. "total" is the full count of matching matters.', {
     search: SEARCH('matter title, number, case number or client name'),
+    branch: { type: 'string', description: 'Optional branch/office name or code, e.g. Lagos, London, NYC.' },
     status: { type: 'string', enum: ['open', 'pending', 'in_court', 'closed', 'won', 'lost', 'appeal', 'under_review', 'resolved'] },
     who: WHO,
   }),
@@ -43,8 +44,9 @@ export const WORK_TOOLS = [
   fn('lookup_time_entries', 'Time recorded in a date range: total hours, billable hours and value, broken down by person and by matter.', {
     from_date: FROM, to_date: TO, who: WHO,
   }, ['from_date', 'to_date']),
-  fn('lookup_expenses', 'Matter and office expenses in a date range, with totals by category.', {
+  fn('lookup_expenses', 'Matter and office expenses in a date range, with totals by category and each expense\'s approval: pending (waiting for Finance/a Partner to approve), approved, or rejected (with the reason). For "waiting for approval" questions set approval "pending" — dates are then ignored.', {
     from_date: FROM, to_date: TO, who: WHO,
+    approval: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
   }, ['from_date', 'to_date']),
   fn('lookup_leave', 'Leave requests overlapping a date range — "who is on leave today/this week", pending leave to approve, or my own leave. To find who is away, use status "approved". For "coming up" or "pending" questions without dates, search from today to about 3 months ahead and leave status empty.', {
     from_date: FROM, to_date: TO,
@@ -153,9 +155,16 @@ export function makeWorkTools(caller: SupabaseClient, organizationId: string, us
     async lookup_matters(a) {
       const search = clean(a.search)
       let q = caller.from('matters')
-        .select('id, matter_number, case_number, title, status, practice_area, court, judge, priority, opened_on, closed_on, lead_lawyer_id, client:clients(display_name)')
+        .select('id, matter_number, case_number, title, status, practice_area, court, judge, priority, opened_on, closed_on, lead_lawyer_id, client:clients(display_name), branch:branches!matters_branch_id_fkey(name, code)', { count: 'exact' })
         .eq('organization_id', org).order('opened_on', { ascending: false }).limit(LIMIT)
       if (a.status) q = q.eq('status', a.status)
+      const branch = clean(a.branch)
+      if (branch) {
+        const { data: bs } = await caller.from('branches').select('id').eq('organization_id', org)
+          .or(`name.ilike.${like(branch)},code.ilike.${like(branch)},city.ilike.${like(branch)}`)
+        if (!bs?.length) return { matters: [], note: `No branch matching "${branch}".` }
+        q = q.in('branch_id', bs.map((b: Row) => b.id))
+      }
       if (a.who === 'me') {
         const ids = await myMatterIds()
         if (ids.length === 0) return { matters: [], note: 'No matters assigned to you.' }
@@ -167,13 +176,14 @@ export function makeWorkTools(caller: SupabaseClient, organizationId: string, us
         if (clientIds?.length) ors.push(`client_id.in.(${clientIds.slice(0, 50).join(',')})`)
         q = q.or(ors.join(','))
       }
-      const { data, error } = await q
+      const { data, error, count } = await q
       if (error) return { error: error.message }
       const lead = await names((data ?? []).map((m: Row) => m.lead_lawyer_id))
       return {
-        count: data?.length ?? 0,
+        total: count ?? data?.length ?? 0,
+        listed: data?.length ?? 0,
         matters: (data ?? []).map((m: Row) => ({
-          number: m.matter_number, case_number: m.case_number, title: m.title, client: m.client?.display_name ?? null, status: m.status,
+          number: m.matter_number, case_number: m.case_number, title: m.title, client: m.client?.display_name ?? null, branch: m.branch?.name ?? null, status: m.status,
           practice_area: m.practice_area, court: m.court, judge: m.judge, priority: m.priority, opened: m.opened_on, closed: m.closed_on,
           lead_lawyer: lead.get(m.lead_lawyer_id) ?? null,
         })),
@@ -294,19 +304,32 @@ export function makeWorkTools(caller: SupabaseClient, organizationId: string, us
 
     async lookup_expenses(a) {
       const from = dateOnly(a.from_date, todayIso), to = dateOnly(a.to_date, todayIso)
-      let q = caller.from('expenses').select('expense_date, amount, description, category, billable, invoiced, user_id, matter:matters(matter_number, title)')
-        .eq('organization_id', org).gte('expense_date', from).lte('expense_date', to).order('expense_date', { ascending: false }).limit(500)
+      let q = caller.from('expenses').select('expense_date, amount, description, category, billable, invoiced, user_id, approval_status, review_note, reviewed_by, matter:matters(matter_number, title)')
+        .eq('organization_id', org).order('expense_date', { ascending: false }).limit(500)
+      // Anything still waiting for approval matters whatever its date.
+      if (a.approval === 'pending') q = q.eq('approval_status', 'pending')
+      else {
+        q = q.gte('expense_date', from).lte('expense_date', to)
+        if (a.approval) q = q.eq('approval_status', a.approval)
+      }
       if (a.who === 'me') q = q.eq('user_id', userId)
       const { data, error } = await q
       if (error) return { error: error.message }
       const rows = data ?? []
-      const who = await names(rows.map((e: Row) => e.user_id))
+      // Whatever was asked, also show what is still waiting for approval —
+      // "pending" questions rarely come with the right dates.
+      // Not narrowed to "me": "waiting for MY approval" means other people's.
+      const pendingRows: Row[] = (await caller.from('expenses').select('expense_date, amount, description, user_id, matter:matters(matter_number, title)')
+        .eq('organization_id', org).eq('approval_status', 'pending').order('expense_date', { ascending: false }).limit(LIMIT)).data ?? []
+      const who = await names([...rows, ...pendingRows].flatMap((e: Row) => [e.user_id, e.reviewed_by]))
       const cat = new Map<string, number>()
       for (const e of rows) cat.set(e.category ?? 'Uncategorised', r2((cat.get(e.category ?? 'Uncategorised') ?? 0) + Number(e.amount)))
       return {
         count: rows.length, total: r2(rows.reduce((t: number, e: Row) => t + Number(e.amount), 0)),
         by_category: [...cat].map(([category, amount]) => ({ category, amount })),
-        expenses: rows.slice(0, LIMIT).map((e: Row) => ({ date: e.expense_date, description: e.description, category: e.category, amount: Number(e.amount), billable: e.billable, invoiced: e.invoiced, by: who.get(e.user_id) ?? null, matter: e.matter ? `${e.matter.matter_number ?? ''} ${e.matter.title}`.trim() : null })),
+        // Every expense this person can see that is still waiting for approval, any date, anyone's.
+        all_waiting_for_approval: pendingRows.map((e: Row) => ({ date: e.expense_date, description: e.description, amount: Number(e.amount), by: who.get(e.user_id) ?? null, mine: e.user_id === userId, matter: e.matter ? `${e.matter.matter_number ?? ''} ${e.matter.title}`.trim() : null })),
+        expenses: rows.slice(0, LIMIT).map((e: Row) => ({ date: e.expense_date, description: e.description, category: e.category, amount: Number(e.amount), billable: e.billable, invoiced: e.invoiced, by: who.get(e.user_id) ?? null, approval: e.approval_status, reviewed_by: who.get(e.reviewed_by) ?? null, rejection_reason: e.approval_status === 'rejected' ? e.review_note : null, matter: e.matter ? `${e.matter.matter_number ?? ''} ${e.matter.title}`.trim() : null })),
       }
     },
 

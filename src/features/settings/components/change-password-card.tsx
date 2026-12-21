@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { KeyRound } from 'lucide-react'
@@ -10,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui
 import { PasswordInput } from '@/shared/components/ui/password-input'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/ui/form'
 import { toast } from '@/shared/components/ui/sonner'
+import { TurnstileWidget } from '@/shared/components/turnstile-widget'
+import { env } from '@/shared/config/env'
 
 export function ChangePasswordCard() {
   const { profile, updatePassword } = useAuth()
@@ -21,16 +24,31 @@ export function ChangePasswordCard() {
   })
 
   const passwordValue = form.watch('password')
+  // Production protects every sign-in with Cloudflare Turnstile, and checking
+  // the current password is a sign-in, so it needs a token too.
+  const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
+  const [captchaKey, setCaptchaKey] = React.useState(0)
+  const resetCaptcha = () => { setCaptchaToken(null); setCaptchaKey((k) => k + 1) }
 
   const onSubmit = async (values: ChangePasswordValues) => {
     if (!profile?.email) return
+    if (env.isTurnstileConfigured && !captchaToken) {
+      toast.error('Please complete the security check first')
+      return
+    }
     try {
       // Supabase has no standalone "verify current password" call — re-authenticating
       // with it is the standard way to confirm it before swapping to the new one.
-      await authService.signIn(profile.email, values.currentPassword)
-    } catch {
-      form.setError('currentPassword', { message: 'Current password is incorrect' })
+      await authService.signIn(profile.email, values.currentPassword, captchaToken ?? undefined)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (/captcha/i.test(msg)) toast.error('The security check expired. Please tick it again and retry.')
+      else form.setError('currentPassword', { message: 'Current password is incorrect' })
+      resetCaptcha()
       return
+    } finally {
+      // Tokens are single-use.
+      if (captchaToken) resetCaptcha()
     }
     try {
       await updatePassword(values.password)
@@ -90,6 +108,7 @@ export function ChangePasswordCard() {
                 </FormItem>
               )}
             />
+            {env.isTurnstileConfigured && <TurnstileWidget key={captchaKey} onToken={setCaptchaToken} />}
             <div className="flex justify-end">
               <Button type="submit" loading={form.formState.isSubmitting}>
                 <KeyRound /> Change password

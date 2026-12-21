@@ -2756,6 +2756,10 @@ export interface Database {
           invoice_id: string | null
           created_by: string | null
           updated_by: string | null
+          approval_status: 'pending' | 'approved' | 'rejected'
+          reviewed_by: string | null
+          reviewed_at: string | null
+          review_note: string | null
         } & Timestamps
         Insert: {
           id?: string
@@ -3442,6 +3446,8 @@ export interface Database {
         Returns: Database['public']['Tables']['audit_logs']['Row']
       }
       set_avatar: { Args: { p_user: string; p_url: string }; Returns: undefined }
+      review_expenses: { Args: { p_ids: string[]; p_approve: boolean; p_note?: string | null }; Returns: number }
+      resubmit_expense: { Args: { p_id: string }; Returns: undefined }
       generate_invoice: {
         Args: {
           p_org: string

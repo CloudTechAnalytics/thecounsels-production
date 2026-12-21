@@ -27,7 +27,7 @@ import type {
 const TIME_SELECT =
   '*, matter:matters(id, title, matter_number), user:profiles!time_entries_user_id_fkey(id, full_name), created_by_profile:profiles!time_entries_created_by_fkey(id, full_name), updated_by_profile:profiles!time_entries_updated_by_fkey(id, full_name)'
 const EXP_SELECT =
-  '*, matter:matters(id, title, matter_number), user:profiles!expenses_user_id_fkey(id, full_name), created_by_profile:profiles!expenses_created_by_fkey(id, full_name), updated_by_profile:profiles!expenses_updated_by_fkey(id, full_name), receipts:expense_receipts(*), invoice:invoices(id, invoice_number)'
+  '*, matter:matters(id, title, matter_number), user:profiles!expenses_user_id_fkey(id, full_name), created_by_profile:profiles!expenses_created_by_fkey(id, full_name), updated_by_profile:profiles!expenses_updated_by_fkey(id, full_name), reviewed_by_profile:profiles!expenses_reviewed_by_fkey(id, full_name), receipts:expense_receipts(*), invoice:invoices(id, invoice_number)'
 const RECEIPTS_BUCKET = 'receipts'
 const INV_SELECT = '*, client:clients(id, display_name), matter:matters(id, matter_number)'
 const PAYMENT_SELECT =
@@ -221,6 +221,24 @@ export const billingService = {
       p_summary: `Updated expense: ${v.description.trim()}`,
     })
   },
+  /** Approve or reject pending expenses (Finance / Partners / MP). Returns how many changed. */
+  async reviewExpenses(ids: string[], approve: boolean, note?: string): Promise<number> {
+    const { data, error } = await supabase.rpc('review_expenses', { p_ids: ids, p_approve: approve, p_note: note ?? null })
+    if (error) throw error
+    return data as number
+  },
+  async resubmitExpense(id: string): Promise<void> {
+    const { error } = await supabase.rpc('resubmit_expense', { p_id: id })
+    if (error) throw error
+  },
+  /** Expenses waiting for a decision, oldest first (RLS limits this to what the caller may see). */
+  async listPendingExpenses(organizationId: string): Promise<ExpenseRow[]> {
+    const { data, error } = await supabase.from('expenses').select(EXP_SELECT)
+      .eq('organization_id', organizationId).eq('approval_status', 'pending').eq('invoiced', false)
+      .order('created_at', { ascending: true }).limit(200)
+    if (error) throw error
+    return (data ?? []) as unknown as ExpenseRow[]
+  },
   async deleteExpense(id: string, organizationId: string): Promise<void> {
     const { error } = await supabase.from('expenses').delete().eq('id', id)
     if (error) throw error
@@ -353,7 +371,7 @@ export const billingService = {
 
     const [time, exp] = await Promise.all([
       supabase.from('time_entries').select(TIME_SELECT).eq('organization_id', organizationId).eq('billable', true).eq('invoiced', false).in('matter_id', matterIds).order('work_date', { ascending: false }),
-      supabase.from('expenses').select(EXP_SELECT).eq('organization_id', organizationId).eq('billable', true).eq('invoiced', false).in('matter_id', matterIds).order('expense_date', { ascending: false }),
+      supabase.from('expenses').select(EXP_SELECT).eq('organization_id', organizationId).eq('billable', true).eq('invoiced', false).eq('approval_status', 'approved').in('matter_id', matterIds).order('expense_date', { ascending: false }),
     ])
     if (time.error) throw time.error
     if (exp.error) throw exp.error

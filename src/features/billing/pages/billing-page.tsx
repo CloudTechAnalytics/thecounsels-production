@@ -14,6 +14,9 @@ import {
   Receipt,
   Search,
   MoreHorizontal,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
@@ -25,6 +28,8 @@ import {
   useExpenses,
   useInvoices,
   useDeleteExpense,
+  useReviewExpenses,
+  useResubmitExpense,
   useDeleteInvoice,
 } from '@/features/billing/hooks/use-billing'
 import { TimeEntryDialog, ExpenseDialog } from '@/features/billing/components/log-dialogs'
@@ -56,6 +61,7 @@ import {
 import { formatNaira, formatMoneyCompact } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { toast } from '@/shared/components/ui/sonner'
+import { Textarea } from '@/shared/components/ui/textarea'
 
 function OverviewTab({
   canFinancials,
@@ -140,7 +146,11 @@ export function BillingPage() {
   const stats = useBillingStats(canFinancials ? activeOrgId : null, branchScope.selectedBranchId || null)
   const personal = usePersonalStats(canFinancials ? null : activeOrgId, userId)
   const invoices = useInvoices(activeOrgId)
-  const [tab, setTab] = React.useState<'overview' | 'invoices' | 'payments' | 'trust' | 'expenses' | 'time'>('overview')
+  // ?tab=expenses opens a tab directly (links from the dashboard).
+  const initialTab = new URLSearchParams(window.location.search).get('tab')
+  const [tab, setTab] = React.useState<'overview' | 'invoices' | 'payments' | 'trust' | 'expenses' | 'time'>(
+    initialTab === 'invoices' || initialTab === 'payments' || initialTab === 'trust' || initialTab === 'expenses' || initialTab === 'time' ? initialTab : 'overview',
+  )
 
   const [timeOpen, setTimeOpen] = React.useState(false)
   const [expenseOpen, setExpenseOpen] = React.useState(false)
@@ -224,10 +234,25 @@ export function BillingPage() {
   )
 }
 
+const APPROVAL_META: Record<string, { label: string; variant: 'warning' | 'success' | 'destructive' }> = {
+  pending: { label: 'Pending approval', variant: 'warning' },
+  approved: { label: 'Approved', variant: 'success' },
+  rejected: { label: 'Rejected', variant: 'destructive' },
+}
+
 function ExpensesTab() {
-  const { activeOrgId, userId } = useAuth()
+  const { activeOrgId, userId, activeMembership } = useAuth()
   const { has } = usePermissions()
   const canManage = has('expenses.manage')
+  // Finance, Partners and the Managing Partner approve (invoices.manage).
+  const canApprove = has('invoices.manage')
+  const isOwner = Boolean(activeMembership?.is_owner)
+  const review = useReviewExpenses(activeOrgId)
+  const resubmit = useResubmitExpense(activeOrgId)
+  const [approval, setApproval] = React.useState<'all' | 'pending' | 'approved' | 'rejected'>('all')
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [rejecting, setRejecting] = React.useState<string[] | null>(null)
+  const [rejectNote, setRejectNote] = React.useState('')
   const { data: matters } = useMatters(activeOrgId, {})
 
   const [status, setStatus] = React.useState<'unbilled' | 'billed' | 'all'>('unbilled')
@@ -256,8 +281,24 @@ function ExpensesTab() {
     if (billable === 'no' && e.billable) return false
     if (dateFrom && e.expense_date < dateFrom) return false
     if (dateTo && e.expense_date > dateTo) return false
+    if (approval !== 'all' && e.approval_status !== approval) return false
     return true
   })
+  const pendingCount = rows.filter((e) => e.approval_status === 'pending').length
+  const isMine = (e: ExpenseRow) => e.user?.id === userId || e.created_by === userId
+  /** Pending, not invoiced, and not your own (the firm owner may approve their own). */
+  const canDecide = (e: ExpenseRow) => canApprove && e.approval_status === 'pending' && !e.invoiced && (!isMine(e) || isOwner)
+  const decidable = filtered.filter(canDecide)
+  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const approve = async (ids: string[]) => {
+    try {
+      const n = await review.mutateAsync({ ids, approve: true })
+      toast.success(`${n} expense${n === 1 ? '' : 's'} approved`)
+      setSelected(new Set())
+    } catch (err) {
+      toast.error('Could not approve', { description: err instanceof Error ? err.message : undefined })
+    }
+  }
 
   const openEdit = (row: ExpenseRow) => { setEditing(row); setDialogOpen(true) }
   /** Own expense, or expenses.manage — matches the RLS owner clause exactly. */
@@ -277,6 +318,15 @@ function ExpensesTab() {
               <SelectItem value="unbilled">Unbilled</SelectItem>
               <SelectItem value="billed">Billed</SelectItem>
               <SelectItem value="all">All expenses</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={approval} onValueChange={(v) => setApproval(v as typeof approval)}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any approval</SelectItem>
+              <SelectItem value="pending">Pending ({pendingCount})</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
           </Select>
           <Select value={matterId} onValueChange={setMatterId}>
@@ -317,6 +367,8 @@ function ExpensesTab() {
               Amount: Number(e.amount),
               Billable: e.billable ? 'Yes' : 'No',
               Status: e.invoiced ? 'Billed' : 'Unbilled',
+              Approval: APPROVAL_META[e.approval_status]?.label ?? e.approval_status,
+              'Review note': e.review_note ?? '',
               Invoice: e.invoice?.invoice_number ?? '',
               'Logged by': e.created_by_profile?.full_name ?? e.user?.full_name ?? '',
               'Logged at': e.created_at,
@@ -325,19 +377,56 @@ function ExpensesTab() {
         />
       </div>
 
+      {canApprove && pendingCount > 0 && (
+        <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/40 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between">
+          <span className="font-medium text-amber-900 dark:text-amber-200">
+            {pendingCount} expense{pendingCount === 1 ? '' : 's'} waiting for approval
+            {selected.size > 0 && <span className="font-normal"> · {selected.size} selected</span>}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {approval !== 'pending' && <Button size="sm" variant="outline" onClick={() => setApproval('pending')}>Show pending</Button>}
+            {selected.size > 0 && (
+              <>
+                <Button size="sm" variant="outline" onClick={() => { setRejectNote(''); setRejecting([...selected]) }}><XCircle /> Reject selected</Button>
+                <Button size="sm" loading={review.isPending} onClick={() => approve([...selected])}><CheckCircle2 /> Approve selected</Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       <Card className="overflow-hidden">
         {isLoading ? (
           <div className="space-y-2 p-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
         ) : filtered.length > 0 ? (
           <Table>
             <TableHeader><TableRow>
+              {canApprove && (
+                <TableHead className="w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all pending"
+                    className="h-4 w-4 accent-primary"
+                    disabled={decidable.length === 0}
+                    checked={decidable.length > 0 && decidable.every((e) => selected.has(e.id))}
+                    onChange={(ev) => setSelected(ev.target.checked ? new Set(decidable.map((e) => e.id)) : new Set())}
+                  />
+                </TableHead>
+              )}
               <TableHead>Description</TableHead><TableHead>Matter</TableHead><TableHead>Category</TableHead>
-              <TableHead>Date</TableHead><TableHead>Status</TableHead><TableHead>Logged by</TableHead>
+              <TableHead>Date</TableHead><TableHead>Approval</TableHead><TableHead>Status</TableHead><TableHead>Logged by</TableHead>
               <TableHead className="text-right">Amount</TableHead><TableHead className="text-right">Actions</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {filtered.map((e) => (
-                <TableRow key={e.id}>
+                <TableRow key={e.id} className={cn(e.approval_status === 'rejected' && 'bg-red-50/60 dark:bg-red-500/5')}>
+                  {canApprove && (
+                    <TableCell className="w-8">
+                      {canDecide(e) && (
+                        <input type="checkbox" aria-label="Select expense" className="h-4 w-4 accent-primary" checked={selected.has(e.id)} onChange={() => toggle(e.id)} />
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell className="text-sm">{e.description}</TableCell>
                   <TableCell className="text-sm">
                     {e.matter ? (
@@ -352,6 +441,15 @@ function ExpensesTab() {
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{e.category ?? '—'}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{format(new Date(e.expense_date), 'MMM d')}</TableCell>
+                  <TableCell className="max-w-[220px]">
+                    <Badge variant={APPROVAL_META[e.approval_status]?.variant ?? 'warning'}>{APPROVAL_META[e.approval_status]?.label ?? e.approval_status}</Badge>
+                    {e.approval_status !== 'pending' && e.reviewed_by_profile?.full_name && (
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">by {e.reviewed_by_profile.full_name}</span>
+                    )}
+                    {e.approval_status === 'rejected' && e.review_note && (
+                      <span className="mt-0.5 block text-xs text-red-700 dark:text-red-300">{e.review_note}</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {e.invoiced ? (
                       e.invoice ? (
@@ -371,6 +469,22 @@ function ExpensesTab() {
                         <Button variant="ghost" size="icon" aria-label="Actions"><MoreHorizontal className="h-4 w-4" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {canDecide(e) && (
+                          <>
+                            <DropdownMenuItem onClick={() => approve([e.id])}><CheckCircle2 /> Approve</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => { setRejectNote(''); setRejecting([e.id]) }}><XCircle /> Reject</DropdownMenuItem>
+                          </>
+                        )}
+                        {e.approval_status === 'rejected' && !e.invoiced && canAct(e) && (
+                          <DropdownMenuItem
+                            onClick={async () => {
+                              try { await resubmit.mutateAsync(e.id); toast.success('Sent back for approval') }
+                              catch (err) { toast.error('Could not resubmit', { description: err instanceof Error ? err.message : undefined }) }
+                            }}
+                          >
+                            <RotateCcw /> Resubmit for approval
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem disabled={e.invoiced || !canAct(e)} onClick={() => openEdit(e)}>
                           <Pencil /> Edit
                         </DropdownMenuItem>
@@ -396,6 +510,30 @@ function ExpensesTab() {
       </Card>
 
       <ExpenseDialog expense={editing} open={dialogOpen} onOpenChange={setDialogOpen} />
+
+      <ConfirmDialog
+        open={Boolean(rejecting)}
+        onOpenChange={(o) => !o && setRejecting(null)}
+        title={rejecting && rejecting.length > 1 ? `Reject ${rejecting.length} expenses` : 'Reject expense'}
+        destructive
+        confirmLabel="Reject"
+        loading={review.isPending}
+        disableConfirm={rejectNote.trim().length < 3}
+        description="Tell them why, so they can fix it and resubmit. They'll get a notification."
+        onConfirm={async () => {
+          if (!rejecting) return
+          try {
+            const n = await review.mutateAsync({ ids: rejecting, approve: false, note: rejectNote.trim() })
+            toast.success(`${n} expense${n === 1 ? '' : 's'} rejected`)
+            setRejecting(null)
+            setSelected(new Set())
+          } catch (err) {
+            toast.error('Could not reject', { description: err instanceof Error ? err.message : undefined })
+          }
+        }}
+      >
+        <Textarea value={rejectNote} onChange={(ev) => setRejectNote(ev.target.value)} placeholder="Reason, e.g. No receipt attached" rows={3} maxLength={1000} />
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={Boolean(toDelete)}

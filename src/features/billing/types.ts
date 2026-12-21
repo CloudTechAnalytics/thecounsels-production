@@ -24,6 +24,7 @@ export interface ExpenseRow extends Expense {
   user: Pick<Profile, 'id' | 'full_name'> | null
   created_by_profile: Pick<Profile, 'id' | 'full_name'> | null
   updated_by_profile: Pick<Profile, 'id' | 'full_name'> | null
+  reviewed_by_profile?: Pick<Profile, 'id' | 'full_name'> | null
   receipts: ExpenseReceipt[]
   invoice: Pick<Invoice, 'id' | 'invoice_number'> | null
 }

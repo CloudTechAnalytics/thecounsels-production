@@ -353,7 +353,11 @@ export function ExpenseDialog({
     try {
       if (expense) await update.mutateAsync({ id: expense.id, values, invoiced })
       else await add.mutateAsync(values)
-      toast.success(expense ? 'Expense updated' : 'Expense logged')
+      toast.success(expense ? 'Expense updated' : 'Expense logged', {
+        description: !expense
+          ? 'It is pending approval by Finance or a Partner before it can be invoiced.'
+          : expense.approval_status !== 'pending' && !expense.invoiced ? 'Changes send it back for approval.' : undefined,
+      })
       onOpenChange(false)
     } catch (err) {
       toast.error(expense ? 'Could not update expense' : 'Could not log expense', {

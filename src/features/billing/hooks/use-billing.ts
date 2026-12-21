@@ -207,6 +207,20 @@ export function useDeleteTimeEntry(orgId: string | null) {
     },
   })
 }
+export function usePendingExpenses(orgId: string | null) {
+  return useQuery({ queryKey: ['billing', orgId, 'expenses', 'pending-approval'], enabled: Boolean(orgId), queryFn: () => billingService.listPendingExpenses(orgId!) })
+}
+export function useReviewExpenses(orgId: string | null) {
+  const invalidate = useInvalidate(orgId)
+  return useMutation({
+    mutationFn: (v: { ids: string[]; approve: boolean; note?: string }) => billingService.reviewExpenses(v.ids, v.approve, v.note),
+    onSuccess: invalidate,
+  })
+}
+export function useResubmitExpense(orgId: string | null) {
+  const invalidate = useInvalidate(orgId)
+  return useMutation({ mutationFn: (id: string) => billingService.resubmitExpense(id), onSuccess: invalidate })
+}
 export function useDeleteExpense(orgId: string | null) {
   const qc = useQueryClient()
   const invalidate = useInvalidate(orgId)

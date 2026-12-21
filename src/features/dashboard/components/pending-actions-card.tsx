@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
-import { ClipboardList, Wallet, Banknote, ReceiptText, HandCoins, CalendarClock, Inbox, AlertTriangle, type LucideIcon } from 'lucide-react'
+import { ClipboardList, Wallet, Banknote, ReceiptText, HandCoins, CalendarClock, Inbox, AlertTriangle, Receipt, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { usePlanFeature } from '@/features/administration/hooks/use-administration'
@@ -14,8 +14,9 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatNaira } from '@/shared/lib/format'
 import { useApprovalRights } from '@/features/hr/hooks/use-approval-rules'
 import { useMyReports } from '@/features/hr/hooks/use-my-reports'
+import { usePendingExpenses } from '@/features/billing/hooks/use-billing'
 
-interface Action {
+export interface Action {
   key: string
   icon: LucideIcon
   title: string
@@ -27,8 +28,7 @@ interface Action {
 
 /** Everything across the firm that is waiting on the signed-in user, each
  * with the button that does it. Only shows what they're allowed to act on. */
-export function PendingActionsCard({ overdueInvoices, className }: { overdueInvoices?: number; className?: string }) {
-  const navigate = useNavigate()
+export function usePendingActions(overdueInvoices?: number) {
   const { activeOrgId, userId } = useAuth()
   const { has } = usePermissions()
   const { has: hasFeature } = usePlanFeature(activeOrgId)
@@ -41,6 +41,9 @@ export function PendingActionsCard({ overdueInvoices, className }: { overdueInvo
   const { data: hrReqs, isLoading: l3 } = useAllHrRequests(hr && has('hr_requests.manage') ? activeOrgId : null)
   const { canActOn, canApproveClaim, canFinance } = useFundApprovalRights()
   const { can } = useApprovalRights()
+  const { activeMembership } = useAuth()
+  const canExpenses = has('invoices.manage')
+  const { data: pendingExp, isLoading: l4 } = usePendingExpenses(canExpenses ? activeOrgId : null)
 
   const actions = React.useMemo<Action[]>(() => {
     const out: Action[] = []
@@ -62,12 +65,23 @@ export function PendingActionsCard({ overdueInvoices, className }: { overdueInvo
       if (!['submitted', 'in_review'].includes(h.status) || h.user_id === userId || !can('hr_request')) continue
       out.push({ key: `h-${h.id}`, icon: Inbox, title: `HR request — ${h.subject}`, detail: h.requester_name ?? 'Someone', at: h.created_at, label: 'Handle', to: '/hr/requests' })
     }
+    for (const e of pendingExp ?? []) {
+      const mine = e.user?.id === userId || e.created_by === userId
+      if (mine && !activeMembership?.is_owner) continue
+      out.push({ key: `e-${e.id}`, icon: Receipt, title: `Expense — ${e.description}`, detail: `${e.user?.full_name ?? e.created_by_profile?.full_name ?? 'Someone'} · ${formatNaira(Number(e.amount))}`, at: e.created_at, label: 'Review', to: '/billing?tab=expenses' })
+    }
     out.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))
     if (overdueInvoices) out.unshift({ key: 'inv', icon: AlertTriangle, title: `${overdueInvoices} overdue invoice${overdueInvoices === 1 ? '' : 's'}`, detail: 'Past their due date — follow up with clients', at: null, label: 'Open', to: '/billing' })
     return out
-  }, [funds, leave, hrReqs, userId, canActOn, canApproveClaim, canFinance, can, reportUserIds, overdueInvoices, hasCentre])
+  }, [funds, leave, hrReqs, pendingExp, activeMembership, userId, canActOn, canApproveClaim, canFinance, can, reportUserIds, overdueInvoices, hasCentre])
 
-  const loading = (canFunds && l1) || l2 || l3
+  const loading = Boolean((canFunds && l1) || l2 || l3 || (canExpenses && l4))
+  return { actions, loading, hr, hasCentre }
+}
+
+export function PendingActionsCard({ overdueInvoices, className }: { overdueInvoices?: number; className?: string }) {
+  const navigate = useNavigate()
+  const { actions, loading, hr, hasCentre } = usePendingActions(overdueInvoices)
   const shown = actions.slice(0, 6)
 
   return (

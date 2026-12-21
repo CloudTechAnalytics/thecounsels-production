@@ -34,6 +34,7 @@ import { DateRangeControl } from '@/features/dashboard/components/date-range-con
 import { PerformanceCard } from '@/features/dashboard/components/performance-card'
 import { SpendingCard } from '@/features/dashboard/components/spending-card'
 import { PendingActionsCard } from '@/features/dashboard/components/pending-actions-card'
+import { NeedsAttentionCard } from '@/features/dashboard/components/needs-attention-card'
 import { CircularsNotice } from '@/features/dashboard/components/circulars-notice'
 import { SurveysNotice } from '@/features/dashboard/components/surveys-notice'
 import { AppraisalsNotice } from '@/features/dashboard/components/appraisals-notice'
@@ -161,6 +162,8 @@ export function DashboardPage() {
       />
 
       <OnboardingChecklistCard organizationId={activeOrgId} />
+
+      <NeedsAttentionCard overdueInvoices={canFinancials ? s?.overdueCount : undefined} branchId={branchScope.selectedBranchId} />
 
       {/* Headline numbers — six, each a door to where it lives. */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">

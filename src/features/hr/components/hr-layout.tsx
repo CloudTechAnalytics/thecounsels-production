@@ -8,6 +8,7 @@ import { SidebarCollapseToggle } from '@/shared/components/layout/sidebar-collap
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { useSidebarCollapsed } from '@/shared/hooks/use-sidebar-collapsed'
 import { useLeaveBadgeRealtime, useAnnouncementBadgeRealtime } from '@/features/hr/hooks/use-hr'
+import { useClearSectionOnVisit } from '@/features/notifications/components/section-badges'
 
 /** HR workspace shell — a separate space behind the same login, same
  * pattern this app already uses for the Platform Console (PlatformLayout).
@@ -24,6 +25,7 @@ export function HrLayout() {
   const { activeOrgId } = useAuth()
   useLeaveBadgeRealtime(activeOrgId)
   useAnnouncementBadgeRealtime(activeOrgId)
+  useClearSectionOnVisit()
 
   return (
     <div className="flex h-full min-h-screen bg-background">

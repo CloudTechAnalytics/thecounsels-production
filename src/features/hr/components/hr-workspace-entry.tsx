@@ -9,6 +9,7 @@ import { useSurveys } from '@/features/surveys/hooks/use-surveys'
 import { useAppraisalsWaiting } from '@/features/dashboard/components/appraisals-notice'
 import { HR_NAVIGATION } from '@/features/hr/navigation'
 import { HrOverviewPage } from '@/features/hr/pages/hr-overview-page'
+import { useHrNotificationCount } from '@/features/notifications/components/section-badges'
 
 /** Shown after "HR & Finance" in the main sidebar: how many things in the
  * HR workspace are waiting for this person (leave to approve, unread
@@ -23,11 +24,13 @@ export function HrWorkspaceNavBadge() {
   const today = format(new Date(), 'yyyy-MM-dd')
   const waitingSurveys = surveys.filter((s) => s.status === 'open' && s.i_am_recipient && !s.my_responded_at && (!s.closes_on || s.closes_on >= today)).length
   const appraisals = useAppraisalsWaiting().length
-  const count = (leave ?? 0) + (circulars ?? 0) + waitingSurveys + (hasFeature('appraisals') ? appraisals : 0)
+  // Plus anything new in HR & Finance (a fund request to approve, a decision on yours…).
+  const news = useHrNotificationCount()
+  const count = (leave ?? 0) + (circulars ?? 0) + waitingSurveys + (hasFeature('appraisals') ? appraisals : 0) + news
   if (!count) return <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" aria-label="Opens the HR & Finance workspace" />
   return (
     <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
-      title={[leave && `${leave} leave to review`, circulars && `${circulars} unread circular${circulars === 1 ? '' : 's'}`, waitingSurveys && `${waitingSurveys} survey${waitingSurveys === 1 ? '' : 's'} to answer`, hasFeature('appraisals') && appraisals && `${appraisals} appraisal${appraisals === 1 ? '' : 's'} to act on`].filter(Boolean).join(' · ')}>
+      title={[leave && `${leave} leave to review`, circulars && `${circulars} unread circular${circulars === 1 ? '' : 's'}`, waitingSurveys && `${waitingSurveys} survey${waitingSurveys === 1 ? '' : 's'} to answer`, hasFeature('appraisals') && appraisals && `${appraisals} appraisal${appraisals === 1 ? '' : 's'} to act on`, news && `${news} new update${news === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}>
       {count > 99 ? '99+' : count}
     </span>
   )

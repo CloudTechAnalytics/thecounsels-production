@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react'
 import { NAVIGATION, type NavItem } from '@/app/navigation'
 import { useNavItemVisible } from '@/shared/components/layout/sidebar'
 import { cn } from '@/shared/lib/utils'
+import { CountPill, useUnreadNotificationItems } from '@/features/notifications/components/section-badges'
 
 /** The screens a lawyer reaches for most on a phone, in tab order. The first
  * four this user can actually open become tabs; everything else stays one tap
@@ -18,6 +19,9 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
   const tabs = PREFERRED.map((to) => all.find((i) => i.to === to))
     .filter((i): i is NavItem => Boolean(i) && isVisible(i!))
     .slice(0, 4)
+  // News in sections that aren't tabs shows on "More".
+  const { data: news = [] } = useUnreadNotificationItems()
+  const elsewhere = news.filter((n) => n.section && !tabs.some((t) => t.to !== '/' && (n.section === t.to || n.section!.startsWith(t.to + '/')))).length
 
   return (
     <nav
@@ -39,8 +43,9 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
             >
               {({ isActive }) => (
                 <>
-                  <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', isActive && 'bg-primary/12')}>
+                  <span className={cn('relative flex h-7 w-12 items-center justify-center rounded-full transition-colors', isActive && 'bg-primary/12')}>
                     <item.icon className="h-[20px] w-[20px]" />
+                    {item.badge && item.to !== '/' && <span className="absolute -top-1 right-1.5"><item.badge /></span>}
                   </span>
                   <span className="max-w-full truncate px-1">{SHORT[item.to] ?? item.label}</span>
                 </>
@@ -54,8 +59,9 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
             onClick={onMore}
             className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors active:text-foreground"
           >
-            <span className="flex h-7 w-12 items-center justify-center rounded-full">
+            <span className="relative flex h-7 w-12 items-center justify-center rounded-full">
               <Menu className="h-[20px] w-[20px]" />
+              <span className="absolute -top-1 right-1.5"><CountPill count={elsewhere} /></span>
             </span>
             <span>More</span>
           </button>

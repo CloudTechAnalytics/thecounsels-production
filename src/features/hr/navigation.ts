@@ -4,6 +4,7 @@ import type { PermissionKey } from '@/shared/lib/permissions'
 import type { PlanFeatureKey } from '@/features/administration/lib/plan-features'
 import { LeaveNavBadge } from '@/features/hr/components/leave-nav-badge'
 import { AnnouncementsNavBadge } from '@/features/hr/components/announcements-nav-badge'
+import { sectionBadge } from '@/features/notifications/components/section-badges'
 
 export interface HrNavItem {
   label: string
@@ -37,13 +38,13 @@ export const HR_NAVIGATION: HrNavSection[] = [
   {
     heading: 'People',
     items: [
-      { label: 'Employees', to: '/hr/employees', icon: UserSquare2, permission: 'staff.manage' },
+      { label: 'Employees', to: '/hr/employees', icon: UserSquare2, permission: 'staff.manage', badge: sectionBadge('/hr/employees') },
       { label: 'Reporting Lines', to: '/hr/team-structure', icon: Network, permission: ['staff.manage', 'departments.manage'] },
       { label: 'Onboarding', to: '/hr/onboarding', icon: ClipboardCheck, permission: 'onboarding.view_own' },
       { label: 'Leave Management', to: '/hr/leave', icon: CalendarClock, permission: 'leave.request', badge: LeaveNavBadge },
       { label: 'Appraisals', to: '/hr/appraisals', icon: Star, permission: 'leave.request', planFeature: 'appraisals' },
       { label: 'Documents', to: '/hr/documents', icon: FolderLock, permission: 'hr_documents.view_own' },
-      { label: 'HR Requests', to: '/hr/requests', icon: Inbox, permission: 'hr_requests.submit' },
+      { label: 'HR Requests', to: '/hr/requests', icon: Inbox, permission: 'hr_requests.submit', badge: sectionBadge('/hr/requests') },
       { label: 'Circulars', to: '/hr/announcements', icon: Megaphone, permission: 'hr_announcements.view', badge: AnnouncementsNavBadge, planFeature: 'circulars' },
       { label: 'Surveys', to: '/hr/surveys', icon: ClipboardList, permission: 'leave.request', planFeature: 'surveys' },
     ],
@@ -51,17 +52,17 @@ export const HR_NAVIGATION: HrNavSection[] = [
   {
     heading: 'Finance',
     items: [
-      { label: 'Fund Requests', to: '/hr/funds', icon: Wallet, permission: 'funds.request', planFeature: 'fund_requests' },
+      { label: 'Fund Requests', to: '/hr/funds', icon: Wallet, permission: 'funds.request', planFeature: 'fund_requests', badge: sectionBadge('/hr/funds') },
       { label: 'Expense Retirement', to: '/hr/retirements', icon: Scale, permission: 'funds.request', planFeature: 'fund_requests' },
       { label: 'Payroll', to: '/hr/payroll', icon: Banknote, permission: 'payroll.manage', planFeature: 'payroll' },
-      { label: 'Payslips', to: '/hr/payslips', icon: ReceiptText, permission: 'payroll.view_own', planFeature: 'payroll' },
+      { label: 'Payslips', to: '/hr/payslips', icon: ReceiptText, permission: 'payroll.view_own', planFeature: 'payroll', badge: sectionBadge('/hr/payslips') },
     ],
   },
   {
     heading: 'Office',
     items: [
-      { label: 'Inventory', to: '/hr/inventory', icon: Package, permission: 'leave.request', planFeature: 'inventory' },
-      { label: 'Electricity & Power', to: '/hr/power', icon: Zap, permission: 'power.manage', planFeature: 'power_management' },
+      { label: 'Inventory', to: '/hr/inventory', icon: Package, permission: 'leave.request', planFeature: 'inventory', badge: sectionBadge('/hr/inventory') },
+      { label: 'Electricity & Power', to: '/hr/power', icon: Zap, permission: 'power.manage', planFeature: 'power_management', badge: sectionBadge('/hr/power') },
     ],
   },
   {

@@ -49,6 +49,9 @@ export function resolveNotificationHref(n: Pick<NotificationRow, 'entity_type' |
   if (n.entity_type === 'survey' && n.entity_id) return `/hr/surveys/${n.entity_id}`
   if (n.entity_type === 'appraisal' && n.entity_id) return `/hr/appraisals/${n.entity_id}`
   if (n.entity_type === 'payroll_run') return '/hr/payslips'
+  // 0242 — new client; expense waiting for approval / decided.
+  if (n.entity_type === 'client' && n.entity_id) return `/clients/${n.entity_id}`
+  if (n.entity_type === 'expense') return '/billing?tab=expenses'
   // Support-session request/grant/deny (0133) — the banner that actually
   // handles this is global (organization-layout.tsx), so any page works;
   // land on the dashboard rather than a dead-end settings tab.

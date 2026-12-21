@@ -23,6 +23,7 @@ import type { PermissionKey } from '@/shared/lib/permissions'
 import type { PlanFeatureKey } from '@/features/administration/lib/plan-features'
 import { MessagesNavBadge } from '@/features/messaging/components/messages-nav-badge'
 import { HrWorkspaceNavBadge } from '@/features/hr/components/hr-workspace-entry'
+import { sectionBadge } from '@/features/notifications/components/section-badges'
 
 export interface NavItem {
   label: string
@@ -52,20 +53,20 @@ export const NAVIGATION: NavSection[] = [
   {
     heading: 'Practice',
     items: [
-      { label: 'Matters', to: '/matters', icon: Briefcase, permission: 'matters.view' },
-      { label: 'Clients', to: '/clients', icon: Users, permission: 'clients.view' },
-      { label: 'Documents', to: '/documents', icon: FolderOpen, permission: 'documents.view' },
-      { label: 'Hearings', to: '/hearings', icon: Gavel, permission: 'hearings.view' },
-      { label: 'Appointments', to: '/appointments', icon: CalendarClock, permission: 'appointments.view', planFeature: 'appointments' },
+      { label: 'Matters', to: '/matters', icon: Briefcase, permission: 'matters.view', badge: sectionBadge('/matters') },
+      { label: 'Clients', to: '/clients', icon: Users, permission: 'clients.view', badge: sectionBadge('/clients') },
+      { label: 'Documents', to: '/documents', icon: FolderOpen, permission: 'documents.view', badge: sectionBadge('/documents') },
+      { label: 'Hearings', to: '/hearings', icon: Gavel, permission: 'hearings.view', badge: sectionBadge('/hearings') },
+      { label: 'Appointments', to: '/appointments', icon: CalendarClock, permission: 'appointments.view', planFeature: 'appointments', badge: sectionBadge('/appointments') },
       { label: 'Calendar', to: '/calendar', icon: CalendarDays, permission: 'calendar.view' },
-      { label: 'Tasks', to: '/tasks', icon: CheckSquare, permission: 'tasks.view' },
+      { label: 'Tasks', to: '/tasks', icon: CheckSquare, permission: 'tasks.view', badge: sectionBadge('/tasks') },
     ],
   },
   {
     heading: 'Firm',
     items: [
       { label: 'Lawyers & Staff', to: '/staff', icon: Users, permission: 'staff.view' },
-      { label: 'Billing', to: '/billing', icon: Receipt, permission: 'billing.view' },
+      { label: 'Billing', to: '/billing', icon: Receipt, permission: 'billing.view', badge: sectionBadge('/billing') },
       { label: 'Reports', to: '/reports', icon: BarChart3, permission: 'reports.view' },
       { label: 'Monthly Report', to: '/my-report', icon: FileText, permission: 'matters.view' },
       { label: 'Notifications', to: '/notifications', icon: Bell, permission: 'notifications.view' },
@@ -88,6 +89,7 @@ export const NAVIGATION: NavSection[] = [
         to: '/administration',
         icon: Settings,
         permission: ['organization.view', 'members.view'],
+        badge: sectionBadge('/administration'),
       },
     ],
   },

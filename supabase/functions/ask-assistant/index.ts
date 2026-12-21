@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
 
   // The firm's own country (organizations.settings, set at sign-up / Firm
   // Settings) decides which law the assistant assumes by default.
-  const { data: orgRow } = await admin.from('organizations').select('name, settings').eq('id', organizationId).maybeSingle()
+  const { data: orgRow } = await admin.from('organizations').select('name, settings, timezone').eq('id', organizationId).maybeSingle()
   const firmCurrency = (orgRow?.settings as { currency?: string } | null)?.currency || 'NGN'
   const { data: me } = await admin.from('profiles').select('full_name, email').eq('id', userId).maybeSingle()
   const { data: roleRow } = await admin.from('roles').select('name').eq('id', (membership as { role_id: string }).role_id).maybeSingle()
@@ -230,7 +230,19 @@ Deno.serve(async (req: Request) => {
     .order('created_at', { ascending: false })
     .limit(HISTORY_LIMIT)
 
-  const todayIso = new Date().toISOString().slice(0, 10)
+  // Everything date- and time-related is in the firm's own time zone, not UTC.
+  let firmTz = (orgRow as { timezone?: string } | null)?.timezone || 'UTC'
+  try { new Intl.DateTimeFormat('en-GB', { timeZone: firmTz }) } catch { firmTz = 'UTC' }
+  const now = new Date()
+  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: firmTz }).format(now)
+  const nowText = new Intl.DateTimeFormat('en-GB', { timeZone: firmTz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
+  // e.g. "GMT+01:00" -> "+01:00" (plain "GMT" -> "+00:00")
+  const tzName = new Intl.DateTimeFormat('en-US', { timeZone: firmTz, timeZoneName: 'longOffset' }).formatToParts(now).find((x) => x.type === 'timeZoneName')?.value ?? 'GMT'
+  const tzOffset = tzName === 'GMT' ? '+00:00' : tzName.replace('GMT', '')
+  const localTime = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-GB', { timeZone: firmTz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : null)
+  // Date-only bounds become the start / end of that day in the firm's zone.
+  const dayStart = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00${tzOffset}` : d)
+  const dayEnd = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T23:59:59${tzOffset}` : d)
   // Two distinct capabilities, deliberately kept separate — a real user
   // request: this firm-wide assistant should be a knowledgeable legal
   // assistant across all practice areas (like a general legal-focused
@@ -243,7 +255,9 @@ Deno.serve(async (req: Request) => {
     "Where a question involves general legal knowledge, reasoning, procedure, or concepts, answer it directly and thoroughly from your own legal knowledge. " + jurisdictionRule,
     'General legal information you give is not a substitute for verifying against current statutes or case law, or a lawyer’s own professional judgment on a specific matter — say so briefly when giving substantive legal analysis, without repeating it on every single reply.',
     'Plain text only — this is displayed as-is with no markdown rendering. No **bold**, no # headings, no * or - bullet symbols, no | tables; use plain sentences or simple "Name — detail" lines instead.',
-    `Today's date is ${todayIso}.`,
+    `Right now it is ${nowText} (${firmTz}, the firm's time zone). The current local time is ${new Intl.DateTimeFormat('en-GB', { timeZone: firmTz, hour: '2-digit', minute: '2-digit', hour12: false }).format(now)}. When the question asks what time or day it is, always include that in the answer, even alongside other lookups. All times from the tools are already in this time zone — show them as given, without adding GMT/UTC.`,
+    'Reply naturally to greetings, thanks and small talk (e.g. "okay thanks" -> "You’re welcome — anything else?") without looking anything up or repeating an earlier answer.',
+    'When a lookup finds nothing for the period asked, say so in one short sentence — do not tell them to check with other teams. If it helps, look a little further ahead and mention the next upcoming item (e.g. "Nothing today; your next hearing is tomorrow at 09:30 …").',
     `The person asking is ${me?.full_name || me?.email || 'a staff member'}${jobTitle ? ` (${jobTitle})` : ''}, whose role at ${orgRow?.name ?? 'the firm'} is ${roleName}. "I", "me" and "my" in their questions mean this person — use who "me" on the lookup tools for those.`,
     `Money in this firm is in ${firmCurrency}. Show amounts with the currency and thousands separators (e.g. ${firmCurrency} 1,250,000.00).`,
     "You can look up this firm's real records with the tools: hearings, tasks, appointments, matters, clients, invoices and what is owed, payments received, time recorded, expenses, leave (who is away, pending requests, balances), staff, payroll runs and payslips, fund requests, trust account balances, appraisals, HR circulars and documents. Use them before answering anything about the firm's own dates, names, people, counts or amounts — never guess or invent them. Call several tools at once when a question needs them.",
@@ -334,8 +348,8 @@ ${lastUser}`)
         .from('hearings')
         .select('title, hearing_at, status, court, judge, matter:matters(id, title, matter_number, client:clients(display_name))')
         .eq('organization_id', organizationId)
-        .gte('hearing_at', from)
-        .lte('hearing_at', to <= from ? `${to}T23:59:59` : to)
+        .gte('hearing_at', dayStart(from))
+        .lte('hearing_at', dayEnd(to))
         .order('hearing_at', { ascending: true })
         .limit(50)
       if (status) q = q.eq('status', status)
@@ -358,7 +372,7 @@ ${lastUser}`)
       }
       return rows.map((r) => ({
         title: r.title,
-        hearing_at: r.hearing_at,
+        when: localTime(r.hearing_at),
         status: r.status,
         court: r.court,
         judge: r.judge,
@@ -397,8 +411,8 @@ ${lastUser}`)
         .from('appointments')
         .select('title, appointment_at, status, location, client:clients(display_name), matter:matters(title, matter_number), assigned_to:profiles!appointments_assigned_to_id_fkey(full_name)')
         .eq('organization_id', organizationId)
-        .gte('appointment_at', from)
-        .lte('appointment_at', to <= from ? `${to}T23:59:59` : to)
+        .gte('appointment_at', dayStart(from))
+        .lte('appointment_at', dayEnd(to))
         .order('appointment_at', { ascending: true })
         .limit(50)
       if (status) q = q.eq('status', status)
@@ -408,7 +422,7 @@ ${lastUser}`)
       const rows = (data ?? []) as unknown as { title: string; appointment_at: string; status: string; location: string | null; client: { display_name: string } | null; matter: { title: string; matter_number: string } | null; assigned_to: { full_name: string | null } | null }[]
       return rows.map((r) => ({
         title: r.title,
-        appointment_at: r.appointment_at,
+        when: localTime(r.appointment_at),
         status: r.status,
         location: r.location,
         client: r.client?.display_name ?? null,

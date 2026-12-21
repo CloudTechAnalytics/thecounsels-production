@@ -70,7 +70,7 @@ export function Sidebar({ onNavigate, collapsed = false }: { onNavigate?: () => 
                       title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'group flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors',
+                          'group relative flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors',
                           collapsed ? 'justify-center px-2' : 'px-3',
                           isActive
                             ? 'bg-sidebar-hover text-sidebar-foreground'
@@ -86,6 +86,10 @@ export function Sidebar({ onNavigate, collapsed = false }: { onNavigate?: () => 
                               isActive ? 'text-sidebar-accent' : 'text-sidebar-muted group-hover:text-sidebar-foreground',
                             )}
                           />
+                          {/* Collapsed rail: the count sits on the icon's corner (no ↗ arrows). */}
+                          {collapsed && item.badge && (
+                            <span className="pointer-events-none absolute right-0.5 top-0.5 [&>svg]:hidden"><item.badge /></span>
+                          )}
                           {!collapsed && (
                             <>
                               <span className="flex-1 truncate">{item.label}</span>

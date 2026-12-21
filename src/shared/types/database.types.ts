@@ -1180,6 +1180,12 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['departments']['Insert']>
         Relationships: []
       }
+      monthly_report_remarks: {
+        Row: { id: string; organization_id: string; user_id: string; month: string; remarks: string; created_at: string; updated_at: string }
+        Insert: { id?: string; organization_id: string; user_id: string; month: string; remarks?: string; created_at?: string; updated_at?: string }
+        Update: Partial<Database['public']['Tables']['monthly_report_remarks']['Insert']>
+        Relationships: []
+      }
       job_titles: {
         Row: { id: string; organization_id: string; name: string; created_at: string }
         Insert: { id?: string; organization_id: string; name: string; created_at?: string }

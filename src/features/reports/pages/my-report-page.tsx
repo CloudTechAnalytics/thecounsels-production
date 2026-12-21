@@ -36,14 +36,55 @@ export function MyReportPage() {
   const who = personId ?? userId
   const isSelf = who === userId
 
-  const remarksKey = `${REMARKS_KEY}:${who}:${monthKey}`
+  // Remarks are saved to the person's account (0241), one per month, so they
+  // follow them to any device and reach a manager who runs their report.
+  const monthIso = `${monthKey}-01`
+  const remarksKey = `${who}:${monthKey}`
+  const remarksQ = useQuery({
+    queryKey: ['report-remarks', activeOrgId, who, monthIso],
+    enabled: Boolean(activeOrgId && who),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('monthly_report_remarks').select('remarks, updated_at')
+        .eq('organization_id', activeOrgId!).eq('user_id', who!).eq('month', monthIso).maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
   const [remarks, setRemarks] = React.useState('')
+  const [saveState, setSaveState] = React.useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const loadedKey = React.useRef<string | null>(null)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const persist = React.useCallback(async (org: string, user: string, m: string, text: string) => {
+    setSaveState('saving')
+    const { error } = await supabase.from('monthly_report_remarks')
+      .upsert({ organization_id: org, user_id: user, month: m, remarks: text }, { onConflict: 'organization_id,user_id,month' })
+    setSaveState(error ? 'error' : 'saved')
+  }, [])
+
   React.useEffect(() => {
-    try { setRemarks(localStorage.getItem(remarksKey) ?? '') } catch { setRemarks('') }
-  }, [remarksKey])
+    if (!remarksQ.isSuccess || loadedKey.current === remarksKey) return
+    loadedKey.current = remarksKey
+    setSaveState('idle')
+    let text = remarksQ.data?.remarks ?? ''
+    // Carry over anything typed before remarks were saved to the account.
+    if (isSelf && !remarksQ.data && activeOrgId && who) {
+      try {
+        const legacy = localStorage.getItem(`${REMARKS_KEY}:${who}:${monthKey}`)
+        if (legacy?.trim()) { text = legacy; void persist(activeOrgId, who, monthIso, legacy) }
+        localStorage.removeItem(`${REMARKS_KEY}:${who}:${monthKey}`)
+      } catch { /* storage unavailable */ }
+    }
+    setRemarks(text)
+  }, [remarksQ.isSuccess, remarksQ.data, remarksKey, isSelf, activeOrgId, who, monthKey, monthIso, persist])
+
   const saveRemarks = (v: string) => {
     setRemarks(v)
-    try { localStorage.setItem(remarksKey, v) } catch { /* private mode */ }
+    if (!isSelf || !activeOrgId || !who) return
+    setSaveState('saving')
+    if (timer.current) clearTimeout(timer.current)
+    const [org, user, m] = [activeOrgId, who, monthIso]
+    timer.current = setTimeout(() => { timer.current = null; void persist(org, user, m, v) }, 700)
   }
 
   const { data: staff } = useQuery({
@@ -193,10 +234,23 @@ export function MyReportPage() {
 
           <div className="space-y-4">
             <Card className="p-4 sm:p-5">
-              <Label htmlFor="remarks" className="font-display text-base font-semibold">Remarks</Label>
-              <p className="mt-0.5 text-xs text-muted-foreground">Anything the numbers don’t show: challenges, wins, what you need, plans for next month. Saved on this device as you type.</p>
-              <Textarea id="remarks" rows={8} className="mt-3" value={remarks} onChange={(e) => saveRemarks(e.target.value)}
-                placeholder="e.g. Secured an interim injunction in Eko Atlantic. Two matters were adjourned because the court did not sit…" />
+              <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor="remarks" className="font-display text-base font-semibold">Remarks</Label>
+                {isSelf && saveState !== 'idle' && (
+                  <span className={saveState === 'error' ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+                    {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : 'Not saved — check your connection'}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {isSelf
+                  ? 'Anything the numbers don’t show: challenges, wins, what you need, plans for next month. Saved to your account as you type.'
+                  : `${data.person.name}’s own remarks for this month. Only they can change them.`}
+              </p>
+              <Textarea id="remarks" rows={8} className="mt-3" value={remarks} readOnly={!isSelf}
+                onChange={(e) => saveRemarks(e.target.value)}
+                onBlur={() => { if (timer.current && activeOrgId && who) { clearTimeout(timer.current); timer.current = null; void persist(activeOrgId, who, monthIso, remarks) } }}
+                placeholder={isSelf ? 'e.g. Secured an interim injunction in Eko Atlantic. Two matters were adjourned because the court did not sit…' : 'No remarks written for this month.'} />
             </Card>
             <Card className="p-4 text-sm sm:p-5">
               <p className="font-display text-base font-semibold">Next month</p>

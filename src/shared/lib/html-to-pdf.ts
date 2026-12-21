@@ -1,4 +1,5 @@
 import { buildPrintDocument, type PrintDocumentOptions } from '@/shared/lib/print-document'
+import { vectorPdf } from '@/shared/lib/pdf-vector'
 
 const A4_WIDTH_PX = 794 // 210mm at 96dpi — the width the print layout is designed for
 
@@ -30,13 +31,27 @@ async function loadFonts(doc: Document): Promise<void> {
 }
 
 /**
- * Turns a branded print document into a real PDF file — same letterhead,
+ * Turns a branded print document into a PDF file with real, selectable text
+ * (see pdf-vector.ts). If that can't be built — e.g. the font files fail to
+ * load — falls back to a picture of the page so the user still gets a file.
+ */
+export async function printDocumentToPdf(opts: PrintDocumentOptions): Promise<Blob> {
+  try {
+    return await vectorPdf(opts)
+  } catch (err) {
+    console.warn('Text PDF failed, using image PDF', err)
+    return rasterPdf(opts)
+  }
+}
+
+/**
+ * Picture PDF (fallback): turns a branded print document into a PDF file — same letterhead,
  * layout and e-signature as the printed version — for saving into a matter
  * or downloading without the print dialog. The page is laid out in an
  * off-screen frame, captured at 2× and split across A4 pages. The libraries
  * load only when this is used.
  */
-export async function printDocumentToPdf(opts: PrintDocumentOptions): Promise<Blob> {
+async function rasterPdf(opts: PrintDocumentOptions): Promise<Blob> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
 
   const frame = document.createElement('iframe')

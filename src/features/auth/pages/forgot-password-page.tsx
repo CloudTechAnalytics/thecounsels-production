@@ -17,6 +17,8 @@ export function ForgotPasswordPage() {
   const { sendPasswordReset } = useAuth()
   const [sentTo, setSentTo] = React.useState<string | null>(null)
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
+  // Turnstile tokens are single-use: remount the widget so a retry gets a new one.
+  const [captchaKey, setCaptchaKey] = React.useState(0)
 
   const form = useForm<ForgotPasswordValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -37,6 +39,7 @@ export function ForgotPasswordPage() {
       logClientError(err, { source: 'sendPasswordReset' })
     }
     setCaptchaToken(null)
+    setCaptchaKey((k) => k + 1)
     setSentTo(values.email)
   }
 
@@ -89,7 +92,7 @@ export function ForgotPasswordPage() {
               </FormItem>
             )}
           />
-          {env.isTurnstileConfigured && <TurnstileWidget onToken={setCaptchaToken} />}
+          {env.isTurnstileConfigured && <TurnstileWidget key={captchaKey} onToken={setCaptchaToken} />}
 
           {/* Never hard-block on captchaToken client-side — see the same
            * note on login-page.tsx's submit button (2026-08-31 lockout). */}

@@ -53,6 +53,8 @@ export function LoginPage() {
   const { data: workspace } = useWorkspaceBySlug(slug)
   const [showPassword, setShowPassword] = React.useState(false)
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
+  // Turnstile tokens are single-use: remount the widget so a retry gets a new one.
+  const [captchaKey, setCaptchaKey] = React.useState(0)
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -70,6 +72,7 @@ export function LoginPage() {
       })
       // Turnstile tokens are single-use — a fresh one is required to retry.
       setCaptchaToken(null)
+      setCaptchaKey((k) => k + 1)
     }
   }
 
@@ -158,7 +161,7 @@ export function LoginPage() {
             )}
           />
 
-          {env.isTurnstileConfigured && <TurnstileWidget onToken={setCaptchaToken} />}
+          {env.isTurnstileConfigured && <TurnstileWidget key={captchaKey} onToken={setCaptchaToken} />}
 
           {/* Submission is never blocked on captchaToken client-side — the
            * server (Supabase Auth's own captcha_enabled setting) is the

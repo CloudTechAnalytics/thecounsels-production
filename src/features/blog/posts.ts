@@ -54,7 +54,7 @@ export const POSTS: BlogPost[] = [
     excerpt:
       'A step-by-step guide to three-way reconciliation for law firm trust and IOLTA accounts: the three balances, a monthly routine and what to do on a mismatch.',
     category: 'Billing',
-    date: '2027-01-04',
+    date: '2026-12-21',
     readMinutes: 7,
     body: [
       {

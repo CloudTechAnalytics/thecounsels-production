@@ -65,10 +65,71 @@ export function setupPwa(): void {
     deferred = null
     emit()
   })
+  if (import.meta.env.PROD) watchForNewRelease()
   // Dev server rebuilds constantly; a caching worker there only gets in the way.
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
     })
   }
+}
+
+/**
+ * Picks up a new release without the user having to close the app.
+ *
+ * A phone app (installed PWA) left in the background keeps running the code
+ * it first loaded — for days — so new features never appear. Each time the
+ * app comes back to the front (and every 15 minutes while open) we compare
+ * the page's main bundle with the live one. When a new release is out:
+ *  - coming back to the app, we reload straight away, unless the person is
+ *    mid-way through something (a dialog open, typing in a field, a new/edit
+ *    page) — then
+ *  - the next link or menu tap loads the new version instead of the old one.
+ */
+function watchForNewRelease(): void {
+  const entry = (doc: Document | string) => {
+    if (typeof doc === 'string') return doc.match(/\/assets\/index-[\w-]+\.js/)?.[0] ?? null
+    const el = doc.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')
+    return el ? new URL(el.src).pathname : null
+  }
+  const current = entry(document)
+  if (!current) return
+  let outdated = false
+  let checking = false
+
+  const check = async () => {
+    if (outdated || checking || !navigator.onLine) return outdated
+    checking = true
+    try {
+      const res = await fetch('/', { cache: 'no-store', headers: { Accept: 'text/html' } })
+      const live = res.ok ? entry(await res.text()) : null
+      if (live && live !== current) outdated = true
+    } catch { /* offline — try again later */ } finally { checking = false }
+    return outdated
+  }
+
+  const busy = () => {
+    const a = document.activeElement as HTMLElement | null
+    return Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'))
+      || Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))
+      || /\/(new|edit)(\/|$)/.test(location.pathname)
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return
+    void check().then((isOld) => { if (isOld && !busy()) location.reload() })
+  })
+  setInterval(() => { if (document.visibilityState === 'visible') void check() }, 15 * 60_000)
+
+  // Once outdated, a tap on any in-app link loads the page fresh (new code).
+  document.addEventListener('click', (e) => {
+    if (!outdated || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+    const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return
+    const url = new URL(link.href, location.href)
+    if (url.origin !== location.origin) return
+    e.preventDefault()
+    e.stopPropagation()
+    location.assign(url.href)
+  }, true)
 }

@@ -75,9 +75,9 @@ export function SiteHeader() {
   const dark = night && !open
   const link = (n: (typeof NAV)[number], cls: string, activeCls: string) =>
     n.hash ? (
-      <a key={n.to} href={n.to} className={cls}>
+      <Link key={n.to} to={n.to} className={cls}>
         {n.label}
-      </a>
+      </Link>
     ) : (
       <NavLink key={n.to} to={n.to} className={({ isActive }) => cn(cls, isActive && activeCls)}>
         {n.label}
@@ -156,9 +156,9 @@ export function SiteHeader() {
                     transition={{ duration: 0.8, ease: EXPO, delay: 0.12 + i * 0.06 }}
                   >
                     {'hash' in n && n.hash ? (
-                      <a href={n.to} onClick={() => setOpen(false)} className="flex items-center justify-between py-4 font-display text-3xl font-semibold">
+                      <Link to={n.to} onClick={() => setOpen(false)} className="flex items-center justify-between py-4 font-display text-3xl font-semibold">
                         {n.label} <ArrowRight className="h-5 w-5 text-primary" />
-                      </a>
+                      </Link>
                     ) : (
                       <NavLink
                         to={n.to}

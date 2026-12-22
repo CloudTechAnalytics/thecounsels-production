@@ -15,8 +15,15 @@ function useScrollOnNavigate() {
       const samePage = key === last
       last = key
       if (hash) {
-        // wait a frame so the new page has rendered its anchors
-        requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }))
+        // The target page may still be loading, so keep looking for the anchor for a moment.
+        const id = decodeURIComponent(hash.slice(1))
+        let tries = 0
+        const find = () => {
+          const el = document.getElementById(id)
+          if (el) el.scrollIntoView({ behavior: samePage ? 'smooth' : 'auto' })
+          else if (++tries < 40) setTimeout(find, 50)
+        }
+        requestAnimationFrame(find)
       } else if (!samePage) {
         window.scrollTo(0, 0)
       }

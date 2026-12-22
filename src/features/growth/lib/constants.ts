@@ -162,12 +162,12 @@ export const PAIN_POINTS = [
   'Poor client updates',
 ] as const
 
-/** ISO-3166 codes offered in country pickers: all of Africa first, then a few common elsewhere. */
+/** ISO-3166 codes offered in country pickers: main common-law markets first, then all of Africa. */
 export const COUNTRY_CODES = [
+  'US', 'GB', 'CA', 'AU', 'NZ', 'IE', 'AE', 'SG', 'IN', 'JM', 'TT', 'BB', 'BS', 'MY', 'HK',
   'NG', 'GH', 'KE', 'ZA', 'UG', 'TZ', 'RW', 'ZM', 'ZW', 'BW', 'NA', 'MW', 'ET', 'EG', 'MA', 'CM', 'SN', 'CI',
   'SL', 'LR', 'GM', 'MU', 'MZ', 'AO', 'TN', 'DZ', 'CD', 'CG', 'BJ', 'TG', 'BF', 'ML', 'NE', 'TD', 'SD', 'SS',
   'SO', 'DJ', 'ER', 'GA', 'GQ', 'GN', 'GW', 'CV', 'ST', 'LS', 'SZ', 'MG', 'SC', 'KM', 'LY', 'MR', 'BI', 'CF',
-  'GB', 'US', 'AE', 'CA',
 ] as const
 
 const regionNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], { type: 'region' }) : null

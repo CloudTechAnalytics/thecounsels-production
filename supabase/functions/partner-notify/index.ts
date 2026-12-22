@@ -5,6 +5,7 @@
 //   partner_welcome   { partner_id }  → approval + their personal referral link
 //   partner_link      { partner_id }  → resend the link (e.g. after a reset)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.46.1'
+import { brandEmail, type BrandEmail } from '../_shared/brand-email.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -37,7 +38,8 @@ Deno.serve(async (req: Request) => {
   const site = (Deno.env.get('SITE_URL') ?? 'https://www.thecounsels.org').replace(/\/$/, '')
   let to: string | null = null
   let subject = ''
-  let lines: string[] = []
+  let email: BrandEmail | null = null
+  const SIGNOFF = 'John Adeleke<br>Founder &amp; CEO, CloudTech Analytics'
 
   if (body.event === 'referral_decision' && body.referral_id) {
     const { data: r } = await g
@@ -54,19 +56,32 @@ Deno.serve(async (req: Request) => {
     const sent = new Date(r.registered_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     if (r.status === 'accepted') {
       subject = `Referral accepted: ${firm}`
-      lines = [
-        `Dear ${first},`,
-        `Your referral of <b>${esc(firm)}</b>, registered on ${sent}, has been <b>accepted</b> and recorded against your name.`,
-        `If ${esc(firm)} starts a paid subscription within ${p?.conversion_window_months ?? 6} months, you earn ${Number(p?.commission_rate ?? 20)}% of what they pay in their first ${p?.commission_months ?? 12} months${Number(p?.ongoing_rate ?? 0) > 0 ? `, then ${Number(p?.ongoing_rate)}% for as long as they keep paying while our agreement is in force` : ''}, as set out in the agreement. You will receive a statement each month.`,
-        'Thank you for the introduction.',
-      ]
+      const later = Number(p?.ongoing_rate ?? 0)
+      email = {
+        preheader: `Your referral of ${esc(firm)} has been accepted and recorded in your name.`,
+        eyebrow: 'Referral accepted',
+        title: esc(firm),
+        intro: [`Dear ${first},`, `Your referral of <b>${esc(firm)}</b> has been <b>accepted</b> and recorded against your name. Thank you for the introduction.`],
+        details: [
+          ['Registered on', sent],
+          ['First year', `${Number(p?.commission_rate ?? 20)}% of what the firm pays in its first ${p?.commission_months ?? 12} months`],
+          ...(later > 0 ? [['After that', `${later}% for as long as the firm keeps paying, while our agreement is in force`] as [string, string]] : []),
+          ['Must start paying within', `${p?.conversion_window_months ?? 6} months`],
+        ],
+        after: ['You will receive a statement each month once the firm starts paying.'],
+        signoff: SIGNOFF,
+      }
     } else {
       subject = `Referral not accepted: ${firm}`
-      lines = [
-        `Dear ${first},`,
-        `Thank you for your referral of <b>${esc(firm)}</b>, registered on ${sent}. We are unable to accept it${r.decline_reason ? `: ${esc(r.decline_reason)}` : '.'}`,
-        'Please keep the introductions coming.',
-      ]
+      email = {
+        preheader: `An update on your referral of ${esc(firm)}.`,
+        eyebrow: 'Referral update',
+        title: esc(firm),
+        intro: [`Dear ${first},`, `Thank you for your referral of <b>${esc(firm)}</b>, registered on ${sent}. We are unable to accept it.`],
+        details: r.decline_reason ? [['Reason', esc(r.decline_reason)]] : undefined,
+        after: ['Please keep the introductions coming.'],
+        signoff: SIGNOFF,
+      }
     }
   } else if ((body.event === 'partner_welcome' || body.event === 'partner_link') && body.partner_id) {
     const { data: p } = await g.from('partners').select('full_name, email, link_code, signup_code, link_active, status, commission_rate, commission_months, ongoing_rate').eq('id', body.partner_id).maybeSingle()
@@ -77,23 +92,31 @@ Deno.serve(async (req: Request) => {
     const signup = `${site}/join/${p.signup_code}`
     const first = esc(p.full_name.split(' ')[0])
     subject = body.event === 'partner_welcome' ? 'Welcome to The Counsel referral programme' : 'Your referral links for The Counsel'
-    lines = [
-      `Dear ${first},`,
-      body.event === 'partner_welcome'
-        ? `Your Referral Partnership Agreement with CloudTech Analytics has been approved and countersigned. Welcome aboard.`
-        : 'Here are your personal referral links and code.',
-      `<b>For firms, your sign-up link:</b> <a href="${signup}">${signup}</a><br><b>Your referral code:</b> <span style="font-family:monospace;font-size:16px;font-weight:bold">${esc(p.signup_code)}</span>`,
-      'Send the sign-up link to a law firm, or give them your code to enter when they set up their account. When the firm signs up, it is recorded as your referral automatically, timed and in your name.',
-      `<b>To tell us about a firm before it signs up:</b> <a href="${link}">${link}</a>`,
-      'Open this link on your phone and fill in the firm’s details. It takes about a minute, and the firm is recorded against your name, so you are credited first.',
-      `You earn ${Number(p.commission_rate)}% of what each firm you introduce pays in its first ${p.commission_months} months${Number(p.ongoing_rate ?? 0) > 0 ? `, then ${Number(p.ongoing_rate)}% of everything it pays after that while our agreement is in force` : ''}. Please keep the second link to yourself: anyone using it registers referrals in your name.`,
-      `Agreement: <a href="${site}/partner-docs/Referral-Partnership-Agreement.pdf">Referral Partnership Agreement (PDF)</a>`,
-    ]
+    const later = Number(p.ongoing_rate ?? 0)
+    email = {
+      preheader: 'Your sign-up link and referral code for law firms are inside.',
+      eyebrow: body.event === 'partner_welcome' ? 'Welcome to the referral programme' : 'Your referral links',
+      title: body.event === 'partner_welcome' ? `Welcome aboard, ${first}` : `Here are your links, ${first}`,
+      intro: [
+        body.event === 'partner_welcome'
+          ? 'Your Referral Partnership Agreement with CloudTech Analytics has been approved and countersigned.'
+          : 'Here are your personal sign-up link and referral code.',
+        'Send your sign-up link to a law firm, or give them your code to enter when they set up their account. When the firm signs up, it is recorded as your referral automatically.',
+      ],
+      highlight: { label: 'Your referral code', value: esc(p.signup_code), note: `Sign-up link: <a href="${signup}" style="color:#B38A3E">${signup}</a>` },
+      cta: { label: 'Open your sign-up link', url: signup },
+      details: [
+        ['You earn', `${Number(p.commission_rate)}% of what each firm pays in its first ${p.commission_months} months${later > 0 ? `, then ${later}% for as long as it keeps paying` : ''}`],
+        ['Tell us about a firm first', `<a href="${link}" style="color:#B38A3E">Your referral form</a> (keep this link to yourself: anyone using it registers referrals in your name)`],
+        ['Agreement', `<a href="${site}/partner-docs/Referral-Partnership-Agreement.pdf" style="color:#B38A3E">Referral Partnership Agreement (PDF)</a>`],
+      ],
+      signoff: SIGNOFF,
+    }
   } else {
     return json({ error: 'Unknown event' }, 400)
   }
 
-  if (!to) return json({ ok: true, skipped: 'partner has no email' })
+  if (!to || !email) return json({ ok: true, skipped: 'partner has no email' })
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) return json({ ok: true, skipped: 'email not configured' })
   const res = await fetch('https://api.resend.com/emails', {
@@ -104,7 +127,7 @@ Deno.serve(async (req: Request) => {
       to: [to],
       reply_to: Deno.env.get('PARTNER_NOTIFY_EMAIL') ?? 'cloudtechanalytics.consultant@gmail.com',
       subject,
-      html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#232838">${lines.map((l) => `<p style="margin:0 0 12px">${l}</p>`).join('')}<p style="margin:18px 0 0">John Adeleke<br>Founder &amp; CEO, CloudTech Analytics</p></div>`,
+      html: brandEmail(email!, site),
     }),
   })
   if (!res.ok) return json({ ok: false, error: `Email failed (${res.status})` })

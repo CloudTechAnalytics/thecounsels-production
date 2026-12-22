@@ -11,6 +11,7 @@
 // Emails (Resend): the owner on every referral / application, the partner a
 // receipt. PARTNER_NOTIFY_EMAIL overrides where owner emails go.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.46.1'
+import { brandEmail, type BrandEmail } from '../_shared/brand-email.ts'
 
 const AGREEMENT_VERSION = 'RPA-2027-01'
 
@@ -32,7 +33,10 @@ async function verifyTurnstile(token: string | undefined, ip: string): Promise<b
   return Boolean((j as { success?: boolean }).success)
 }
 
-async function sendEmail(to: string | null | undefined, subject: string, paragraphs: string[]): Promise<void> {
+const SITE = (Deno.env.get('SITE_URL') ?? 'https://www.thecounsels.org').replace(/\/$/, '')
+const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+async function sendEmail(to: string | null | undefined, subject: string, email: BrandEmail): Promise<void> {
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key || !to) return
   try {
@@ -44,7 +48,7 @@ async function sendEmail(to: string | null | undefined, subject: string, paragra
         to: [to],
         reply_to: Deno.env.get('PARTNER_NOTIFY_EMAIL') ?? 'cloudtechanalytics.consultant@gmail.com',
         subject,
-        html: `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#232838">${paragraphs.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('')}<p style="margin:18px 0 0;color:#6E6A60;font-size:12px">The Counsel · CloudTech Analytics · thecounsels.org</p></div>`,
+        html: brandEmail(email, SITE),
       }),
     })
   } catch {
@@ -96,16 +100,29 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ status: 'error', message: 'Something went wrong. Please try again.' }, 500)
     const r = data as { status: string; firm_name?: string; partner_name?: string; partner_email?: string | null; warnings?: string[] }
     if (r.status === 'registered' || r.status === 'registered_known') {
-      await sendEmail(owner, `New referral from ${r.partner_name}: ${r.firm_name}`, [
-        `<b>${esc(r.partner_name)}</b> has registered <b>${esc(r.firm_name)}</b> through their referral link.`,
-        [form.contact_name && `Contact: ${esc(form.contact_name)}${form.contact_role ? ` (${esc(form.contact_role)})` : ''}`, form.phone && `Phone: ${esc(form.phone)}`, form.email && `Email: ${esc(form.email)}`, form.city && `City: ${esc(form.city)}`].filter(Boolean).join('<br>'),
-        r.warnings?.length ? `⚠ ${r.warnings.map(esc).join('<br>⚠ ')}` : '',
-        `Accept or decline it within 5 business days (clause 7.3): <a href="${site}/platform/growth/partners">Referral Partners</a>.`,
-      ].filter(Boolean))
-      await sendEmail(r.partner_email, `We received your referral: ${r.firm_name}`, [
-        `Thank you, ${esc(String(r.partner_name ?? '').split(' ')[0])}.`,
-        `We have received your referral of <b>${esc(r.firm_name)}</b> and recorded the time you sent it. We will confirm in writing within five business days whether it is accepted.`,
-      ])
+      const contact: [string, string][] = []
+      if (form.contact_name) contact.push(['Contact', `${esc(form.contact_name)}${form.contact_role ? ` (${esc(form.contact_role)})` : ''}`])
+      if (form.phone) contact.push(['Phone', `<a href="tel:${esc(form.phone)}" style="color:#232838">${esc(form.phone)}</a>`])
+      if (form.email) contact.push(['Email', `<a href="mailto:${esc(form.email)}" style="color:#232838">${esc(form.email)}</a>`])
+      if (form.city) contact.push(['City / country', esc(form.city)])
+      await sendEmail(owner, `New referral from ${r.partner_name}: ${r.firm_name}`, {
+        preheader: `${esc(r.partner_name)} has introduced ${esc(r.firm_name)}. Accept or decline within 5 business days.`,
+        eyebrow: 'New referral',
+        title: esc(r.firm_name),
+        intro: [`<b>${esc(r.partner_name)}</b> has registered this firm through their referral link.`],
+        details: [['Referred by', esc(r.partner_name)], ['Received', longDate(new Date())], ...contact],
+        notices: (r.warnings ?? []).map(esc),
+        cta: { label: 'Review referral', url: `${site}/platform/growth/partners` },
+        after: ['Please accept or decline it within 5 business days (clause 7.3). The partner is emailed your decision.'],
+      })
+      await sendEmail(r.partner_email, `We received your referral: ${r.firm_name}`, {
+        preheader: `Your referral of ${esc(r.firm_name)} is recorded in your name.`,
+        eyebrow: 'Referral received',
+        title: `Thank you, ${esc(String(r.partner_name ?? '').split(' ')[0])}`,
+        intro: [`We have received your referral of <b>${esc(r.firm_name)}</b> and recorded it in your name.`],
+        details: [['Firm', esc(r.firm_name)], ['Recorded on', longDate(new Date())], ['What happens next', 'We confirm in writing within 5 business days whether it is accepted.']],
+        signoff: 'John Adeleke<br>Founder &amp; CEO, CloudTech Analytics',
+      })
     }
     return json({ status: r.status, firm_name: r.firm_name })
   }
@@ -115,15 +132,32 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ status: 'error', message: 'Something went wrong. Please try again.' }, 500)
     const r = data as { status: string; full_name?: string; email?: string; message?: string }
     if (r.status === 'applied') {
-      await sendEmail(owner, `New referral partner application: ${r.full_name}`, [
-        `<b>${esc(r.full_name)}</b> (${esc(r.email)}, ${esc(form.phone)}) has signed the Referral Partnership Agreement online (${AGREEMENT_VERSION}) and is waiting for your approval.`,
-        `Review it in <a href="${site}/platform/growth/partners">Referral Partners</a>. Approving countersigns the agreement and emails them their personal referral link.`,
-      ])
-      await sendEmail(r.email, 'Your Referral Partnership Agreement with The Counsel', [
-        `Dear ${esc(String(r.full_name ?? '').split(' ')[0])},`,
-        `Thank you for signing the Referral Partnership Agreement with CloudTech Analytics (The Counsel) on ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. You can read or download the agreement here: <a href="${site}/partner-docs/Referral-Partnership-Agreement.pdf">Referral Partnership Agreement (PDF)</a>.`,
-        'We will review your application and, once approved, email you your personal referral link. Every firm you send through it is recorded against your name automatically.',
-      ])
+      const applicant: [string, string][] = [
+        ['Name', esc(r.full_name)],
+        ['Email', `<a href="mailto:${esc(r.email)}" style="color:#232838">${esc(r.email)}</a>`],
+      ]
+      if (form.phone) applicant.push(['Phone', `<a href="tel:${esc(form.phone)}" style="color:#232838">${esc(form.phone)}</a>`])
+      if (form.country) applicant.push(['Country', esc(form.country)])
+      applicant.push(['Signed', `${longDate(new Date())} · agreement ${AGREEMENT_VERSION}`])
+      await sendEmail(owner, `New referral partner application: ${r.full_name}`, {
+        preheader: `${esc(r.full_name)} has signed the referral agreement and is waiting for your approval.`,
+        eyebrow: 'Referral programme',
+        title: 'New partner application',
+        intro: [`<b>${esc(r.full_name)}</b> has signed the Referral Partnership Agreement online and is waiting for your approval.`],
+        details: applicant,
+        cta: { label: 'Review application', url: `${site}/platform/growth/partners` },
+        after: ['Approving countersigns the agreement and emails them their sign-up link, referral code and referral link.'],
+      })
+      await sendEmail(r.email, 'Your Referral Partnership Agreement with The Counsel', {
+        preheader: 'Thank you for signing. We will review your application shortly.',
+        eyebrow: 'Referral programme',
+        title: `Thank you, ${esc(String(r.full_name ?? '').split(' ')[0])}`,
+        intro: [`You have signed the Referral Partnership Agreement with CloudTech Analytics (The Counsel). A copy is below for your records.`],
+        details: [['Signed on', longDate(new Date())], ['Agreement', AGREEMENT_VERSION], ['Status', 'Waiting for our approval']],
+        cta: { label: 'Read the agreement (PDF)', url: `${site}/partner-docs/Referral-Partnership-Agreement.pdf` },
+        after: ['Once we approve your application, we will email you your personal sign-up link and referral code to share with law firms. Every firm that signs up with them is recorded in your name automatically.'],
+        signoff: 'John Adeleke<br>Founder &amp; CEO, CloudTech Analytics',
+      })
     }
     return json({ status: r.status, message: r.message })
   }

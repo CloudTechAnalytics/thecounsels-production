@@ -159,7 +159,7 @@ export function DocumentsPage() {
                 <TableHead>Matter</TableHead>
                 <TableHead>Size</TableHead>
                 <TableHead>Uploaded</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="w-12 text-right"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -173,16 +173,16 @@ export function DocumentsPage() {
                       <span className="truncate text-sm font-medium hover:underline">{d.display_name}</span>
                     </button>
                   </TableCell>
-                  <TableCell>{d.category ? <Badge variant="outline">{d.category}</Badge> : <span className="text-sm text-muted-foreground">—</span>}</TableCell>
+                  <TableCell>{d.category ? <Badge variant="outline" className="whitespace-nowrap">{d.category}</Badge> : <span className="text-sm text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
                     {d.matter ? (
-                      <Link to={`/matters/${d.matter.id}`} className="text-sm text-primary hover:underline">{d.matter.matter_number}</Link>
+                      <Link to={`/matters/${d.matter.id}`} className="whitespace-nowrap text-sm text-primary hover:underline">{d.matter.matter_number}</Link>
                     ) : (
                       <span className="text-sm text-muted-foreground">General</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{d.size_bytes != null ? formatStorage(d.size_bytes) : '—'}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{format(new Date(d.created_at), 'MMM d, yyyy')}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{d.size_bytes != null ? formatStorage(d.size_bytes) : '—'}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{format(new Date(d.created_at), 'MMM d, yyyy')}</TableCell>
                   <TableCell className="text-right">
                     <DocumentActionsMenu
                       doc={d}

@@ -24,22 +24,22 @@ export function PhoneMock({ className }: { className?: string }) {
         <div className="flex items-center justify-between px-4 pb-2 pt-1">
           <div className="flex items-center gap-2">
             <CounselMark className="h-6 w-6" />
-            <span className="text-[12px] font-semibold">Hartley &amp; Okafor</span>
+            <span className="text-[12px] font-semibold">CloudTech Legal LLP</span>
           </div>
           <Bell className="h-4 w-4 text-muted-foreground" />
         </div>
 
         <div className="flex-1 space-y-2.5 overflow-hidden px-4">
           <div>
-            <p className="text-[10px] text-muted-foreground">Good morning</p>
+            <p className="text-[10px] text-muted-foreground">Good morning, Alex</p>
             <p className="font-display text-[17px] font-semibold leading-tight">Today at the firm</p>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5">
             {[
-              ['24', 'Active matters'],
-              ['3', 'Hearings this week'],
-              ['7', 'Open tasks'],
+              ['17', 'Active matters'],
+              ['4', 'Hearings this week'],
+              ['12', 'Open tasks'],
             ].map(([n, l]) => (
               <div key={l} className="rounded-xl border border-border bg-card px-2 py-2">
                 <p className="font-display text-[16px] font-semibold lining-nums text-primary">{n}</p>
@@ -52,9 +52,9 @@ export function PhoneMock({ className }: { className?: string }) {
             <p className="text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground">Next hearing</p>
             <div className="mt-1.5 flex gap-2 border-l-2 border-primary pl-2">
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold">Cargo Loss Dispute</p>
-                <p className="text-[9.5px] text-muted-foreground">Commercial Court · Court 4</p>
-                <p className="mt-0.5 text-[9.5px] font-semibold text-primary">Tomorrow, 9:00 AM</p>
+                <p className="truncate text-[11px] font-semibold">Hudson Bay v. Meridian Holdings</p>
+                <p className="text-[9.5px] text-muted-foreground">U.S. District Court, S.D.N.Y.</p>
+                <p className="mt-0.5 text-[9.5px] font-semibold text-primary">Today, 3:00 PM</p>
               </div>
             </div>
           </div>
@@ -62,9 +62,9 @@ export function PhoneMock({ className }: { className?: string }) {
           <div className="rounded-xl border border-border bg-card p-2.5">
             <p className="text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground">Your tasks</p>
             {[
-              ['Draft witness statement', true],
-              ['File motion on notice', false],
-              ['Call client re: settlement', false],
+              ['Collate board resolutions', true],
+              ['Prepare status conference letter', false],
+              ['Review side letter requests', false],
             ].map(([t, done]) => (
               <div key={t as string} className="mt-1.5 flex items-center gap-2">
                 <span className={cn('flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border', done ? 'border-primary bg-primary' : 'border-border')}>

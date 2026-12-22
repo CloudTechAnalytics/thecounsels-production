@@ -44,7 +44,11 @@ export function formatMoneyCompact(amount: number, currency: string = activeCurr
 export function formatStorage(bytes: number): string {
   if (!bytes) return '0 GB'
   const gb = bytes / 1024 ** 3
-  if (gb < 1) return `${(bytes / 1024 ** 2).toFixed(0)} MB`
+  if (gb < 1) {
+    const mb = bytes / 1024 ** 2
+    if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+    return `${mb < 10 ? mb.toFixed(1) : mb.toFixed(0)} MB`
+  }
   if (gb >= 1024) return `${(gb / 1024).toFixed(1)} TB`
   return `${gb.toFixed(1)} GB`
 }

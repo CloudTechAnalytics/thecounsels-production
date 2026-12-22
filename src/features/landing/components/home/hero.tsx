@@ -135,7 +135,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
                   <Bell className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[12px] font-semibold">Hearing tomorrow, 9:00</p>
+                  <p className="text-[12px] font-semibold">Hearing today, 3:00 PM</p>
                   <p className="text-[11px] text-muted-foreground">Reminder sent to 4 people</p>
                 </div>
               </div>

@@ -119,6 +119,34 @@ export function DocumentsPage() {
         {isLoading ? (
           <div className="space-y-2 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
         ) : data && data.length > 0 ? (
+          <>
+          {/* Phones: one row per document, with the actions menu always in reach. */}
+          <ul className="divide-y divide-border md:hidden">
+            {data.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <FileText className="h-5 w-5" />
+                </span>
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setViewing(d)}>
+                  <p className="truncate text-sm font-medium">{d.display_name}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {[d.matter?.matter_number ?? 'General', d.category, d.size_bytes != null ? formatStorage(d.size_bytes) : null, format(new Date(d.created_at), 'MMM d, yyyy')]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                </button>
+                <DocumentActionsMenu
+                  doc={d}
+                  onView={() => setViewing(d)}
+                  canRename={canRename}
+                  canDelete={canDelete}
+                  onRename={() => setRenaming(d)}
+                  onDelete={() => setToDelete(d)}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -165,6 +193,8 @@ export function DocumentsPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
+          </>
         ) : null}
         {data && data.length > 0 && hasNextPage && (
           <div className="flex justify-center border-t border-border p-3">

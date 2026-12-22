@@ -136,6 +136,7 @@ import { ReportsPage as GrowthReportsPage } from '@/features/growth/pages/report
 import { CampaignPage } from '@/features/growth/pages/campaign-page'
 import { PartnersPage } from '@/features/growth/pages/partners-page'
 import { ReferPage } from '@/features/growth/portal/refer-page'
+import { JoinReferralPage } from '@/features/growth/portal/join-referral-page'
 import { PartnerJoinPage } from '@/features/growth/portal/join-page'
 import { PartnerDetailPage } from '@/features/growth/pages/partner-detail-page'
 import { UnsubscribePage } from '@/features/growth/pages/unsubscribe-page'
@@ -193,6 +194,7 @@ export const router = createBrowserRouter([
   { path: '/unsubscribe', element: <UnsubscribePage /> },
   // Public: referral partners (0232). Not indexed.
   { path: '/refer/:code', element: <ReferPage /> },
+  { path: '/join/:code', element: <JoinReferralPage /> },
   { path: '/partners/join', element: <PartnerJoinPage /> },
   // SEO content pages — public, indexable, no auth required.
   // Retired regional pages (Africa / country pages): Vercel 301s these to the

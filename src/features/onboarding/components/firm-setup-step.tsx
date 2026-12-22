@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Globe } from 'lucide-react'
+import { CheckCircle2, Globe } from 'lucide-react'
 import { firmSetupSchema, slugify, USER_COUNT_BANDS, REGISTRANT_ROLES, type FirmSetupValues } from '@/features/onboarding/schemas'
 import { COUNTRIES } from '@/features/onboarding/countries'
 import { PRACTICE_AREAS } from '@/features/matters/types'
@@ -11,6 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 import { cn } from '@/shared/lib/utils'
 import { APP } from '@/shared/config/env'
+import { supabase } from '@/shared/lib/supabase'
+import { cleanReferralCode, readReferralCode } from '@/shared/lib/referral-code'
+import { onboardingService } from '@/features/onboarding/services/onboarding.service'
 
 const TIMEZONES: string[] = (() => {
   try {
@@ -48,9 +51,36 @@ export function FirmSetupStep({
       website: '',
       industry: '',
       practiceAreas: [],
+      referralCode: readReferralCode(),
       ...defaultValues,
     },
   })
+
+  // Referral code (0246): from /join/<code> on this device, else from the
+  // account (sign-up finished in another browser).
+  React.useEffect(() => {
+    if (form.getValues('referralCode')) return
+    let live = true
+    supabase.auth.getUser().then(({ data }) => {
+      const fromAccount = cleanReferralCode(data.user?.user_metadata?.referral_code as string | undefined)
+      if (live && fromAccount && !form.getValues('referralCode')) form.setValue('referralCode', fromAccount)
+    })
+    return () => { live = false }
+  }, [form])
+
+  const referralCode = cleanReferralCode(form.watch('referralCode'))
+  const [referrer, setReferrer] = React.useState<{ code: string; ok: boolean; name?: string } | null>(null)
+  React.useEffect(() => {
+    if (referralCode.length < 6) return
+    let live = true
+    const t = setTimeout(() => {
+      onboardingService.checkReferralCode(referralCode).then((r) => {
+        if (live) setReferrer({ code: referralCode, ok: r.ok, name: r.first_name })
+      })
+    }, 400)
+    return () => { live = false; clearTimeout(t) }
+  }, [referralCode])
+  const referrerNow = referrer && referrer.code === referralCode ? referrer : null
 
   // Short name auto-follows the firm name until the user edits it directly —
   // same pattern as Platform Console's manual-creation slug field.
@@ -331,6 +361,28 @@ export function FirmSetupStep({
             })}
           </div>
         </div>
+
+        <FormField
+          control={form.control}
+          name="referralCode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Referral code <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
+              <FormControl>
+                <HintInput hint="Code" placeholder="e.g. K7MQ2P" autoCapitalize="characters" autoComplete="off" {...field} value={field.value ?? ''} />
+              </FormControl>
+              {referralCode.length >= 6 && referrerNow?.ok && (
+                <p className="flex items-center gap-1.5 text-xs text-success">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Referred by {referrerNow.name}
+                </p>
+              )}
+              {referralCode.length >= 6 && referrerNow && !referrerNow.ok && (
+                <p className="text-xs text-muted-foreground">We don’t recognise this code. Check it with the person who referred you, or leave it blank.</p>
+              )}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <Button type="submit" size="lg" className="w-full">
           Continue

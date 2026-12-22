@@ -517,6 +517,8 @@ export type PartnerRow = {
   forfeited: boolean
   notes: string | null
   link_code: string
+  /** Short code firms enter at sign-up (0246). */
+  signup_code: string
   link_active: boolean
   source: 'admin' | 'online'
   agreement_version: string | null
@@ -870,6 +872,8 @@ export type GrowthSchema = {
     commission_lines: { Args: { p_partner?: string | null }; Returns: CommissionLine[] }
     decide_partner: { Args: { p_partner: string; p_approve: boolean; p_reason?: string | null }; Returns: PartnerRow }
     reset_partner_link: { Args: { p_partner: string }; Returns: string }
+    check_signup_code: { Args: { p_code: string }; Returns: Json }
+    claim_signup_referral: { Args: { p_org: string; p_code: string }; Returns: Json }
     referred_payments: { Args: { p_partner?: string | null }; Returns: ReferredPayment[] }
     record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }
     set_payment_refunded: { Args: { p_payment: string; p_refunded: boolean; p_refunded_at?: string | null }; Returns: undefined }

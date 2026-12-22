@@ -69,21 +69,24 @@ Deno.serve(async (req: Request) => {
       ]
     }
   } else if ((body.event === 'partner_welcome' || body.event === 'partner_link') && body.partner_id) {
-    const { data: p } = await g.from('partners').select('full_name, email, link_code, link_active, status, commission_rate, commission_months, ongoing_rate').eq('id', body.partner_id).maybeSingle()
+    const { data: p } = await g.from('partners').select('full_name, email, link_code, signup_code, link_active, status, commission_rate, commission_months, ongoing_rate').eq('id', body.partner_id).maybeSingle()
     if (!p) return json({ error: 'Partner not found' }, 404)
     if (p.status !== 'active' || !p.link_active) return json({ error: 'The partner and their link must be active' }, 400)
     to = p.email
     const link = `${site}/refer/${p.link_code}`
+    const signup = `${site}/join/${p.signup_code}`
     const first = esc(p.full_name.split(' ')[0])
-    subject = body.event === 'partner_welcome' ? 'Welcome to The Counsel referral programme' : 'Your referral link for The Counsel'
+    subject = body.event === 'partner_welcome' ? 'Welcome to The Counsel referral programme' : 'Your referral links for The Counsel'
     lines = [
       `Dear ${first},`,
       body.event === 'partner_welcome'
         ? `Your Referral Partnership Agreement with CloudTech Analytics has been approved and countersigned. Welcome aboard.`
-        : 'Here is your personal referral link.',
-      `<b>Your referral link:</b> <a href="${link}">${link}</a>`,
-      'Whenever you introduce a law firm, open the link on your phone and fill in the firm’s details. It takes about a minute, and every firm you send is recorded against your name and timed, so you are always credited first.',
-      `You earn ${Number(p.commission_rate)}% of what each firm you introduce pays in its first ${p.commission_months} months${Number(p.ongoing_rate ?? 0) > 0 ? `, then ${Number(p.ongoing_rate)}% of everything it pays after that while our agreement is in force` : ''}. Please keep this link to yourself: anyone using it registers referrals in your name.`,
+        : 'Here are your personal referral links and code.',
+      `<b>For firms, your sign-up link:</b> <a href="${signup}">${signup}</a><br><b>Your referral code:</b> <span style="font-family:monospace;font-size:16px;font-weight:bold">${esc(p.signup_code)}</span>`,
+      'Send the sign-up link to a law firm, or give them your code to enter when they set up their account. When the firm signs up, it is recorded as your referral automatically, timed and in your name.',
+      `<b>To tell us about a firm before it signs up:</b> <a href="${link}">${link}</a>`,
+      'Open this link on your phone and fill in the firm’s details. It takes about a minute, and the firm is recorded against your name, so you are credited first.',
+      `You earn ${Number(p.commission_rate)}% of what each firm you introduce pays in its first ${p.commission_months} months${Number(p.ongoing_rate ?? 0) > 0 ? `, then ${Number(p.ongoing_rate)}% of everything it pays after that while our agreement is in force` : ''}. Please keep the second link to yourself: anyone using it registers referrals in your name.`,
       `Agreement: <a href="${site}/partner-docs/Referral-Partnership-Agreement.pdf">Referral Partnership Agreement (PDF)</a>`,
     ]
   } else {

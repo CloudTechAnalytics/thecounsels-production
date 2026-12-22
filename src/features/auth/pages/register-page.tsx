@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Mail, MailCheck, ShieldCheck } from 'lucide-react'
 import { GetStartedShell } from '@/shared/components/get-started-shell'
 import { HintInput } from '@/shared/components/hint-input'
@@ -18,6 +18,7 @@ import { errorMessage, friendlyErrorMessage } from '@/shared/lib/errors'
 import { logClientError } from '@/shared/lib/error-log'
 import { trackEvent, useTrackedPage } from '@/shared/lib/analytics'
 import { supabase } from '@/shared/lib/supabase'
+import { readReferralCode, saveReferralCode } from '@/shared/lib/referral-code'
 
 // Must match Supabase Auth's mailer_otp_length (Dashboard → Authentication →
 // Emails, or the config/auth Management API) — the code in the confirmation
@@ -44,6 +45,12 @@ const RESEND_COOLDOWN_SECONDS = 30
 export function RegisterPage() {
   // The sign-up funnel is tracked (with consent) so ads can count real sign-ups; nothing past it is.
   useTrackedPage('/auth/register')
+  // A firm sent by a referral partner (/join/<code> or ?ref=<code>).
+  const [searchParams] = useSearchParams()
+  const referralCode = React.useMemo(() => {
+    saveReferralCode(searchParams.get('ref'))
+    return readReferralCode()
+  }, [searchParams])
   const [sentTo, setSentTo] = React.useState<string | null>(null)
   const [showPassword, setShowPassword] = React.useState(false)
   const [otpValue, setOtpValue] = React.useState('')
@@ -88,6 +95,7 @@ export function RegisterPage() {
         values.password,
         `${values.firstName.trim()} ${values.lastName.trim()}`.trim(),
         captchaToken ?? undefined,
+        referralCode || undefined,
       )
       setSentTo(values.email)
       setCooldown(RESEND_COOLDOWN_SECONDS)
@@ -216,6 +224,11 @@ export function RegisterPage() {
     <GetStartedShell stepLabel="Administrator Details" stepDescription="Let's get your account set up" step={0} totalSteps={2}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          {referralCode && (
+            <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              Referral code <span className="font-mono font-semibold">{referralCode}</span> will be applied when you set up your firm.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}

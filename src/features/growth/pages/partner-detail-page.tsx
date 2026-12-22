@@ -368,9 +368,32 @@ export function PartnerDetailPage() {
                   }}>{partner.link_active ? 'Switch off' : 'Switch on'}</Button>
                 </div>
                 <button type="button" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => setConfirm({ title: 'Replace the link?', description: 'The current link stops working straight away and a new one is created. Use this if the link has been shared with someone it shouldn’t have been.', run: () => resetLink.mutateAsync(partner.id) })}>
+                  onClick={() => setConfirm({ title: 'Replace the link?', description: 'The current referral link, sign-up link and code stop working straight away and new ones are created. Use this if they have been shared with someone they shouldn’t have been.', run: () => resetLink.mutateAsync(partner.id) })}>
                   <RefreshCw className="h-3 w-3" /> Replace with a new link
                 </button>
+              </Card>
+            )
+          })()}
+
+          {/* Sign-up link and code for firms (0246) */}
+          {partner.status === 'active' && (() => {
+            const url = `${window.location.origin}/join/${partner.signup_code}`
+            const wa = `https://wa.me/?text=${encodeURIComponent(`Try The Counsel, practice management software for law firms. Start your free trial here: ${url} (referral code ${partner.signup_code})`)}`
+            return (
+              <Card className="space-y-3 p-4 text-sm">
+                <h2 className="flex items-center gap-2 font-semibold"><Link2 className="h-4 w-4" /> Sign-up link for firms</h2>
+                <div className={partner.link_active ? '' : 'line-through opacity-60'}>
+                  <p className="break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs">{url}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">Code: <span className="font-mono text-sm font-semibold text-foreground">{partner.signup_code}</span></p>
+                </div>
+                <p className="text-xs text-muted-foreground">The partner gives this to a firm. When the firm signs up through it, or types the code while setting up, the referral appears here linked to the firm, ready for you to accept.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" disabled={!partner.link_active} onClick={() => copyText(url, 'Sign-up link')}><Copy className="h-4 w-4" /> Copy link</Button>
+                  <Button size="sm" variant="outline" disabled={!partner.link_active} onClick={() => copyText(partner.signup_code, 'Referral code')}><Copy className="h-4 w-4" /> Copy code</Button>
+                  <Button size="sm" variant="outline" className="col-span-2" disabled={!partner.link_active} asChild={partner.link_active}>
+                    {partner.link_active ? <a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> Message for a firm (WhatsApp)</a> : <span><MessageCircle className="h-4 w-4" /> Message for a firm (WhatsApp)</span>}
+                  </Button>
+                </div>
               </Card>
             )
           })()}

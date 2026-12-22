@@ -33,12 +33,15 @@ export const authService = {
     password: string,
     fullName: string,
     captchaToken?: string,
+    referralCode?: string,
   ): Promise<{ needsConfirmation: boolean }> {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        // referral_code (0246): kept on the account so the firm setup step
+        // still finds it if the sign-up is finished in another browser.
+        data: referralCode ? { full_name: fullName, referral_code: referralCode } : { full_name: fullName },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
         ...(captchaToken ? { captchaToken } : {}),
       },

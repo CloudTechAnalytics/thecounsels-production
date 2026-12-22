@@ -55,5 +55,7 @@ export const firmSetupSchema = z.object({
   industry: z.string().optional(),
   userCount: z.enum(USER_COUNT_BANDS).optional(),
   practiceAreas: z.array(z.string()).default([]),
+  /** Referral partner's sign-up code (0246), optional. */
+  referralCode: z.string().max(20).optional(),
 })
 export type FirmSetupValues = z.infer<typeof firmSetupSchema>

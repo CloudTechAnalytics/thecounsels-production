@@ -1,6 +1,8 @@
 import { supabase } from '@/shared/lib/supabase'
 import type { FirmSetupValues } from '@/features/onboarding/schemas'
 import type { BillingCycle, Plan, PlanPrice } from '@/shared/types/database.types'
+import { cleanReferralCode, clearReferralCode } from '@/shared/lib/referral-code'
+import { logClientError } from '@/shared/lib/error-log'
 
 export type PlanWithPrices = Plan & { plan_prices: PlanPrice[] }
 
@@ -98,7 +100,29 @@ export const onboardingService = {
       p_currency: currency,
     })
     if (error) throw error
+    // Referral code (0246): record the referral against the new firm. Never
+    // allowed to fail the sign-up; the result is only logged.
+    const code = cleanReferralCode(values.referralCode)
+    const orgId = (data as { id?: string } | null)?.id
+    if (code && orgId) {
+      try {
+        const { data: claim, error: claimError } = await supabase.schema('growth').rpc('claim_signup_referral', { p_org: orgId, p_code: code })
+        if (claimError) throw claimError
+        const status = (claim as { status?: string } | null)?.status
+        if (status !== 'registered' && status !== 'already_registered') console.warn('Referral code not applied:', claim)
+      } catch (err) {
+        logClientError(err, { source: 'onboarding.claimReferral', context: { organizationId: orgId } })
+      }
+      clearReferralCode()
+    }
     return data
+  },
+
+  /** Who a referral code belongs to (first name only), while the firm types it. */
+  async checkReferralCode(code: string): Promise<{ ok: boolean; first_name?: string }> {
+    const { data, error } = await supabase.schema('growth').rpc('check_signup_code', { p_code: cleanReferralCode(code) })
+    if (error) return { ok: false }
+    return (data as { ok: boolean; first_name?: string } | null) ?? { ok: false }
   },
 
   /** "Pay manually / Contact us" — the fallback for a country/card Paystack

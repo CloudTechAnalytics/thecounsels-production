@@ -3,6 +3,7 @@
 //   lookup  { code }                    → whether a referral link is live (+ partner's first name)
 //   refer   { code, form, token }       → a partner registers a firm through their personal link
 //   apply   { form, token }             → someone signs the Referral Partnership Agreement online
+//   dashboard { token }                 → the partner's own earnings page (0247)
 //
 // Deploy with --no-verify-jwt (visitors are not signed in). Protection:
 // origin allow-list (growth.settings.webchat.allowed_origins, shared with the
@@ -83,6 +84,13 @@ Deno.serve(async (req: Request) => {
   const site = (Deno.env.get('SITE_URL') ?? 'https://www.thecounsels.org').replace(/\/$/, '')
   const owner = Deno.env.get('PARTNER_NOTIFY_EMAIL') ?? 'cloudtechanalytics.consultant@gmail.com'
   const form = (body.form ?? {}) as Record<string, unknown>
+
+  if (body.action === 'dashboard') {
+    // The partner's own earnings page (0247): a long secret in the link, no login.
+    const { data, error } = await g.rpc('portal_dashboard', { p_token: String(body.token ?? ''), p_ip_hash: ipHash })
+    if (error) return json({ ok: false, status: 'error' }, 500)
+    return json(data ?? { ok: false })
+  }
 
   if (body.action === 'lookup') {
     const { data } = await g.rpc('portal_partner', { p_code: String(body.code ?? '') })

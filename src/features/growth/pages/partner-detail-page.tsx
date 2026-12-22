@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format, isPast } from 'date-fns'
-import { AlertTriangle, ArrowLeft, Copy, Download, FileText, Link2, Mail, MessageCircle, PenLine, Pencil, Plus, RefreshCw, Trash2, Undo2, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Copy, Download, FileText, Link2, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Undo2, Wallet, X, LayoutDashboard } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Badge, type BadgeProps } from '@/shared/components/ui/badge'
@@ -35,6 +35,8 @@ import {
 } from '../hooks/use-growth'
 import { growthService } from '../services/growth.service'
 import { copyText } from './partners-page'
+import { ApplicationReview } from '../components/application-review'
+import { REFERRAL_DECLINE_REASONS } from '../lib/partner-reasons'
 import { PARTNER_STATUS, PartnerDialog, PayoutDialog, RecordPaymentDialog, RegisterReferralDialog } from '../components/partner-dialogs'
 import { Field } from '../components/growth-ui'
 import { countryName } from '../lib/constants'
@@ -117,7 +119,21 @@ function ReviewReferralDialog({ open, onOpenChange, referral, partnerEmail }: { 
             </Select>
           </Field>
           {f.status === 'declined' && (
-            <Field label="Reason" className="sm:col-span-2"><Input value={f.decline_reason} onChange={(e) => setF({ ...f, decline_reason: e.target.value })} placeholder="e.g. Already in talks with us since October" /></Field>
+            <Field label="Reason (the partner sees this)" className="sm:col-span-2">
+              <Select
+                value={(REFERRAL_DECLINE_REASONS as readonly string[]).includes(f.decline_reason) ? f.decline_reason : f.decline_reason ? 'other' : ''}
+                onValueChange={(v) => setF({ ...f, decline_reason: v === 'other' ? '' : v })}
+              >
+                <SelectTrigger><SelectValue placeholder="Choose a reason" /></SelectTrigger>
+                <SelectContent>
+                  {REFERRAL_DECLINE_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  <SelectItem value="other">Other (write it)</SelectItem>
+                </SelectContent>
+              </Select>
+              {!(REFERRAL_DECLINE_REASONS as readonly string[]).includes(f.decline_reason) && (
+                <Input className="mt-2" value={f.decline_reason} onChange={(e) => setF({ ...f, decline_reason: e.target.value })} placeholder="Write the reason, e.g. The firm closed in 2026" />
+              )}
+            </Field>
           )}
           {f.status !== 'declined' && (
             <>
@@ -205,11 +221,9 @@ export function PartnerDetailPage() {
         }
       />
 
-      {partner.status === 'pending' && (
-        <Card className="mb-5 flex gap-2 border-warning/50 bg-warning/10 p-4 text-sm">
-          <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-          <span>This person signed online and is waiting for approval. Approve or reject them from the Applications list on the Referral Partners page.</span>
-        </Card>
+      {partner.status === 'pending' && <ApplicationReview partner={partner} />}
+      {partner.status === 'rejected' && partner.reject_reason && (
+        <Card className="mb-5 flex gap-2 border-muted p-4 text-sm"><X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span>Application rejected: {partner.reject_reason}</span></Card>
       )}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Status" value={<Badge variant={PARTNER_STATUS[partner.status].variant} className="text-sm">{PARTNER_STATUS[partner.status].label}</Badge>} hint={partner.agreement_signed_on ? `Signed ${d(partner.agreement_signed_on)}` : 'Agreement date not recorded'} />
@@ -393,6 +407,21 @@ export function PartnerDetailPage() {
                   <Button size="sm" variant="outline" className="col-span-2" disabled={!partner.link_active} asChild={partner.link_active}>
                     {partner.link_active ? <a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> Message for a firm (WhatsApp)</a> : <span><MessageCircle className="h-4 w-4" /> Message for a firm (WhatsApp)</span>}
                   </Button>
+                </div>
+              </Card>
+            )
+          })()}
+
+          {/* The partner's private earnings page (0247) */}
+          {partner.status !== 'pending' && partner.status !== 'rejected' && (() => {
+            const url = `${window.location.origin}/partner/${partner.portal_token}`
+            return (
+              <Card className="space-y-3 p-4 text-sm">
+                <h2 className="flex items-center gap-2 font-semibold"><LayoutDashboard className="h-4 w-4" /> Their earnings page</h2>
+                <p className="text-xs text-muted-foreground">A private page, no password: their code and links, each firm’s status, what they’ve earned and been paid. It’s in their welcome email. “Replace with a new link” above replaces this too.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" onClick={() => copyText(url, 'Earnings page link')}><Copy className="h-4 w-4" /> Copy link</Button>
+                  <Button size="sm" variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><LayoutDashboard className="h-4 w-4" /> Open</a></Button>
                 </div>
               </Card>
             )

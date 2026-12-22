@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { format, isPast } from 'date-fns'
-import { Check, Copy, Download, FileText, Handshake, PenLine, Plus, X } from 'lucide-react'
+import { ArrowRight, Copy, Download, FileText, Handshake, PenLine, Plus } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Badge } from '@/shared/components/ui/badge'
@@ -11,12 +11,8 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table'
 import { errorMessage } from '@/shared/lib/errors'
 import { formatNaira } from '@/shared/lib/format'
-import { useCommissionLines, useDecidePartner, usePartners, usePayouts, useReferrals } from '../hooks/use-growth'
-import { growthService } from '../services/growth.service'
+import { useCommissionLines, usePartners, usePayouts, useReferrals } from '../hooks/use-growth'
 import { toast } from '@/shared/components/ui/sonner'
-import { errorMessage as errMsg } from '@/shared/lib/errors'
-import { Input } from '@/shared/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import type { PartnerRow } from '@/shared/types/growth.types'
 import { PARTNER_STATUS, PartnerDialog } from '../components/partner-dialogs'
 import { acknowledgeBy, buildStatement, partnerTotals } from '../lib/commission'
@@ -82,67 +78,29 @@ export async function copyText(text: string, what: string) {
 
 /** Online applications waiting for the owner to approve (countersign) or reject. */
 function Applications({ pending }: { pending: PartnerRow[] }) {
-  const decide = useDecidePartner()
-  const [rejecting, setRejecting] = React.useState<PartnerRow | null>(null)
-  const [reason, setReason] = React.useState('')
   if (pending.length === 0) return null
-  const approve = async (p: PartnerRow) => {
-    try {
-      await decide.mutateAsync({ id: p.id, approve: true })
-      const r = await growthService.notifyPartner('partner_welcome', { partner_id: p.id })
-      toast.success(`${p.full_name} approved`, { description: r.to ? `Welcome email with their referral link sent to ${r.to}.` : 'Email not sent: copy their link from their page and send it on WhatsApp.' })
-    } catch (err) {
-      toast.error('Could not approve', { description: errMsg(err) })
-    }
-  }
-  const reject = async () => {
-    if (!rejecting) return
-    try {
-      await decide.mutateAsync({ id: rejecting.id, approve: false, reason })
-      toast.success('Application rejected')
-      setRejecting(null)
-    } catch (err) {
-      toast.error('Could not reject', { description: errMsg(err) })
-    }
-  }
   return (
     <Card className="mb-5 overflow-hidden border-warning/50">
       <div className="border-b bg-warning/10 px-4 py-3">
-        <h2 className="font-semibold">Applications to approve ({pending.length})</h2>
-        <p className="text-xs text-muted-foreground">Signed online. Approving countersigns the agreement, activates their referral link and emails it to them.</p>
+        <h2 className="font-semibold">Applications to review ({pending.length})</h2>
+        <p className="text-xs text-muted-foreground">Signed online. Open each one to see everything they sent, the automatic checks, and approve or reject.</p>
       </div>
       <ul className="divide-y">
         {pending.map((p) => (
           <li key={p.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 text-sm">
               <p className="font-medium">{p.full_name}</p>
-              <p className="text-xs text-muted-foreground">{[p.email, p.phone, p.notes].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs text-muted-foreground">{[p.email, p.phone].filter(Boolean).join(' · ')}</p>
               {p.signed_at && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                  <PenLine className="h-3 w-3" /> Signed “{p.signed_name}” on {format(new Date(p.signed_at), 'd MMM yyyy, HH:mm')} ({p.agreement_version})
+                  <PenLine className="h-3 w-3" /> Signed {format(new Date(p.signed_at), 'd MMM yyyy, HH:mm')} ({p.agreement_version})
                 </p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <Button onClick={() => approve(p)} loading={decide.isPending}><Check className="h-4 w-4" /> Approve</Button>
-              <Button variant="outline" onClick={() => { setRejecting(p); setReason('') }}><X className="h-4 w-4" /> Reject</Button>
-            </div>
+            <Button asChild><Link to={`/platform/growth/partners/${p.id}`}>Review <ArrowRight className="h-4 w-4" /></Link></Button>
           </li>
         ))}
       </ul>
-      <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Reject {rejecting?.full_name}?</DialogTitle>
-            <DialogDescription>They won’t become a partner and no link is activated. They are not emailed automatically.</DialogDescription>
-          </DialogHeader>
-          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (for your records)" />
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setRejecting(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={reject} loading={decide.isPending}>Reject</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Card>
   )
 }

@@ -519,6 +519,8 @@ export type PartnerRow = {
   link_code: string
   /** Short code firms enter at sign-up (0246). */
   signup_code: string
+  /** Secret for the partner's own earnings page, /partner/<token> (0247). */
+  portal_token: string
   link_active: boolean
   source: 'admin' | 'online'
   agreement_version: string | null
@@ -873,6 +875,7 @@ export type GrowthSchema = {
     decide_partner: { Args: { p_partner: string; p_approve: boolean; p_reason?: string | null }; Returns: PartnerRow }
     reset_partner_link: { Args: { p_partner: string }; Returns: string }
     check_signup_code: { Args: { p_code: string }; Returns: Json }
+    application_checks: { Args: { p_partner: string }; Returns: Json }
     claim_signup_referral: { Args: { p_org: string; p_code: string }; Returns: Json }
     referred_payments: { Args: { p_partner?: string | null }; Returns: ReferredPayment[] }
     record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }

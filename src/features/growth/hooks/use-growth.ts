@@ -386,6 +386,8 @@ export function useSaveScoring() {
 
 // -- Referral partners --------------------------------------------------------
 export const usePartners = () => useQuery({ queryKey: growthKeys.partners, queryFn: growthService.listPartners })
+export const useApplicationChecks = (id: string, enabled = true) =>
+  useQuery({ queryKey: ['growth', 'application-checks', id], queryFn: () => growthService.applicationChecks(id), enabled: !!id && enabled })
 export const usePartner = (id: string) => useQuery({ queryKey: growthKeys.partner(id), queryFn: () => growthService.getPartner(id), enabled: !!id })
 export const useReferrals = (partnerId?: string) => useQuery({ queryKey: growthKeys.referrals(partnerId), queryFn: () => growthService.listReferrals(partnerId) })
 export const useCommissionLines = (partnerId?: string) =>

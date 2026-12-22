@@ -824,10 +824,17 @@ export const growthService = {
   },
 
   /** Email the partner (partner-notify). Returns who it went to, or why not. */
-  async notifyPartner(event: 'referral_decision' | 'partner_welcome' | 'partner_link', ids: { referral_id?: string; partner_id?: string }): Promise<{ ok: boolean; to?: string; skipped?: string; error?: string }> {
+  async notifyPartner(event: 'referral_decision' | 'partner_welcome' | 'partner_link' | 'partner_rejected', ids: { referral_id?: string; partner_id?: string; reason_key?: string }): Promise<{ ok: boolean; to?: string; skipped?: string; error?: string }> {
     const { data, error } = await supabase.functions.invoke('partner-notify', { body: { event, ...ids } })
     if (error) return { ok: false, error: error.message }
     return data as { ok: boolean; to?: string; skipped?: string; error?: string }
+  },
+
+  /** Automatic checks on an online application (0247). */
+  async applicationChecks(id: string): Promise<{ level: 'warn' | 'info' | 'ok'; text: string }[]> {
+    const { data, error } = await g().rpc('application_checks', { p_partner: id })
+    if (error) throw error
+    return (data ?? []) as { level: 'warn' | 'info' | 'ok'; text: string }[]
   },
 
   async deletePartner(id: string): Promise<void> {

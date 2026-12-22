@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CommissionLine, PartnerPayoutRow } from '@/shared/types/growth.types'
-import { buildStatement, conversionDeadline, partnerTotals, statementMonths } from './commission'
+import { buildStatement, conversionDeadline, partnerTotals, statementMonths, termsLabel } from './commission'
 
 const line = (over: Partial<CommissionLine>): CommissionLine => ({
   partner_id: 'p', referral_id: 'r1', lead_id: 'l', firm_name: 'Firm', payment_id: 'pay',
@@ -64,5 +64,14 @@ describe('conversionDeadline', () => {
   it('runs from acknowledgement, else registration', () => {
     expect(conversionDeadline({ acknowledged_at: '2027-01-15T12:00:00', registered_at: '2027-01-10T12:00:00' }, { conversion_window_months: 6 }).getMonth()).toBe(6)
     expect(conversionDeadline({ acknowledged_at: null, registered_at: '2027-01-10T12:00:00' }, { conversion_window_months: 6 }).getMonth()).toBe(6)
+  })
+})
+
+describe('termsLabel', () => {
+  it('shows the first-year rate and the ongoing rate', () => {
+    expect(termsLabel({ commission_rate: 20, commission_months: 12, ongoing_rate: 12 })).toBe('20% for 12 months, then 12%')
+  })
+  it('leaves out an ongoing rate of 0', () => {
+    expect(termsLabel({ commission_rate: 20, commission_months: 12, ongoing_rate: 0 })).toBe('20% for 12 months')
   })
 })

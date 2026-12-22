@@ -93,6 +93,13 @@ export function statementMonths(lines: CommissionLine[], payouts: PartnerPayoutR
   return [...set].sort().reverse()
 }
 
+/** "20% for 12 months, then 12%" — the partner's commission terms in one line. */
+export function termsLabel(p: Pick<PartnerRow, 'commission_rate' | 'commission_months' | 'ongoing_rate'>): string {
+  const first = `${Number(p.commission_rate)}% for ${p.commission_months} months`
+  const later = Number(p.ongoing_rate ?? 0)
+  return later > 0 ? `${first}, then ${later}%` : first
+}
+
 /** The firm must start paying by this date to count (clause 7.4(c)). */
 export function conversionDeadline(r: Pick<ReferralRow, 'acknowledged_at' | 'registered_at'>, p: Pick<PartnerRow, 'conversion_window_months'>): Date {
   return addMonths(new Date(r.acknowledged_at ?? r.registered_at), p.conversion_window_months)

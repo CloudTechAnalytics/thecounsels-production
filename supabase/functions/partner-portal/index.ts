@@ -12,7 +12,7 @@
 // receipt. PARTNER_NOTIFY_EMAIL overrides where owner emails go.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.46.1'
 
-const AGREEMENT_VERSION = 'RPA-2026-12'
+const AGREEMENT_VERSION = 'RPA-2027-01'
 
 async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))

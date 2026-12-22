@@ -28,12 +28,12 @@ const MANUAL_STATUSES: PartnerStatus[] = ['active', 'paused', 'ended']
 type PartnerForm = {
   full_name: string; email: string; phone: string; country: string | null; address: string
   bank_name: string; account_name: string; account_number: string
-  commission_rate: string; commission_months: string; conversion_window_months: string
+  commission_rate: string; commission_months: string; ongoing_rate: string; conversion_window_months: string
   agreement_signed_on: string; status: PartnerStatus; ended_on: string; forfeited: boolean; notes: string
 }
 const blank: PartnerForm = {
   full_name: '', email: '', phone: '', country: null, address: '', bank_name: '', account_name: '', account_number: '',
-  commission_rate: '20', commission_months: '12', conversion_window_months: '6', agreement_signed_on: today(),
+  commission_rate: '20', commission_months: '12', ongoing_rate: '12', conversion_window_months: '6', agreement_signed_on: today(),
   status: 'active', ended_on: '', forfeited: false, notes: '',
 }
 
@@ -48,6 +48,7 @@ export function PartnerDialog({ open, onOpenChange, partner, onSaved }: { open: 
             full_name: partner.full_name, email: partner.email ?? '', phone: partner.phone ?? '', country: partner.country, address: partner.address ?? '',
             bank_name: partner.bank_name ?? '', account_name: partner.account_name ?? '', account_number: partner.account_number ?? '',
             commission_rate: String(partner.commission_rate), commission_months: String(partner.commission_months),
+            ongoing_rate: String(partner.ongoing_rate ?? 12),
             conversion_window_months: String(partner.conversion_window_months), agreement_signed_on: partner.agreement_signed_on ?? '',
             status: partner.status, ended_on: partner.ended_on ?? '', forfeited: partner.forfeited, notes: partner.notes ?? '',
           }
@@ -66,6 +67,7 @@ export function PartnerDialog({ open, onOpenChange, partner, onSaved }: { open: 
           full_name: f.full_name, email: f.email, phone: f.phone, country: f.country, address: f.address,
           bank_name: f.bank_name, account_name: f.account_name, account_number: f.account_number,
           commission_rate: Number(f.commission_rate) || 20, commission_months: Number(f.commission_months) || 12,
+          ongoing_rate: f.ongoing_rate.trim() === '' || Number.isNaN(Number(f.ongoing_rate)) ? 12 : Number(f.ongoing_rate),
           conversion_window_months: Number(f.conversion_window_months) || 6,
           agreement_signed_on: f.agreement_signed_on || null, status: f.status,
           ended_on: f.status === 'ended' ? f.ended_on : null, forfeited: f.status === 'ended' && f.forfeited, notes: f.notes,
@@ -100,9 +102,10 @@ export function PartnerDialog({ open, onOpenChange, partner, onSaved }: { open: 
           <Field label="Account name" className="sm:col-span-2"><Input value={f.account_name} onChange={(e) => set('account_name', e.target.value)} /></Field>
 
           <p className="pt-2 text-sm font-semibold sm:col-span-2">Terms</p>
-          <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-            <Field label="Rate (%)"><Input inputMode="decimal" value={f.commission_rate} onChange={(e) => set('commission_rate', e.target.value)} /></Field>
-            <Field label="Months paid"><Input inputMode="numeric" value={f.commission_months} onChange={(e) => set('commission_months', e.target.value)} /></Field>
+          <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:grid-cols-4">
+            <Field label="First-year rate (%)"><Input inputMode="decimal" value={f.commission_rate} onChange={(e) => set('commission_rate', e.target.value)} /></Field>
+            <Field label="For (months)"><Input inputMode="numeric" value={f.commission_months} onChange={(e) => set('commission_months', e.target.value)} /></Field>
+            <Field label="Then (%)"><Input inputMode="decimal" value={f.ongoing_rate} onChange={(e) => set('ongoing_rate', e.target.value)} /></Field>
             <Field label="Must convert in (months)"><Input inputMode="numeric" value={f.conversion_window_months} onChange={(e) => set('conversion_window_months', e.target.value)} /></Field>
           </div>
           <Field label="Status">

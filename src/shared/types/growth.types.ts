@@ -506,7 +506,10 @@ export type PartnerRow = {
   account_name: string | null
   account_number: string | null
   commission_rate: number
+  /** Months from a firm's first payment that earn commission_rate. */
   commission_months: number
+  /** Rate on payments after commission_months, while the partnership is in force. */
+  ongoing_rate: number
   conversion_window_months: number
   agreement_signed_on: string | null
   status: PartnerStatus
@@ -570,6 +573,7 @@ export type CommissionLine = {
   rate: number
   commission: number
   first_paid_at: string
+  /** When the first-year rate ends and the ongoing rate starts. */
   period_ends_at: string
 }
 export type ReferredPayment = {

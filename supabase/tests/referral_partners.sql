@@ -1,4 +1,4 @@
--- Referral partners & commission (0226). TESTING ONLY — everything is rolled
+-- Referral partners & commission (0226, ongoing rate 0245). TESTING ONLY — everything is rolled
 -- back by the final raise. Run:
 --   npx -y supabase@latest db query --remote=<testing ref> --yes -f supabase/tests/referral_partners.sql
 -- Expect "RESULTS: ... failures=0".
@@ -47,12 +47,15 @@ begin
   perform set_config('role', 'authenticated', true);
 
   select count(*), sum(commission) into v_n, v_sum from growth.commission_lines(v_partner);
-  if v_n <> 2 or v_sum <> 20000 then fails := fails + 1; log := log || format(' window=%s/%s', v_n, v_sum); else log := log || ' window=ok'; end if;
+  -- 20% on the two first-year payments, 12% on the month-13 payment (0245)
+  if v_n <> 3 or v_sum <> 26000 then fails := fails + 1; log := log || format(' window=%s/%s', v_n, v_sum); else log := log || ' window=ok'; end if;
+  select count(*) into v_n from growth.commission_lines(v_partner) where payment_id = v_p3 and rate = 12 and commission = 6000;
+  if v_n <> 1 then fails := fails + 1; log := log || ' ongoing=MISSING'; else log := log || ' ongoing=ok'; end if;
 
   -- 4. refund -> clawback line
   perform growth.set_payment_refunded(v_p2, true);
   select count(*), sum(commission) into v_n, v_sum from growth.commission_lines(v_partner);
-  if v_n <> 3 or v_sum <> 10000 then fails := fails + 1; log := log || format(' clawback=%s/%s', v_n, v_sum); else log := log || ' clawback=ok'; end if;
+  if v_n <> 4 or v_sum <> 16000 then fails := fails + 1; log := log || format(' clawback=%s/%s', v_n, v_sum); else log := log || ' clawback=ok'; end if;
   perform growth.set_payment_refunded(v_p2, false);
 
   -- 5. cap of 15,000 and Enterprise rate 10%
@@ -61,7 +64,8 @@ begin
   if v_sum <> 15000 then fails := fails + 1; log := log || ' cap=' || v_sum; else log := log || ' cap=ok'; end if;
   update growth.referrals set commission_cap = null, commission_rate = 10 where id = v_ref;
   select sum(commission) into v_sum from growth.commission_lines(v_partner);
-  if v_sum <> 10000 then fails := fails + 1; log := log || ' rate=' || v_sum; else log := log || ' rate=ok'; end if;
+  -- Enterprise 10% applies to every payment (the ongoing rate is never higher)
+  if v_sum <> 15000 then fails := fails + 1; log := log || ' rate=' || v_sum; else log := log || ' rate=ok'; end if;
 
   -- 6. warning: existing customer
   insert into growth.firms (name) values ('Zz Test Customer Firm') returning id into v_firm;
@@ -70,8 +74,20 @@ begin
   select array_to_string(warnings, '|') into v_txt from growth.referrals where id = v_ref2;
   if v_txt not like '%paying customer%' then fails := fails + 1; log := log || ' warn=' || coalesce(v_txt, 'none'); else log := log || ' warn=ok'; end if;
 
-  -- 7. forfeited partner: nothing after ended_on
   update growth.referrals set commission_rate = null where id = v_ref;
+
+  -- 6b. no ongoing rate: first year only
+  update growth.partners set ongoing_rate = 0 where id = v_partner;
+  select count(*) into v_n from growth.commission_lines(v_partner);
+  if v_n <> 2 then fails := fails + 1; log := log || ' no_ongoing=' || v_n; else log := log || ' no_ongoing=ok'; end if;
+  update growth.partners set ongoing_rate = 12 where id = v_partner;
+
+  -- 6c. ended (not forfeited): first year still paid, ongoing stops at ended_on
+  update growth.partners set status = 'ended', ended_on = (now() - interval '5 days')::date where id = v_partner;
+  select count(*) into v_n from growth.commission_lines(v_partner);
+  if v_n <> 2 then fails := fails + 1; log := log || ' ended_ongoing=' || v_n; else log := log || ' ended_ongoing=ok'; end if;
+
+  -- 7. forfeited partner: nothing after ended_on
   update growth.partners set status = 'ended', ended_on = (now() - interval '5 days')::date, forfeited = true where id = v_partner;
   select count(*) into v_n from growth.commission_lines(v_partner);
   if v_n <> 1 then fails := fails + 1; log := log || ' forfeit=' || v_n; else log := log || ' forfeit=ok'; end if;

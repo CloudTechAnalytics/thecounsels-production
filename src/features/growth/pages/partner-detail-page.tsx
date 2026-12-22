@@ -38,7 +38,7 @@ import { copyText } from './partners-page'
 import { PARTNER_STATUS, PartnerDialog, PayoutDialog, RecordPaymentDialog, RegisterReferralDialog } from '../components/partner-dialogs'
 import { Field } from '../components/growth-ui'
 import { countryName } from '../lib/constants'
-import { minPayout, acknowledgeBy, buildStatement, conversionDeadline, monthLabel, partnerTotals, referralProgress, statementMonths } from '../lib/commission'
+import { minPayout, acknowledgeBy, buildStatement, conversionDeadline, monthLabel, partnerTotals, referralProgress, statementMonths, termsLabel } from '../lib/commission'
 import { printPartnerStatement } from '../lib/print-partner-statement'
 import { Tile } from './partners-page'
 
@@ -196,7 +196,7 @@ export function PartnerDetailPage() {
       </Link>
       <PageHeader
         title={partner.full_name}
-        description={`${Number(partner.commission_rate)}% for ${partner.commission_months} months · firms must start paying within ${partner.conversion_window_months} months`}
+        description={`${termsLabel(partner)} · firms must start paying within ${partner.conversion_window_months} months`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit</Button>
@@ -262,7 +262,8 @@ export function PartnerDetailPage() {
                           <div className={isPast(deadline) ? 'text-muted-foreground line-through' : ''}><p className="text-muted-foreground">Must pay by</p>{format(deadline, 'd MMM yyyy')}</div>
                         )}
                         {prog.firstPaidAt && <div><p className="text-muted-foreground">First paid</p>{d(prog.firstPaidAt)}</div>}
-                        {prog.periodEndsAt && <div><p className="text-muted-foreground">Commission ends</p>{d(prog.periodEndsAt)}</div>}
+                        {prog.periodEndsAt && Number(partner.ongoing_rate) > 0 && <div><p className="text-muted-foreground">{Number(partner.ongoing_rate)}% from</p>{d(prog.periodEndsAt)}</div>}
+                        {prog.periodEndsAt && !(Number(partner.ongoing_rate) > 0) && <div><p className="text-muted-foreground">Commission ends</p>{d(prog.periodEndsAt)}</div>}
                         {r.status === 'accepted' && <div><p className="text-muted-foreground">Earned</p><span className="font-semibold">{formatNaira(prog.earned, prog.currency)}</span></div>}
                         {r.status === 'accepted' && !r.lead?.organization_id && <div className="col-span-2 text-muted-foreground">Not signed up yet. When they do, link the lead to their sign-up.</div>}
                         {r.status === 'declined' && r.decline_reason && <div className="col-span-2 text-muted-foreground">{r.decline_reason}</div>}

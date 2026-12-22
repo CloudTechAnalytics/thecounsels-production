@@ -42,11 +42,11 @@ Deno.serve(async (req: Request) => {
   if (body.event === 'referral_decision' && body.referral_id) {
     const { data: r } = await g
       .from('referrals')
-      .select('status, decline_reason, registered_at, acknowledged_at, partner:partners(full_name, email, conversion_window_months), lead:leads(firm:firms(name))')
+      .select('status, decline_reason, registered_at, acknowledged_at, partner:partners(full_name, email, conversion_window_months, commission_rate, commission_months, ongoing_rate), lead:leads(firm:firms(name))')
       .eq('id', body.referral_id)
       .maybeSingle()
     if (!r) return json({ error: 'Referral not found' }, 404)
-    const p = r.partner as unknown as { full_name: string; email: string | null; conversion_window_months: number } | null
+    const p = r.partner as unknown as { full_name: string; email: string | null; conversion_window_months: number; commission_rate: number; commission_months: number; ongoing_rate: number } | null
     const firm = (r.lead as unknown as { firm: { name: string } | null } | null)?.firm?.name ?? 'the firm'
     if (r.status !== 'accepted' && r.status !== 'declined') return json({ ok: true, skipped: 'not decided yet' })
     to = p?.email ?? null
@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       lines = [
         `Dear ${first},`,
         `Your referral of <b>${esc(firm)}</b>, registered on ${sent}, has been <b>accepted</b> and recorded against your name.`,
-        `If ${esc(firm)} starts a paid subscription within ${p?.conversion_window_months ?? 6} months, you earn commission on what they pay in their first 12 months, as set out in the agreement. You will receive a statement each month.`,
+        `If ${esc(firm)} starts a paid subscription within ${p?.conversion_window_months ?? 6} months, you earn ${Number(p?.commission_rate ?? 20)}% of what they pay in their first ${p?.commission_months ?? 12} months${Number(p?.ongoing_rate ?? 0) > 0 ? `, then ${Number(p?.ongoing_rate)}% for as long as they keep paying while our agreement is in force` : ''}, as set out in the agreement. You will receive a statement each month.`,
         'Thank you for the introduction.',
       ]
     } else {
@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
       ]
     }
   } else if ((body.event === 'partner_welcome' || body.event === 'partner_link') && body.partner_id) {
-    const { data: p } = await g.from('partners').select('full_name, email, link_code, link_active, status, commission_rate, commission_months').eq('id', body.partner_id).maybeSingle()
+    const { data: p } = await g.from('partners').select('full_name, email, link_code, link_active, status, commission_rate, commission_months, ongoing_rate').eq('id', body.partner_id).maybeSingle()
     if (!p) return json({ error: 'Partner not found' }, 404)
     if (p.status !== 'active' || !p.link_active) return json({ error: 'The partner and their link must be active' }, 400)
     to = p.email
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
         : 'Here is your personal referral link.',
       `<b>Your referral link:</b> <a href="${link}">${link}</a>`,
       'Whenever you introduce a law firm, open the link on your phone and fill in the firm’s details. It takes about a minute, and every firm you send is recorded against your name and timed, so you are always credited first.',
-      `You earn ${Number(p.commission_rate)}% of what each firm you introduce pays in its first ${p.commission_months} months. Please keep this link to yourself: anyone using it registers referrals in your name.`,
+      `You earn ${Number(p.commission_rate)}% of what each firm you introduce pays in its first ${p.commission_months} months${Number(p.ongoing_rate ?? 0) > 0 ? `, then ${Number(p.ongoing_rate)}% of everything it pays after that while our agreement is in force` : ''}. Please keep this link to yourself: anyone using it registers referrals in your name.`,
       `Agreement: <a href="${site}/partner-docs/Referral-Partnership-Agreement.pdf">Referral Partnership Agreement (PDF)</a>`,
     ]
   } else {

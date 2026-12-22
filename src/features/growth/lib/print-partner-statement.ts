@@ -1,7 +1,7 @@
 import { formatNaira } from '@/shared/lib/format'
 import { esc, facts, letterhead, openPrintDocument, printDate, signatureBlock, type PrintFirm } from '@/shared/lib/print-document'
 import type { PartnerRow } from '@/shared/types/growth.types'
-import { minPayout, monthLabel, type Statement } from './commission'
+import { minPayout, monthLabel, termsLabel, type Statement } from './commission'
 
 /** The Counsel's own letterhead (CloudTech Analytics is the contracting company). */
 export function counselLetterhead(): PrintFirm {
@@ -59,7 +59,7 @@ export function printPartnerStatement(partner: PartnerRow, st: Statement, opts: 
       ${facts([
         ['Statement', esc(number)],
         ['Period', esc(monthLabel(st.month))],
-        ['Commission rate', `${Number(partner.commission_rate)}% for ${partner.commission_months} months`],
+        ['Commission rate', esc(termsLabel(partner))],
         ['Balance due', `<strong>${esc(money(Math.max(due, 0)))}</strong>`],
       ])}
     </section>
@@ -79,8 +79,8 @@ export function printPartnerStatement(partner: PartnerRow, st: Statement, opts: 
     </div>
     <div class="note">
       Commission is ${Number(partner.commission_rate)}% of subscription fees actually received from each referred firm in the
-      ${partner.commission_months} months from its first payment, excluding taxes, refunds and chargebacks (Referral Partnership
-      Agreement, clause 5).${carry ? ` The balance is below ${money(minPayout(st.currency))} and may be carried forward to the next statement (clause 8.3).` : ''}
+      ${partner.commission_months} months from its first payment${Number(partner.ongoing_rate) > 0 ? `, and ${Number(partner.ongoing_rate)}% of fees received after that while
+      this agreement is in force` : ''}, excluding taxes, refunds and chargebacks (Referral Partnership Agreement, clause 5).${carry ? ` The balance is below ${money(minPayout(st.currency))} and may be carried forward to the next statement (clause 8.3).` : ''}
       Please raise any query within 30 days of receiving this statement (clause 8.7).
     </div>
     <div class="sigs">${signatureBlock('For CloudTech Analytics', opts.preparedBy ?? 'John Adeleke', 'Founder & CEO')}</div>

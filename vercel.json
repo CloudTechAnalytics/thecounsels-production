@@ -35,6 +35,15 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/partner-docs/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ]
 }

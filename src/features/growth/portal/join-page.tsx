@@ -13,11 +13,12 @@ import { AGREEMENT_PDF, portalCall, type ApplyResult } from './portal-client'
 
 const TERMS: [string, string][] = [
   ['What you do', 'Introduce law firms and lawyers who could use The Counsel. We handle demos, sign-up, onboarding and support.'],
-  ['What you earn', '20% of the subscription fees each firm you introduce actually pays in its first 12 months, paid monthly with a statement.'],
+  ['What you earn', '20% of the subscription fees each firm you introduce actually pays in its first 12 months, then 12% of everything it pays after that, for as long as the firm keeps paying and our agreement is in force. Paid monthly with a statement.'],
+  ['For example', 'A firm on the Professional plan pays $249 a month (₦50,000 a month in Nigeria). You earn $49.80 (₦10,000) a month in its first year, then $29.88 (₦6,000) a month for every year after that. On Basic ($79 or ₦15,000) it is $15.80 (₦3,000) then $9.48 (₦1,800); on Business ($499 or ₦100,000) it is $99.80 (₦20,000) then $59.88 (₦12,000). You are paid in the currency the firm pays in.'],
   ['When a referral counts', 'You register the firm through your personal link before we are already talking to them, we accept it in writing within 5 business days, and the firm starts paying within 6 months.'],
   ['What is excluded', 'Free trials, taxes, refunds (commission on a refunded payment is taken back), your own or your family’s firm.'],
   ['Your obligations', 'Describe The Counsel accurately, make no promises or discounts on our behalf, keep our information confidential, and only share a firm’s details with its permission.'],
-  ['Duration', '12 months, renewable. Either side can end it with 30 days’ notice; commission already earned is still paid.'],
+  ['Duration', '12 months, renewable. Either side can end it with 30 days’ notice. Commission already earned is still paid, and you keep earning 20% for the rest of each firm’s first year; the ongoing 12% stops when the agreement ends.'],
 ]
 
 const blank = { full_name: '', email: '', phone: '', country: '', address: '', bank_name: '', account_name: '', account_number: '', signed_name: '', agree: false, website: '' }

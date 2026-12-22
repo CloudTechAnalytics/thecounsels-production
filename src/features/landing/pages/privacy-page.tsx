@@ -3,7 +3,7 @@ import { APP } from '@/shared/config/env'
 import { CounselMark } from '@/shared/components/counsel-mark'
 import { useSeo } from '@/shared/hooks/use-seo'
 
-const EFFECTIVE_DATE = 'August 20, 2026'
+const EFFECTIVE_DATE = 'December 22, 2026'
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
 const CONTACT_PHONE = '+234 813 386 0143'
 
@@ -212,10 +212,41 @@ export function PrivacyPage() {
         <Section n={9} title="Data Security">
           <p>
             We apply row-level security at the database layer so that one Organization's data is never
-            accessible to another Organization, encrypt data in transit, and restrict internal access to
+            accessible to another Organization, encrypt data in transit and at rest, and restrict internal access to
             what's needed to operate and support the Service. No method of transmission or storage is
             100% secure, and we cannot guarantee absolute security — but we treat Client Data with the
             confidentiality it warrants, per Section 7 of our Terms.
+          </p>
+          <p className="font-medium text-foreground">If a security incident happens</p>
+          <p>
+            If we become aware of a security incident that affects personal data or Client Data, we will:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              Act to contain it straight away, including ending affected sessions, resetting affected
+              credentials and blocking the access that was used.
+            </li>
+            <li>Investigate which Organizations, people and records were affected.</li>
+            <li>
+              Notify each affected Organization by email within 72 hours of confirming that its data was
+              involved, saying what happened, what data was affected, what we have done and what the
+              Organization should do. If we don't yet have every fact within 72 hours, we will send what we
+              know and follow up as more is confirmed.
+            </li>
+            <li>
+              Notify the relevant data protection regulator where the law requires us to, within the same
+              timeline.
+            </li>
+            <li>
+              Send each affected Organization a written report within 14 days of closing the incident,
+              covering the cause and the steps taken to stop it happening again.
+            </li>
+          </ul>
+          <p>
+            Each Organization controls the Client Data in its workspace and decides whether and how to tell
+            its own clients; we will give it the information it needs to do so. To report a suspected
+            incident, contact us using the details in Section 15 with &ldquo;Security&rdquo; in the subject
+            line.
           </p>
         </Section>
 

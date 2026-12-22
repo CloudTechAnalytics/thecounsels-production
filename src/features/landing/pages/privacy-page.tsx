@@ -5,6 +5,7 @@ import { useSeo } from '@/shared/hooks/use-seo'
 
 const EFFECTIVE_DATE = 'December 22, 2026'
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
+const SECURITY_EMAIL = 'security@thecounsels.org'
 const CONTACT_PHONE = '+234 813 386 0143'
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -245,8 +246,11 @@ export function PrivacyPage() {
           <p>
             Each Organization controls the Client Data in its workspace and decides whether and how to tell
             its own clients; we will give it the information it needs to do so. To report a suspected
-            incident, contact us using the details in Section 15 with &ldquo;Security&rdquo; in the subject
-            line.
+            incident or a security weakness, email{' '}
+            <a href={`mailto:${SECURITY_EMAIL}`} className="font-medium text-primary hover:underline">
+              {SECURITY_EMAIL}
+            </a>
+            .
           </p>
         </Section>
 
@@ -311,7 +315,11 @@ export function PrivacyPage() {
             <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
               {CONTACT_EMAIL}
             </a>{' '}
-            or {CONTACT_PHONE}.
+            or {CONTACT_PHONE}. To report a security incident, email{' '}
+            <a href={`mailto:${SECURITY_EMAIL}`} className="font-medium text-primary hover:underline">
+              {SECURITY_EMAIL}
+            </a>
+            .
           </p>
         </Section>
       </main>

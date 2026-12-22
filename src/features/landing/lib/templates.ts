@@ -22,6 +22,8 @@ export interface TemplateDoc {
   faqs: { q: string; a: string }[]
   /** The part of The Counsel that replaces this template. */
   product: { pitch: string; to: string; label: string }
+  /** Optional link to a longer blog guide, shown under "How to use it". */
+  readMore?: { to: string; label: string }
 }
 
 export const TEMPLATES: TemplateDoc[] = [
@@ -421,6 +423,7 @@ export const TEMPLATES: TemplateDoc[] = [
       { q: 'What does a red balance mean?', a: 'That client’s balance has gone below zero, meaning their account has paid out more than it received. Put the money back from the firm’s own funds straight away and find out how it happened.' },
       { q: 'Can I keep all clients in one sheet?', a: 'You can, but one sheet per client makes it much harder to overdraw a client by mistake. Your trust register is the place for every entry across all clients.' },
     ],
+    readMore: { to: '/blog/how-to-reconcile-a-trust-account', label: 'Read the step-by-step guide to three-way reconciliation' },
     product: {
       pitch: 'The Counsel has trust accounting built in: it refuses any payment that would overdraw a client, keeps every client’s ledger for you, lets you pay invoices straight from trust, and reconciles in one click.',
       to: '/trust-accounting-software',

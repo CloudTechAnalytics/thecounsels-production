@@ -98,7 +98,8 @@ export function TrustAccountingSoftwarePage() {
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             Trust account rules differ by country and by state, from your state bar’s rules of professional conduct in the United States to
             the SRA Accounts Rules in England and Wales. The Counsel enforces the core principles that all of them share: separate client
-            money, never overdraw a client, keep complete records and reconcile regularly.
+            money, never overdraw a client, keep complete records and reconcile regularly. For a walkthrough, read our guide on{' '}
+            <Link to="/blog/how-to-reconcile-a-trust-account" className="text-primary hover:underline">how to do a three-way reconciliation, step by step</Link>.
           </p>
         </section>
 

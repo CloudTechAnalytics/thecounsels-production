@@ -190,6 +190,11 @@ export function TemplatePage() {
                   </li>
                 ))}
               </StaggerGrid>
+              {t.readMore && (
+                <Link to={t.readMore.to} className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline sm:text-base">
+                  {t.readMore.label} <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
             </div>
           </div>
         </section>

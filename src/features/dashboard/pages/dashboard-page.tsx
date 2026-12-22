@@ -220,7 +220,7 @@ export function DashboardPage() {
           onCustomFromChange={dateRange.setCustomFrom}
           onCustomToChange={dateRange.setCustomTo}
         />
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {canFinancials ? <PerformanceCard range={dateRange.range} className="lg:col-span-2" /> : <BillableHoursCard range={dateRange.range} />}
           {hrFunds ? <SpendingCard /> : <InsightsCard organizationId={activeOrgId} financial={canFinancials} />}
         </div>
@@ -231,7 +231,7 @@ export function DashboardPage() {
       {hasFeature('hr_module') && hasFeature('appraisals') && <AppraisalsNotice />}
 
       {/* What needs doing, what's coming, what the data says */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <PendingActionsCard overdueInvoices={canFinancials ? s?.overdueCount : undefined} />
         <UpcomingHearingsCard branchId={branchScope.selectedBranchId} />
         {hrFunds ? <InsightsCard organizationId={activeOrgId} financial={canFinancials} /> : <RecentActivityFeed className="" limit={6} />}
@@ -242,7 +242,7 @@ export function DashboardPage() {
       </div>
 
       {/* Recently updated matters + firm activity, side by side */}
-      <div className={cn('mt-6 grid gap-6', hrFunds && 'lg:grid-cols-2')}>
+      <div className={cn('mt-6 grid grid-cols-1 gap-6', hrFunds && 'lg:grid-cols-2')}>
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>

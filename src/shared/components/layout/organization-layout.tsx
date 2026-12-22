@@ -50,7 +50,7 @@ export function OrganizationLayout() {
   const hasWorkspace = (memberships.length > 0 || Boolean(supportOrgId)) && Boolean(activeOrgId)
 
   return (
-    <div className="flex h-full min-h-screen bg-background">
+    <div className="flex min-h-full bg-background lg:h-full">
       <div className="relative hidden shrink-0 lg:block">
         <Sidebar collapsed={collapsed} />
         <SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />
@@ -97,8 +97,10 @@ export function OrganizationLayout() {
          * screen edge instead of the table's own scroll container
          * engaging. */}
         {/* Bottom padding on phones keeps the last row clear of the tab bar
-         * (4rem) and the iPhone home indicator. */}
-        <main className="min-w-0 flex-1 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+         * (4rem) and the iPhone home indicator. On phones the page itself
+         * scrolls (main only becomes the scroll box on desktop): an inner
+         * scroll box gets stuck in iPhone home-screen apps. */}
+        <main className="min-w-0 flex-1 lg:overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
           <InstallAppBanner />
           <div className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {hasWorkspace ? <Outlet /> : <NoOrganizationState />}

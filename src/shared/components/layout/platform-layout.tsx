@@ -41,7 +41,7 @@ export function PlatformLayout() {
   const fullAdmin = isFullPlatformAdmin(profile?.platform_role)
 
   return (
-    <div className="flex h-full min-h-screen bg-background">
+    <div className="flex min-h-full bg-background lg:h-full">
       <div className="relative hidden shrink-0 lg:block">
         <PlatformSidebar collapsed={collapsed} />
         <SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />
@@ -92,7 +92,7 @@ export function PlatformLayout() {
         {/* min-w-0 is load-bearing — see organization-layout.tsx's own
          * comment for why (this is the exact page the real bug was
          * reported on: the Platform Console's Organizations table). */}
-        <main className="min-w-0 flex-1 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <main className="min-w-0 flex-1 lg:overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
           <div className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <PlatformAreaGuard />
           </div>

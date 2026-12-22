@@ -28,7 +28,7 @@ export function HrLayout() {
   useClearSectionOnVisit()
 
   return (
-    <div className="flex h-full min-h-screen bg-background">
+    <div className="flex min-h-full bg-background lg:h-full">
       <div className="relative hidden shrink-0 lg:block">
         <HrSidebar collapsed={collapsed} />
         <SidebarCollapseToggle collapsed={collapsed} onToggle={toggleCollapsed} />
@@ -61,7 +61,7 @@ export function HrLayout() {
         <Topbar onOpenSidebar={() => setMobileOpen(true)} />
         {/* min-w-0 is load-bearing — see organization-layout.tsx's own
          * comment for why. */}
-        <main className="min-w-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+        <main className="min-w-0 flex-1 lg:overflow-y-auto pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <Outlet />
           </div>

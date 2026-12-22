@@ -311,7 +311,7 @@ export function NotificationsPage() {
         description={seesFirmWide ? 'Everything relevant to you and your firm, in one place.' : 'Everything relevant to you, in one place.'}
       />
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="lg:col-span-2"><RemindersCard /></div>
         <div className="space-y-4 lg:col-span-3">
           <div className="flex gap-1 border-b border-border">

@@ -89,7 +89,7 @@ export function TimeSeriesChart<T extends TimeSeriesPoint>({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full touch-none"
+        className="h-auto w-full touch-pan-y"
         style={{ height }}
         preserveAspectRatio="none"
         onPointerMove={(e) => setFromClientX(e.clientX)}

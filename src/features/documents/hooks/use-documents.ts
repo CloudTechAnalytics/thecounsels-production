@@ -64,3 +64,28 @@ export function useDeleteOrgDocument(organizationId: string | null) {
     onSuccess: (_d, doc) => invalidate(doc.matter_id),
   })
 }
+
+/** Documents in the recycle bin that the current user can see. */
+export function useDocumentBin(organizationId: string | null) {
+  return useQuery({
+    queryKey: ['org-documents', organizationId, 'bin'],
+    enabled: Boolean(organizationId),
+    queryFn: () => documentsService.listBin(organizationId!),
+  })
+}
+
+export function useRestoreDocument(organizationId: string | null) {
+  const invalidate = useInvalidate(organizationId)
+  return useMutation({
+    mutationFn: (doc: { id: string; matter_id: string | null }) => documentsService.restore(doc.id),
+    onSuccess: (_d, doc) => invalidate(doc.matter_id),
+  })
+}
+
+export function usePurgeDocument(organizationId: string | null) {
+  const invalidate = useInvalidate(organizationId)
+  return useMutation({
+    mutationFn: (doc: { id: string; matter_id: string | null }) => documentsService.purge(doc.id),
+    onSuccess: (_d, doc) => invalidate(doc.matter_id),
+  })
+}

@@ -1,11 +1,11 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
-import { Search, UploadCloud, FileText, FolderOpen, FolderUp, FileSignature } from 'lucide-react'
+import { Search, UploadCloud, FileText, FolderOpen, FolderUp, FileSignature, Trash2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { useMatters } from '@/features/matters/hooks/use-matters'
-import { useDocuments, useDeleteOrgDocument, useDocumentCategories } from '@/features/documents/hooks/use-documents'
+import { useDocuments, useDeleteOrgDocument, useRestoreDocument, useDocumentCategories } from '@/features/documents/hooks/use-documents'
 import { DocumentUploadDialog } from '@/features/documents/components/document-upload-dialog'
 import { DocumentActionsMenu } from '@/features/documents/components/document-actions-menu'
 import { DocumentRenameDialog } from '@/features/documents/components/document-rename-dialog'
@@ -41,6 +41,7 @@ export function DocumentsPage() {
     return [...DOCUMENT_CATEGORIES, ...extra]
   }, [usedCategories])
   const del = useDeleteOrgDocument(activeOrgId)
+  const restore = useRestoreDocument(activeOrgId)
 
   const [uploadOpen, setUploadOpen] = React.useState(false)
   const [viewing, setViewing] = React.useState<DocumentWithMatter | null>(null)
@@ -80,6 +81,9 @@ export function DocumentsPage() {
             />
             <Button variant="outline" asChild>
               <Link to="/documents/templates"><FileSignature className="h-4 w-4" /> Templates</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/documents/bin"><Trash2 className="h-4 w-4" /> Recycle bin</Link>
             </Button>
             {canUpload && (
               <Button variant="outline" asChild>
@@ -224,16 +228,16 @@ export function DocumentsPage() {
       <ConfirmDialog
         open={Boolean(toDelete)}
         onOpenChange={(o) => !o && setToDelete(null)}
-        title="Delete document"
+        title="Move to recycle bin"
         destructive
-        confirmLabel="Delete"
+        confirmLabel="Move to bin"
         loading={del.isPending}
-        description={<>This permanently removes <strong>{toDelete?.display_name}</strong> from storage.</>}
+        description={<><strong>{toDelete?.display_name}</strong> will move to the recycle bin. You can restore it from Documents → Recycle bin for 30 days.</>}
         onConfirm={async () => {
           if (!toDelete) return
           try {
             await del.mutateAsync(toDelete)
-            toast.success('Document deleted')
+            { const d = toDelete; toast.success('Moved to the recycle bin', { description: 'You can restore it for 30 days.', action: { label: 'Undo', onClick: () => restore.mutate(d, { onSuccess: () => toast.success('Document restored') }) } }) }
             setToDelete(null)
           } catch (err) {
             toast.error('Could not delete', { description: err instanceof Error ? err.message : undefined })

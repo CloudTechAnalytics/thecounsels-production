@@ -4,7 +4,7 @@ import { UploadCloud, FileText, Loader2, FileSignature } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
-import { useDocuments, useUploadDocuments, useDeleteOrgDocument } from '@/features/documents/hooks/use-documents'
+import { useDocuments, useUploadDocuments, useDeleteOrgDocument, useRestoreDocument } from '@/features/documents/hooks/use-documents'
 import { DocumentActionsMenu } from '@/features/documents/components/document-actions-menu'
 import { DocumentRenameDialog } from '@/features/documents/components/document-rename-dialog'
 import { DocumentViewer } from '@/features/matters/components/document-viewer'
@@ -24,6 +24,7 @@ export function DocumentsPanel({ matterId, readOnly = false }: { matterId: strin
   const { data, isLoading } = useDocuments(activeOrgId, { matterId })
   const upload = useUploadDocuments(activeOrgId, profile?.id ?? null)
   const del = useDeleteOrgDocument(activeOrgId)
+  const restore = useRestoreDocument(activeOrgId)
 
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = React.useState(false)
@@ -147,16 +148,16 @@ export function DocumentsPanel({ matterId, readOnly = false }: { matterId: strin
       <ConfirmDialog
         open={Boolean(toDelete)}
         onOpenChange={(o) => !o && setToDelete(null)}
-        title="Delete document"
+        title="Move to recycle bin"
         destructive
-        confirmLabel="Delete"
+        confirmLabel="Move to bin"
         loading={del.isPending}
-        description={<>This permanently removes <strong>{toDelete?.display_name}</strong> from storage.</>}
+        description={<><strong>{toDelete?.display_name}</strong> will move to the recycle bin. You can restore it from Documents → Recycle bin for 30 days.</>}
         onConfirm={async () => {
           if (!toDelete) return
           try {
             await del.mutateAsync(toDelete)
-            toast.success('Document deleted')
+            { const d = toDelete; toast.success('Moved to the recycle bin', { description: 'You can restore it for 30 days.', action: { label: 'Undo', onClick: () => restore.mutate(d, { onSuccess: () => toast.success('Document restored') }) } }) }
             setToDelete(null)
           } catch (err) {
             toast.error('Could not delete', { description: err instanceof Error ? err.message : undefined })

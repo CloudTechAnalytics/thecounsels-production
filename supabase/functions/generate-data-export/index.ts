@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
       admin.from('hearings').select('*').eq('organization_id', organizationId),
       admin.from('appointments').select('*').eq('organization_id', organizationId),
       admin.from('matter_notes').select('*').eq('organization_id', organizationId),
-      admin.from('documents').select('*').eq('organization_id', organizationId),
+      admin.from('documents').select('*').eq('organization_id', organizationId).is('deleted_at', null),
       admin.from('invoices').select('*').eq('organization_id', organizationId),
       admin.from('invoice_items').select('*').eq('organization_id', organizationId),
       admin.from('payments').select('*').eq('organization_id', organizationId),

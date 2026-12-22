@@ -1,6 +1,6 @@
 import { supabase } from '@/shared/lib/supabase'
 import { fetchAllRows } from '@/shared/lib/fetch-all'
-import type { DocumentRow, Matter, Profile } from '@/shared/types/database.types'
+import type { Database, DocumentRow, Matter, Profile } from '@/shared/types/database.types'
 import { storageQuotaService, storageLimitMessage } from '@/shared/services/storage-quota.service'
 import { formatStorage } from '@/shared/lib/format'
 
@@ -24,6 +24,8 @@ export interface DocumentWithMatter extends DocumentRow {
   matter: Pick<Matter, 'id' | 'title' | 'matter_number'> | null
   uploaded_by_profile: Pick<Profile, 'id' | 'full_name'> | null
 }
+
+export type BinDocument = Database['public']['Functions']['list_document_bin']['Returns'][number]
 
 export interface DocumentFilters {
   search?: string
@@ -170,16 +172,27 @@ export const documentsService = {
     return data.signedUrl
   },
 
+  /** "Delete" moves the document to the recycle bin; it can be restored for 30 days. */
   async remove(doc: DocumentRow): Promise<void> {
-    await supabase.storage.from(BUCKET).remove([doc.storage_path])
-    const { error } = await supabase.from('documents').delete().eq('id', doc.id)
+    const { error } = await supabase.rpc('trash_document', { p_id: doc.id })
     if (error) throw error
-    await supabase.rpc('log_audit', {
-      p_org: doc.organization_id,
-      p_action: 'document.deleted',
-      p_entity_type: 'document',
-      p_entity_id: doc.id,
-      p_summary: `Deleted ${doc.display_name}`,
-    })
+  },
+
+  async listBin(organizationId: string): Promise<BinDocument[]> {
+    const { data, error } = await supabase.rpc('list_document_bin', { p_org: organizationId })
+    if (error) throw error
+    return (data ?? []) as BinDocument[]
+  },
+
+  async restore(id: string): Promise<void> {
+    const { error } = await supabase.rpc('restore_document', { p_id: id })
+    if (error) throw error
+  },
+
+  /** Delete forever: the row goes first, then the file. */
+  async purge(id: string): Promise<void> {
+    const { data: path, error } = await supabase.rpc('purge_document', { p_id: id })
+    if (error) throw error
+    if (path) await supabase.storage.from(BUCKET).remove([path as string])
   },
 }

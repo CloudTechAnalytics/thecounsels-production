@@ -4,7 +4,7 @@ import { Download, ExternalLink, Printer, Pencil, Trash2, FileText, Loader2 } fr
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { documentsService, type DocumentWithMatter } from '@/features/documents/services/documents.service'
-import { useDeleteOrgDocument } from '@/features/documents/hooks/use-documents'
+import { useDeleteOrgDocument, useRestoreDocument } from '@/features/documents/hooks/use-documents'
 import { DocumentRenameDialog } from '@/features/documents/components/document-rename-dialog'
 import { Button } from '@/shared/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
@@ -38,6 +38,7 @@ export function DocumentViewer({
   const { activeOrgId } = useAuth()
   const { has } = usePermissions()
   const del = useDeleteOrgDocument(activeOrgId)
+  const restore = useRestoreDocument(activeOrgId)
 
   const [url, setUrl] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(false)
@@ -171,16 +172,16 @@ export function DocumentViewer({
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            title="Delete document"
+            title="Move to recycle bin"
             destructive
-            confirmLabel="Delete"
+            confirmLabel="Move to bin"
             loading={del.isPending}
-            description={<>This permanently removes <strong>{doc?.display_name}</strong> from storage.</>}
+            description={<><strong>{doc?.display_name}</strong> will move to the recycle bin. You can restore it from Documents → Recycle bin for 30 days.</>}
             onConfirm={async () => {
               if (!doc) return
               try {
                 await del.mutateAsync(doc)
-                toast.success('Document deleted')
+                { const d = doc; toast.success('Moved to the recycle bin', { description: 'You can restore it for 30 days.', action: { label: 'Undo', onClick: () => restore.mutate(d, { onSuccess: () => toast.success('Document restored') }) } }) }
                 setConfirmDelete(false)
                 onOpenChange(false)
               } catch (err) {

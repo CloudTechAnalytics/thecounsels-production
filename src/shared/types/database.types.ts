@@ -2663,6 +2663,8 @@ export interface Database {
           uploaded_by: string | null
           created_at: string
           branch_id: string | null
+          deleted_at: string | null
+          deleted_by: string | null
         }
         Insert: {
           id?: string
@@ -3362,6 +3364,27 @@ export interface Database {
     }
     Views: { [_ in never]: never }
     Functions: {
+      trash_document: { Args: { p_id: string }; Returns: undefined }
+      restore_document: { Args: { p_id: string }; Returns: undefined }
+      purge_document: { Args: { p_id: string }; Returns: string }
+      list_document_bin: {
+        Args: { p_org: string }
+        Returns: {
+          id: string
+          display_name: string
+          category: string | null
+          size_bytes: number | null
+          mime_type: string | null
+          storage_path: string
+          matter_id: string | null
+          matter_number: string | null
+          matter_title: string | null
+          deleted_at: string
+          deleted_by_name: string | null
+          purge_on: string
+          can_restore: boolean
+        }[]
+      }
       trust_save_account: {
         Args: { p_org: string; p_id: string | null; p_name: string; p_kind: string; p_bank_name: string | null; p_account_last4: string | null; p_opened_on: string | null; p_notes: string | null; p_is_active?: boolean }
         Returns: string

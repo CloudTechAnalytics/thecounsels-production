@@ -14,7 +14,10 @@ import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
 import { useSidebarCollapsed } from '@/shared/hooks/use-sidebar-collapsed'
 import { useAuth } from '@/features/auth/context/auth-provider'
-import { platformHomeFor } from '@/app/platform-navigation'
+import { PLATFORM_NAVIGATION, platformHomeFor } from '@/app/platform-navigation'
+import { useMarkPlatformNavSeen } from '@/features/platform/components/nav-new-badge'
+
+const NAV_ITEMS = PLATFORM_NAVIGATION.flatMap((s) => s.items)
 import { isFullPlatformAdmin, platformCanOpen } from '@/features/platform/lib/platform-access'
 
 /** Limited platform roles (Sales, Support…) only open their own pages; the
@@ -39,6 +42,7 @@ export function PlatformLayout() {
   const [collapsed, toggleCollapsed] = useSidebarCollapsed('counsel.platform_sidebar_collapsed')
   const { profile } = useAuth()
   const fullAdmin = isFullPlatformAdmin(profile?.platform_role)
+  useMarkPlatformNavSeen(NAV_ITEMS)
 
   return (
     <div className="flex min-h-full bg-background lg:h-full">

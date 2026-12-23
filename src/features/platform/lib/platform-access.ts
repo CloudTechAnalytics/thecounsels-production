@@ -83,6 +83,9 @@ export function areaForPath(pathname: string): PlatformArea | undefined {
 /** Can this role open this Platform console URL? */
 export function platformCanOpen(role: string | null | undefined, pathname: string): boolean {
   if (isFullPlatformAdmin(role)) return true
+  // Personal pages (/settings = Profile & Settings, /support) borrow the
+  // Platform shell but aren't console pages — every role may open them.
+  if (!/^\/platform(\/|$)/.test(pathname)) return true
   // A message to a firm lives under /organizations/:id/message — support's job.
   if (/^\/platform\/organizations\/[^/]+\/message\/?$/.test(pathname)) return platformCan(role, 'support') || platformCan(role, 'organizations')
   return platformCan(role, areaForPath(pathname))

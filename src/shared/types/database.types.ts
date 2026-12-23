@@ -3571,6 +3571,14 @@ export interface Database {
         }
         Returns: Database['public']['Tables']['subscriptions']['Row']
       }
+      platform_nav_counts: {
+        Args: Record<string, never>
+        Returns: Record<string, number>
+      }
+      platform_nav_mark_seen: {
+        Args: { p_key: string }
+        Returns: undefined
+      }
       platform_payments: {
         Args: { p_limit?: number }
         Returns: {

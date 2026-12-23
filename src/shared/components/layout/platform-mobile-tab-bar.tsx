@@ -6,12 +6,13 @@ import { platformNavFor } from '@/app/platform-navigation'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { platformCan } from '@/features/platform/lib/platform-access'
 import { cn } from '@/shared/lib/utils'
+import { NavNewBadge } from '@/features/platform/components/nav-new-badge'
 
 /** The Platform console's daily-use screens on a phone are the sales ones. */
-const TABS: { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: ComponentType }[] = [
+const TABS: { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: ComponentType; newKey?: string }[] = [
   { to: '/platform/growth', label: 'Sales', icon: Gauge, end: true },
-  { to: '/platform/growth/calls', label: 'Calls', icon: PhoneCall },
-  { to: '/platform/growth/pipeline', label: 'Pipeline', icon: KanbanSquare },
+  { to: '/platform/growth/calls', label: 'Calls', icon: PhoneCall, newKey: 'calls' },
+  { to: '/platform/growth/pipeline', label: 'Pipeline', icon: KanbanSquare, newKey: 'pipeline' },
   { to: '/platform/growth/followups', label: 'Follow-ups', icon: CalendarClock, badge: GrowthFollowupsNavBadge },
 ]
 
@@ -24,7 +25,7 @@ export function PlatformMobileTabBar({ onMore }: { onMore: () => void }) {
   // Sales screens when the role has them; otherwise the role's own first pages.
   const tabs = platformCan(role, 'growth')
     ? TABS
-    : platformNavFor(role).flatMap((s) => s.items).slice(0, 4).map(({ to, label, icon, end, badge }) => ({ to, label, icon, end, badge }))
+    : platformNavFor(role).flatMap((s) => s.items).slice(0, 4).map(({ to, label, icon, end, badge, newKey }) => ({ to, label, icon, end, badge, newKey }))
   return (
     <nav
       aria-label="Main"
@@ -50,6 +51,11 @@ export function PlatformMobileTabBar({ onMore }: { onMore: () => void }) {
                     {item.badge && (
                       <span className="absolute -right-1 -top-1 [&>span]:ml-0">
                         <item.badge />
+                      </span>
+                    )}
+                    {!item.badge && item.newKey && !isActive && (
+                      <span className="absolute -right-1 -top-1 [&>span]:ml-0">
+                        <NavNewBadge navKey={item.newKey} />
                       </span>
                     )}
                   </span>

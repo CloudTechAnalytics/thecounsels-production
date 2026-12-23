@@ -3,6 +3,7 @@ import { Cloud } from 'lucide-react'
 import { platformNavFor } from '@/app/platform-navigation'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { cn } from '@/shared/lib/utils'
+import { NavNewBadge } from '@/features/platform/components/nav-new-badge'
 
 export function PlatformSidebar({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
   const { profile } = useAuth()
@@ -39,7 +40,7 @@ export function PlatformSidebar({ onNavigate, collapsed = false }: { onNavigate?
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors',
+                        'group relative flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors',
                         collapsed ? 'justify-center px-2' : 'px-3',
                         isActive
                           ? 'bg-sidebar-hover text-sidebar-foreground'
@@ -57,6 +58,12 @@ export function PlatformSidebar({ onNavigate, collapsed = false }: { onNavigate?
                         />
                         {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                         {!collapsed && item.badge && <item.badge />}
+                        {!collapsed && item.newKey && !isActive && <NavNewBadge navKey={item.newKey} />}
+                        {collapsed && item.newKey && !isActive && (
+                          <span className="absolute right-1 top-1 [&>span]:ml-0 [&>span]:h-3.5 [&>span]:min-w-3.5 [&>span]:text-[9px]">
+                            <NavNewBadge navKey={item.newKey} />
+                          </span>
+                        )}
                       </>
                     )}
                   </NavLink>

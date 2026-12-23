@@ -42,6 +42,8 @@ export interface PlatformNavItem {
   end?: boolean
   /** Rendered after the label, e.g. a "needs a reply" count. */
   badge?: ComponentType
+  /** "New since you last looked" number (migration 0250 platform_nav_keys). */
+  newKey?: string
   /** Which limited roles see it (platform-access.ts). Unset = owner/admin only. */
   area?: PlatformArea
 }
@@ -59,9 +61,9 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
   {
     heading: 'Tenancy',
     items: [
-      { label: 'Organizations', to: '/platform/organizations', icon: Building2, area: 'organizations' },
-      { label: 'Organization Users', to: '/platform/organization-users', icon: UsersRound, area: 'organizations' },
-      { label: 'Subscriptions', to: '/platform/subscriptions', icon: CreditCard, area: 'subscriptions' },
+      { label: 'Organizations', to: '/platform/organizations', newKey: 'organizations', icon: Building2, area: 'organizations' },
+      { label: 'Organization Users', to: '/platform/organization-users', newKey: 'organization-users', icon: UsersRound, area: 'organizations' },
+      { label: 'Subscriptions', to: '/platform/subscriptions', newKey: 'subscriptions', icon: CreditCard, area: 'subscriptions' },
     ],
   },
   {
@@ -69,26 +71,26 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
     heading: 'Sales & Growth',
     items: [
       { label: 'Growth Overview', to: '/platform/growth', icon: Gauge, end: true, area: 'growth' },
-      { label: 'Lead Pipeline', to: '/platform/growth/pipeline', icon: KanbanSquare, area: 'growth' },
-      { label: 'Firms & Contacts', to: '/platform/growth/firms', icon: Contact, area: 'growth' },
+      { label: 'Lead Pipeline', to: '/platform/growth/pipeline', newKey: 'pipeline', icon: KanbanSquare, area: 'growth' },
+      { label: 'Firms & Contacts', to: '/platform/growth/firms', newKey: 'firms', icon: Contact, area: 'growth' },
       { label: 'Follow-ups', to: '/platform/growth/followups', icon: CalendarClock, badge: GrowthFollowupsNavBadge, area: 'growth' },
-      { label: 'Calls', to: '/platform/growth/calls', icon: PhoneCall, area: 'growth' },
-      { label: 'Sequences', to: '/platform/growth/sequences', icon: ListOrdered, area: 'growth' },
-      { label: 'Campaigns', to: '/platform/growth/campaigns', icon: Megaphone, area: 'growth' },
+      { label: 'Calls', to: '/platform/growth/calls', newKey: 'calls', icon: PhoneCall, area: 'growth' },
+      { label: 'Sequences', to: '/platform/growth/sequences', newKey: 'sequences', icon: ListOrdered, area: 'growth' },
+      { label: 'Campaigns', to: '/platform/growth/campaigns', newKey: 'campaigns', icon: Megaphone, area: 'growth' },
       { label: 'Conversations', to: '/platform/growth/conversations', icon: MessagesSquare, badge: GrowthChatsNavBadge, area: 'growth' },
-      { label: 'Demo Bookings', to: '/platform/growth/demos', icon: Presentation, area: 'growth' },
+      { label: 'Demo Bookings', to: '/platform/growth/demos', newKey: 'demos', icon: Presentation, area: 'growth' },
       { label: 'AI Sales Assistant', to: '/platform/growth/assistant', icon: Sparkles, area: 'growth' },
-      { label: 'Knowledge Base', to: '/platform/growth/knowledge', icon: BookOpen, area: 'growth' },
+      { label: 'Knowledge Base', to: '/platform/growth/knowledge', newKey: 'knowledge', icon: BookOpen, area: 'growth' },
       { label: 'Growth Reports', to: '/platform/growth/reports', icon: FileBarChart, area: 'growth' },
       // Bank details and commission: owner / administrator only (no area).
-      { label: 'Referral Partners', to: '/platform/growth/partners', icon: Handshake },
+      { label: 'Referral Partners', to: '/platform/growth/partners', newKey: 'partners', icon: Handshake },
       { label: 'Growth Settings', to: '/platform/growth/settings', icon: SlidersHorizontal },
     ],
   },
   {
     heading: 'Revenue',
     items: [
-      { label: 'Billing & Payments', to: '/platform/billing', icon: Receipt, area: 'billing' },
+      { label: 'Billing & Payments', to: '/platform/billing', newKey: 'billing', icon: Receipt, area: 'billing' },
       { label: 'Revenue Analytics', to: '/platform/revenue', icon: LineChart, area: 'revenue' },
       { label: 'Platform Analytics', to: '/platform/analytics', icon: BarChart3 },
     ],
@@ -98,8 +100,8 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
     items: [
       { label: 'Tasks', to: '/platform/tasks', icon: ClipboardList, badge: TeamTasksNavBadge, area: 'tasks' },
       { label: 'Support & Messages', to: '/platform/tickets', icon: LifeBuoy, badge: SupportNeedsReplyNavBadge, area: 'support' },
-      { label: 'Audit Logs', to: '/platform/audit', icon: ScrollText, area: 'audit' },
-      { label: 'Error Logs', to: '/platform/errors', icon: Bug, area: 'errors' },
+      { label: 'Audit Logs', to: '/platform/audit', newKey: 'audit', icon: ScrollText, area: 'audit' },
+      { label: 'Error Logs', to: '/platform/errors', newKey: 'errors', icon: Bug, area: 'errors' },
       { label: 'System Health', to: '/platform/health', icon: Activity, area: 'health' },
     ],
   },

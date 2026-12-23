@@ -23,27 +23,84 @@ const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`)
 
 export type WhatsAppTemplateKey = 'asked' | 'intro' | 'followup' | 'own'
 
-/** Ready-made WhatsApp messages. Plain, short, global copy; the link is fine on WhatsApp. */
-export const WHATSAPP_TEMPLATES: { key: WhatsAppTemplateKey; label: string; text: (v: { first: string; me: string; firm: string }) => string }[] = [
+/** A short video that works on a phone (Ad A "Your law firm runs on group chats?"). */
+const WA_VIDEO = 'https://youtube.com/shorts/2nW8erOckMA'
+
+/** "Good morning/afternoon/evening" by the sender's clock. */
+function greeting(now = new Date()): string {
+  const h = now.getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+/** The next two working days, e.g. ["Thursday", "Friday"] (never today). */
+export function nextTwoWorkdays(now = new Date()): [string, string] {
+  const out: string[] = []
+  const d = new Date(now)
+  while (out.length < 2) {
+    d.setDate(d.getDate() + 1)
+    const day = d.getDay()
+    if (day !== 0 && day !== 6) out.push(d.toLocaleDateString('en-US', { weekday: 'long' }))
+  }
+  return [out[0], out[1]]
+}
+
+type TemplateVars = { first: string; me: string; firm: string }
+
+/**
+ * Ready-made WhatsApp messages. Each one says what problem goes away, gives
+ * something to look at on a phone, and ends with a question that takes one
+ * word to answer (two set times). Only real features; global copy.
+ */
+export const WHATSAPP_TEMPLATES: { key: WhatsAppTemplateKey; label: string; text: (v: TemplateVars) => string }[] = [
   {
     key: 'asked',
     label: 'They asked for WhatsApp',
-    text: ({ first, me, firm }) =>
-      `Hello ${first}, this is ${me} from The Counsel. Thank you for your time earlier. As you asked, here are the details on WhatsApp.\n\nThe Counsel is software that runs a law firm from one place: matters, court dates, clients, documents, billing and staff, on the computer and on the phone.\n\n${firm} can try it free for 30 days: https://www.thecounsels.org\n\nWould a short walkthrough this week suit you?`,
+    text: ({ first, me, firm }) => {
+      const [a, b] = nextTwoWorkdays()
+      return [
+        `${greeting()} ${first},`,
+        `This is ${me} from The Counsel. Thank you for speaking with me earlier. As promised, here are the details.`,
+        `The Counsel is practice management software for law firms. With it, ${firm} gets:`,
+        [
+          '• Every matter in one place, with its client, documents, deadlines and status',
+          '• One firm calendar for court dates, with reminders by email and WhatsApp before each hearing',
+          '• Time recorded as the work is done, approved, and turned into invoices',
+          '• Tasks with an owner and a due date, so nobody has to chase',
+          '• It works on the computer and on the phone',
+        ].join('\n'),
+        `It is one price for the whole firm, not per lawyer, and you can try it free for 30 days: https://www.thecounsels.org`,
+        `Here is a 2-minute look: ${WA_VIDEO}`,
+        `I'd be glad to walk you through it in 15 minutes. Would ${a} at 11am or ${b} at 2pm suit you?`,
+      ].join('\n\n')
+    },
   },
   {
     key: 'intro',
     label: 'First message',
-    text: ({ first, me, firm }) =>
-      `Hello ${first}, this is ${me} from The Counsel. We make software that helps law firms like ${firm} keep matters, court dates, documents and billing in one place, with reminders so no date is missed.\n\nWould you be open to a 15-minute walkthrough this week?`,
+    text: ({ first, me, firm }) => {
+      const [a, b] = nextTwoWorkdays()
+      return [
+        `${greeting()} ${first},`,
+        `My name is ${me}, from The Counsel. We make practice management software for law firms.`,
+        `Most firms we speak with keep court dates in diaries, files in email and billing in spreadsheets, and things slip through. The Counsel puts ${firm}'s matters, court dates, documents, time and invoices in one place, with reminders before every hearing.`,
+        `Here is a 2-minute look: ${WA_VIDEO}`,
+        `Would you be open to a 15-minute walkthrough? ${a} at 11am or ${b} at 2pm?`,
+      ].join('\n\n')
+    },
   },
   {
     key: 'followup',
     label: 'Follow-up',
-    text: ({ first, me }) =>
-      `Hello ${first}, it's ${me} from The Counsel again, following up on my earlier message. I'd be happy to show you how it works in 15 minutes, or you can try it free for 30 days: https://www.thecounsels.org\n\nWhat day and time suits you?`,
+    text: ({ first, me }) => {
+      const [a, b] = nextTwoWorkdays()
+      return [
+        `Hello ${first}, it's ${me} from The Counsel again.`,
+        `In case my earlier message got buried: The Counsel keeps your matters, court dates, documents and billing in one place, and your whole team can try it free for 30 days: https://www.thecounsels.org`,
+        `If now isn't a good time, just say so and I won't keep messaging. Otherwise, would a 15-minute call on ${a} or ${b} work for you?`,
+      ].join('\n\n')
+    },
   },
-  { key: 'own', label: 'Write my own', text: ({ first, me }) => `Hello ${first}, this is ${me} from The Counsel. ` },
+  { key: 'own', label: 'Write my own', text: ({ first, me }) => `${greeting()} ${first}, this is ${me} from The Counsel. ` },
 ]
 
 /**
@@ -142,7 +199,7 @@ export function OutreachDialog({
             ))}
           </div>
         )}
-        {ask.isPending ? <Skeleton className="h-32" /> : <Textarea rows={channel === 'whatsapp' ? 9 : 7} value={text} onChange={(e) => setText(e.target.value)} />}
+        {ask.isPending ? <Skeleton className="h-32" /> : <Textarea rows={channel === 'whatsapp' ? 14 : 7} value={text} onChange={(e) => setText(e.target.value)} />}
         {!target && (
           <p className="text-xs text-warning">
             {channel === 'whatsapp' ? 'No usable phone number on this contact. Add one with the country code.' : 'No LinkedIn profile URL on this contact. Add it to the contact first.'}

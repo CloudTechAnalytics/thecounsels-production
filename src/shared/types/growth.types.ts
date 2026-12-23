@@ -902,6 +902,7 @@ export type GrowthSchema = {
     unpaid_active_referrals: { Args: Record<string, never>; Returns: UnpaidActiveReferral[] }
     record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }
     set_payment_refunded: { Args: { p_payment: string; p_refunded: boolean; p_refunded_at?: string | null }; Returns: undefined }
+    delete_payment: { Args: { p_payment: string; p_reason?: string | null }; Returns: undefined }
     delete_recorded_payment: { Args: { p_payment: string }; Returns: undefined }
     search_knowledge: {
       Args: { p_query: string; p_limit?: number; p_category?: string | null }

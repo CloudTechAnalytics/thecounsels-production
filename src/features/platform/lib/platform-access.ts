@@ -63,6 +63,7 @@ const ROUTE_AREAS: [prefix: string, area: PlatformArea | undefined][] = [
   ['/platform/organization-users', 'organizations'],
   ['/platform/subscriptions', 'subscriptions'],
   ['/platform/billing', 'billing'],
+  ['/platform/payments', 'billing'],
   ['/platform/revenue', 'revenue'],
   ['/platform/errors', 'errors'],
   ['/platform/health', 'health'],

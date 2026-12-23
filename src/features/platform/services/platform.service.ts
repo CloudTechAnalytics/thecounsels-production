@@ -43,6 +43,7 @@ import type {
   GrowthPoint,
   MemberDirectoryRow,
   OrgRow,
+  PlatformPayment,
   PlatformStats,
   PlatformTrends,
   PlatformUser,
@@ -754,6 +755,12 @@ export const platformService = {
    * because "manual" was chosen; this is the one explicit, confirmed step
    * that actually does. 'verify_and_activate' also flips the org's own
    * status to 'active', same sync updateSubscription above already does. */
+  async listPayments(): Promise<PlatformPayment[]> {
+    const { data, error } = await supabase.rpc('platform_payments', { p_limit: 2000 })
+    if (error) throw error
+    return (data ?? []) as PlatformPayment[]
+  },
+
   async reviewManualPayment(subscriptionId: string, action: 'verify_and_activate' | 'reject'): Promise<void> {
     const { error } = await supabase.rpc('platform_review_manual_payment', {
       p_subscription_id: subscriptionId,

@@ -922,6 +922,11 @@ export const growthService = {
     if (error) throw error
   },
 
+  async deletePayment(paymentId: string, reason?: string): Promise<void> {
+    const { error } = await g().rpc('delete_payment', { p_payment: paymentId, p_reason: reason || null })
+    if (error) throw error
+  },
+
   async deleteRecordedPayment(paymentId: string): Promise<void> {
     const { error } = await g().rpc('delete_recorded_payment', { p_payment: paymentId })
     if (error) throw error

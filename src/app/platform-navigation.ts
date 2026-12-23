@@ -4,6 +4,7 @@ import {
   UsersRound,
   CreditCard,
   Receipt,
+  Banknote,
   LineChart,
   BarChart3,
   LifeBuoy,
@@ -89,6 +90,7 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
     heading: 'Revenue',
     items: [
       { label: 'Billing', to: '/platform/billing', icon: Receipt, area: 'billing' },
+      { label: 'Payments', to: '/platform/payments', icon: Banknote, area: 'billing' },
       { label: 'Revenue Analytics', to: '/platform/revenue', icon: LineChart, area: 'revenue' },
       { label: 'Platform Analytics', to: '/platform/analytics', icon: BarChart3 },
     ],

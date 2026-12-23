@@ -121,3 +121,6 @@ export const PLAN_FEATURES: { key: string; label: string }[] = [
   { key: 'fund_requests', label: 'Fund requests, expense retirement & Approval Centre' },
   { key: 'payroll', label: 'Payroll & payslips' },
 ]
+
+/** One payment received from a firm (public.platform_payments). */
+export type PlatformPayment = import('@/shared/types/database.types').Database['public']['Functions']['platform_payments']['Returns'][number]

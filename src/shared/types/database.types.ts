@@ -3571,6 +3571,15 @@ export interface Database {
         }
         Returns: Database['public']['Tables']['subscriptions']['Row']
       }
+      platform_payments: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string; organization_id: string; firm_name: string; amount: number; currency: string; paid_at: string
+          source: 'paystack' | 'manual' | 'recorded' | 'backfill'; reference: string | null; status: 'paid' | 'refunded'
+          refunded_at: string | null; note: string | null; plan_name: string | null; billing_cycle: string | null
+          recorded_by_name: string | null; partner_name: string | null; created_at: string
+        }[]
+      }
       platform_review_manual_payment: {
         Args: { p_subscription_id: string; p_action: string }
         Returns: Database['public']['Tables']['subscriptions']['Row']

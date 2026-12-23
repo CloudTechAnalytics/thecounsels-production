@@ -451,8 +451,20 @@ export const usePaymentContext = (orgId: string | undefined, enabled = true) =>
   useQuery({ queryKey: ['growth', 'payment-context', orgId], queryFn: () => growthService.paymentContext(orgId!), enabled: !!orgId && enabled })
 export const useUnpaidActiveReferrals = (enabled = true) =>
   useQuery({ queryKey: ['growth', 'unpaid-active'], queryFn: growthService.unpaidActiveReferrals, enabled })
+/** Growth + Platform Console data both depend on the payment ledger. */
+function useInvalidateLedger() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: growthKeys.all })
+    void qc.invalidateQueries({ queryKey: ['platform'] })
+  }
+}
+export function useDeletePayment() {
+  const invalidate = useInvalidateLedger()
+  return useMutation({ mutationFn: ({ id, reason }: { id: string; reason?: string }) => growthService.deletePayment(id, reason), onSuccess: invalidate })
+}
 export function useSetPaymentRefunded() {
-  const invalidate = useInvalidateGrowth()
+  const invalidate = useInvalidateLedger()
   return useMutation({
     mutationFn: ({ id, refunded, refundedAt }: { id: string; refunded: boolean; refundedAt?: string }) => growthService.setPaymentRefunded(id, refunded, refundedAt),
     onSuccess: invalidate,

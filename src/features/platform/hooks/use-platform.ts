@@ -95,6 +95,10 @@ export function usePlans() {
 export function useSubscriptions() {
   return useQuery({ queryKey: keys.subscriptions, queryFn: () => platformService.listSubscriptions() })
 }
+/** Money actually received (the payment ledger). Billing staff only. */
+export function usePlatformPayments(enabled = true) {
+  return useQuery({ queryKey: ['platform', 'payments'], queryFn: () => platformService.listPayments(), enabled })
+}
 export function useTrials() {
   return useQuery({ queryKey: keys.trials, queryFn: () => platformService.listTrials() })
 }

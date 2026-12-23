@@ -352,7 +352,7 @@ export function SubscriptionsPage() {
         actions={
           showPayments ? (
             <Button asChild variant="outline">
-              <Link to="/platform/payments"><Banknote className="h-4 w-4" /> Payments</Link>
+              <Link to="/platform/billing?tab=payments"><Banknote className="h-4 w-4" /> Payments</Link>
             </Button>
           ) : undefined
         }

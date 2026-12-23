@@ -7,7 +7,6 @@ import type { PlatformPayment } from '@/features/platform/types'
 import { KpiCard } from '@/features/platform/components/kpi-card'
 import { ReceivedPaymentDialog, type PaymentFirmOption } from '@/features/growth/components/received-payment-dialog'
 import { useDeletePayment, useSetPaymentRefunded } from '@/features/growth/hooks/use-growth'
-import { PageHeader } from '@/shared/components/page-header'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
@@ -125,7 +124,8 @@ function PaymentActions({ p }: { p: PlatformPayment }) {
   )
 }
 
-export function PaymentsPage() {
+/** Billing → Payments tab: money actually received from firms. */
+export function PaymentsPanel() {
   const access = usePlatformAccess()
   const { data = [], isLoading, error } = usePlatformPayments()
   const subs = useSubscriptions()
@@ -167,12 +167,13 @@ export function PaymentsPage() {
   )
 
   return (
-    <div className="pb-24 md:pb-0">
-      <PageHeader
-        title="Payments"
-        description="Money actually received from firms. Subscriptions shows what each plan costs; this page shows what was paid. Referral commission is worked out from this list."
-        actions={<Button onClick={() => setRecordOpen(true)}><Plus className="h-4 w-4" /> Record payment</Button>}
-      />
+    <div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">
+          Money actually received from firms. Plan prices are on Subscriptions; this is what was paid. Referral commission is worked out from this list.
+        </p>
+        <Button className="shrink-0 self-start sm:self-auto" onClick={() => setRecordOpen(true)}><Plus className="h-4 w-4" /> Record payment</Button>
+      </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label="Received this month" value={totals(thisMonth)} hint={`${thisMonth.length} payment${thisMonth.length === 1 ? '' : 's'}`} icon={Banknote} loading={isLoading} />

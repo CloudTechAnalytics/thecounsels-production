@@ -105,7 +105,6 @@ import { OrganizationsPage } from '@/features/platform/pages/organizations-page'
 import { SubscriptionsPage } from '@/features/platform/pages/subscriptions-page'
 import { PlansPage } from '@/features/platform/pages/plans-page'
 import { BillingPage as PlatformBillingPage } from '@/features/platform/pages/billing-page'
-import { PaymentsPage } from '@/features/platform/pages/payments-page'
 import { AnalyticsPage } from '@/features/platform/pages/analytics-page'
 import { RevenueAnalyticsPage } from '@/features/platform/pages/revenue-analytics-page'
 import { OrganizationUsersPage } from '@/features/platform/pages/organization-users-page'
@@ -289,7 +288,7 @@ export const router = createBrowserRouter([
                   { path: 'organization-users', element: <OrganizationUsersPage /> },
                   { path: 'subscriptions', element: <SubscriptionsPage /> },
                   { path: 'billing', element: <PlatformBillingPage /> },
-                  { path: 'payments', element: <PaymentsPage /> },
+                  { path: 'payments', element: <Navigate to="/platform/billing?tab=payments" replace /> },
                   { path: 'revenue', element: <RevenueAnalyticsPage /> },
                   { path: 'analytics', element: <AnalyticsPage /> },
                   { path: 'tickets', element: <SupportTicketsPage /> },

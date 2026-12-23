@@ -1,4 +1,7 @@
 import { format } from 'date-fns'
+import { useSearchParams } from 'react-router-dom'
+import { PaymentsPanel } from '@/features/platform/pages/payments-page'
+import { cn } from '@/shared/lib/utils'
 import { Banknote, CircleDollarSign, CreditCard, AlertTriangle, Hourglass, Wallet } from 'lucide-react'
 import { useSubscriptions, usePlatformStats } from '@/features/platform/hooks/use-platform'
 import type { SubscriptionRow } from '@/features/platform/types'
@@ -17,7 +20,38 @@ function monthly(row: SubscriptionRow): number {
   return monthlyEquivalent(row.billing_cycle, row.plan)
 }
 
+const TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'payments', label: 'Payments received' },
+] as const
+
+/** Billing & Payments: plan revenue overview + the list of money received. */
 export function BillingPage() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'payments' ? 'payments' : 'overview'
+  return (
+    <div className="pb-24 md:pb-0">
+      <PageHeader title="Billing & Payments" description="What plans are worth, and what firms have actually paid." />
+      <div className="mb-5 inline-flex rounded-lg border bg-muted/40 p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setParams(t.key === 'overview' ? {} : { tab: t.key }, { replace: true })}
+            className={cn(
+              'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors',
+              tab === t.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'payments' ? <PaymentsPanel /> : <BillingOverview />}
+    </div>
+  )
+}
+
+function BillingOverview() {
   const { data, isLoading } = useSubscriptions()
   const stats = usePlatformStats()
   const subs = data ?? []
@@ -43,8 +77,6 @@ export function BillingPage() {
 
   return (
     <div>
-      <PageHeader title="Billing" description="Revenue, active plans and upcoming renewals across the platform." />
-
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <KpiCard label="Monthly Revenue" value={formatMoneyCompact(stats.data?.mrr ?? 0)} hint="MRR" icon={Banknote} loading={stats.isLoading} />
         <KpiCard label="Annual Revenue" value={formatMoneyCompact(stats.data?.arr ?? 0)} hint="ARR" icon={CircleDollarSign} loading={stats.isLoading} />

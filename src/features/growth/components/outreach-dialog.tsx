@@ -21,6 +21,31 @@ export function waNumber(phone: string | null | undefined): string | null {
 
 const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`)
 
+export type WhatsAppTemplateKey = 'asked' | 'intro' | 'followup' | 'own'
+
+/** Ready-made WhatsApp messages. Plain, short, global copy; the link is fine on WhatsApp. */
+export const WHATSAPP_TEMPLATES: { key: WhatsAppTemplateKey; label: string; text: (v: { first: string; me: string; firm: string }) => string }[] = [
+  {
+    key: 'asked',
+    label: 'They asked for WhatsApp',
+    text: ({ first, me, firm }) =>
+      `Hello ${first}, this is ${me} from The Counsel. Thank you for your time earlier. As you asked, here are the details on WhatsApp.\n\nThe Counsel is software that runs a law firm from one place: matters, court dates, clients, documents, billing and staff, on the computer and on the phone.\n\n${firm} can try it free for 30 days: https://www.thecounsels.org\n\nWould a short walkthrough this week suit you?`,
+  },
+  {
+    key: 'intro',
+    label: 'First message',
+    text: ({ first, me, firm }) =>
+      `Hello ${first}, this is ${me} from The Counsel. We make software that helps law firms like ${firm} keep matters, court dates, documents and billing in one place, with reminders so no date is missed.\n\nWould you be open to a 15-minute walkthrough this week?`,
+  },
+  {
+    key: 'followup',
+    label: 'Follow-up',
+    text: ({ first, me }) =>
+      `Hello ${first}, it's ${me} from The Counsel again, following up on my earlier message. I'd be happy to show you how it works in 15 minutes, or you can try it free for 30 days: https://www.thecounsels.org\n\nWhat day and time suits you?`,
+  },
+  { key: 'own', label: 'Write my own', text: ({ first, me }) => `Hello ${first}, this is ${me} from The Counsel. ` },
+]
+
 /**
  * Human-controlled LinkedIn / WhatsApp messages: draft (from the approved
  * template or by hand), then the person sends it from their own account —
@@ -33,23 +58,36 @@ export function OutreachDialog({
   leadId,
   firmId,
   contact,
+  firmName,
+  defaultTemplate = 'intro',
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   channel: OutreachChannel
   leadId: string
   firmId: string | null
-  contact: { id: string; full_name: string; phone: string | null; linkedin_url?: string | null } | null
+  contact: { id: string | null; full_name: string; phone: string | null; linkedin_url?: string | null } | null
+  /** For the WhatsApp templates ("…law firms like {firm}"). */
+  firmName?: string
+  defaultTemplate?: WhatsAppTemplateKey
 }) {
-  const { userId } = useAuth()
+  const { userId, profile } = useAuth()
   const ask = useAskAssistant()
   const log = useLogActivity()
   const [text, setText] = React.useState('')
-  const first = contact?.full_name.split(/\s+/)[0] ?? 'there'
+  const first = contact?.full_name.trim() ? contact.full_name.trim().split(/\s+/)[0] : 'there'
+  const me = profile?.full_name?.trim().split(/\s+/)[0] || 'John'
+  const firm = firmName?.trim() || 'your firm'
+  const [template, setTemplate] = React.useState<WhatsAppTemplateKey>(defaultTemplate)
+  const pickTemplate = (k: WhatsAppTemplateKey) => {
+    setTemplate(k)
+    setText(WHATSAPP_TEMPLATES.find((t) => t.key === k)!.text({ first, me, firm }))
+  }
 
   React.useEffect(() => {
     if (!open) return
-    setText(channel === 'whatsapp' ? `Hello ${first}, this is John from The Counsel. ` : '')
+    if (channel === 'whatsapp') pickTemplate(defaultTemplate)
+    else setText('')
     if (channel === 'linkedin') {
       ask
         .mutateAsync({ task: 'draft', lead_id: leadId, template_key: 'linkedin_note' })
@@ -95,7 +133,16 @@ export function OutreachDialog({
             You send it yourself from {channel === 'whatsapp' ? 'your WhatsApp Business app' : 'your LinkedIn account'}. Nothing is sent automatically.
           </DialogDescription>
         </DialogHeader>
-        {ask.isPending ? <Skeleton className="h-32" /> : <Textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} />}
+        {channel === 'whatsapp' && (
+          <div className="flex flex-wrap gap-1.5">
+            {WHATSAPP_TEMPLATES.map((t) => (
+              <Button key={t.key} type="button" size="sm" variant={template === t.key ? 'default' : 'outline'} className="h-8" onClick={() => pickTemplate(t.key)}>
+                {t.label}
+              </Button>
+            ))}
+          </div>
+        )}
+        {ask.isPending ? <Skeleton className="h-32" /> : <Textarea rows={channel === 'whatsapp' ? 9 : 7} value={text} onChange={(e) => setText(e.target.value)} />}
         {!target && (
           <p className="text-xs text-warning">
             {channel === 'whatsapp' ? 'No usable phone number on this contact. Add one with the country code.' : 'No LinkedIn profile URL on this contact. Add it to the contact first.'}

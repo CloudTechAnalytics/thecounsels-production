@@ -490,6 +490,7 @@ export function LeadDetailPage() {
           channel={outreach}
           leadId={lead.id}
           firmId={lead.firm_id}
+          firmName={lead.firm?.name}
           contact={contact ? { id: contact.id, full_name: contact.full_name, phone: contact.phone, linkedin_url: contact.linkedin_url } : null}
         />
       )}

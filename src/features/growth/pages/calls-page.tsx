@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
-import { ExternalLink, Phone, PhoneCall, Plus, ScrollText, Search } from 'lucide-react'
+import { ExternalLink, MessageCircle, Phone, PhoneCall, Plus, ScrollText, Search } from 'lucide-react'
 import { PageHeader } from '@/shared/components/page-header'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Badge, type BadgeProps } from '@/shared/components/ui/badge'
@@ -18,6 +18,7 @@ import { LogCallDialog, telHref } from '../components/log-call-dialog'
 import { CallGuide } from '../components/call-guide'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { AddCallDialog } from '../components/add-call-dialog'
+import { OutreachDialog } from '../components/outreach-dialog'
 import { ScorePill, Segmented, StageBadge } from '../components/growth-ui'
 
 const REASON_VARIANT = (r: string): BadgeProps['variant'] =>
@@ -53,6 +54,7 @@ export function CallsPage() {
   const calls = useCallList()
   const noPhone = useLeadsWithoutPhone()
   const [logging, setLogging] = React.useState<CallListRow | null>(null)
+  const [whatsapp, setWhatsapp] = React.useState<CallListRow | null>(null)
   const urgent = (calls.data ?? []).filter((c) => c.priority <= 2).length
   const [adding, setAdding] = React.useState(false)
   const [q, setQ] = React.useState('')
@@ -126,6 +128,9 @@ export function CallsPage() {
                       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                         <Button asChild className="h-11 basis-full sm:h-9 sm:basis-auto"><a href={telHref(c.phone)} onClick={() => setPickedId(c.lead_id)}><Phone className="h-4 w-4" /> {c.phone}</a></Button>
                         <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => openScript(c)}><ScrollText className="h-4 w-4" /> Script</Button>
+                        <Button variant="outline" className="h-11 flex-1 text-[#1f9d55] sm:h-9 sm:flex-none" onClick={() => setWhatsapp(c)} title="Send a WhatsApp message">
+                          <MessageCircle className="h-4 w-4" /> WhatsApp
+                        </Button>
                         <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => setLogging(c)}>Log call</Button>
                       </div>
                     </li>
@@ -182,6 +187,18 @@ export function CallsPage() {
         </DialogContent>
       </Dialog>
       <AddCallDialog open={adding} onOpenChange={setAdding} onAdded={(name) => { setTab('call'); setQ(name) }} />
+      {whatsapp && (
+        <OutreachDialog
+          open
+          onOpenChange={(o) => !o && setWhatsapp(null)}
+          channel="whatsapp"
+          leadId={whatsapp.lead_id}
+          firmId={null}
+          firmName={whatsapp.firm_name}
+          defaultTemplate={whatsapp.last_call_at ? 'asked' : 'intro'}
+          contact={{ id: null, full_name: whatsapp.contact_name ?? '', phone: whatsapp.phone }}
+        />
+      )}
       {logging && (
         <LogCallDialog open onOpenChange={(o) => !o && setLogging(null)} leadId={logging.lead_id} firmName={logging.firm_name} phone={logging.phone} />
       )}

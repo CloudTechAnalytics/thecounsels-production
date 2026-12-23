@@ -152,7 +152,7 @@ export function CallGuide({ call }: { call: CallListRow }) {
         <Step n={2} title="Ask for the person who runs the firm" open={step === 2} onToggle={() => toggle(2)}>
           <Say>Thank you. I’d like to speak with whoever looks after how the firm runs: the principal partner, the head of chambers or the office manager. Is that you, or could you kindly connect me?</Say>
           <Tip>If they put you through, start step 1 again with the new person. If that person isn’t available:</Tip>
-          <Say>No problem at all. Could you let them know {me} from The Counsel called? When is a good time to call back, and is there an email I can send a short note to?</Say>
+          <Say>No problem at all. Could you let them know {me} from The Counsel called? When is a good time to call back, and is there an email or a WhatsApp number I can send a short note to?</Say>
           <Tip>Log it as “Call back later” with the time they give you, and add the email to the notes.</Tip>
           <Button size="sm" variant="outline" onClick={() => setStep(3)}>I’m speaking to the right person</Button>
         </Step>
@@ -203,6 +203,8 @@ export function CallGuide({ call }: { call: CallListRow }) {
           <Tip>Yes → log “Wants a demo” and write the day and time in the notes. Not ready for a demo:</Tip>
           <Say>Then you can try it free for 30 days, no card needed, at thecounsels.org. Shall I email {F} the link?</Say>
           <Tip>Yes → confirm the email address, log “Spoke to them”.</Tip>
+          <Say>And what’s the best mobile or WhatsApp number to send the details to?</Say>
+          <Tip>Always ask: the number on the list is usually the office landline, which has no WhatsApp. Type it into “Their mobile / WhatsApp number” when you log the call.</Tip>
           <Tip>
             If they ask the price: it’s per firm, not per person, in naira.{' '}
             {plan ? <>For {people} people that’s <strong className="text-foreground">{plan}</strong>. </> : 'Ask how many people first: up to 3 is ₦15,000 a month, up to 10 is ₦50,000, up to 25 is ₦100,000. '}
@@ -226,7 +228,7 @@ export function CallGuide({ call }: { call: CallListRow }) {
         </Step>
 
         <Step n={8} title="Close and log it" open={step === 8} onToggle={() => toggle(8)}>
-          <Say>Thank you for your time. I’ll send {F} a short email now with what we discussed. Have a great day.</Say>
+          <Say>Thank you for your time. I’ll send you the details on WhatsApp now, and a short email to {F}. Have a great day.</Say>
           <Tip>Tap “Log call” straight away, while it’s fresh. The next step is set for you.</Tip>
         </Step>
       </ol>

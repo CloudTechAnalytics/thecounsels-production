@@ -4,10 +4,12 @@ import { useAuth } from '@/features/auth/context/auth-provider'
 import { Button } from '@/shared/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { Textarea } from '@/shared/components/ui/textarea'
+import { Input } from '@/shared/components/ui/input'
+import { phoneKind, whatsappTarget } from '../lib/phone-kind'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { toast } from '@/shared/components/ui/sonner'
 import { errorMessage } from '@/shared/lib/errors'
-import { useAskAssistant, useLogActivity } from '../hooks/use-growth'
+import { useAskAssistant, useLogActivity, useSetLeadWhatsapp } from '../hooks/use-growth'
 
 export type OutreachChannel = 'whatsapp' | 'linkedin'
 
@@ -117,6 +119,7 @@ export function OutreachDialog({
   contact,
   firmName,
   defaultTemplate = 'intro',
+  savedWhatsapp = null,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
@@ -127,10 +130,16 @@ export function OutreachDialog({
   /** For the WhatsApp templates ("…law firms like {firm}"). */
   firmName?: string
   defaultTemplate?: WhatsAppTemplateKey
+  /** The mobile / WhatsApp number they gave us (growth.leads.whatsapp). */
+  savedWhatsapp?: string | null
 }) {
   const { userId, profile } = useAuth()
   const ask = useAskAssistant()
   const log = useLogActivity()
+  const saveWa = useSetLeadWhatsapp()
+  const listed = contact?.phone ?? null
+  const listedIsLandline = !savedWhatsapp && phoneKind(listed) === 'landline'
+  const [number, setNumber] = React.useState('')
   const [text, setText] = React.useState('')
   const first = contact?.full_name.trim() ? contact.full_name.trim().split(/\s+/)[0] : 'there'
   const me = profile?.full_name?.trim().split(/\s+/)[0] || 'John'
@@ -143,6 +152,7 @@ export function OutreachDialog({
 
   React.useEffect(() => {
     if (!open) return
+    setNumber(whatsappTarget(savedWhatsapp, listed) ?? '')
     if (channel === 'whatsapp') pickTemplate(defaultTemplate)
     else setText('')
     if (channel === 'linkedin') {
@@ -154,10 +164,25 @@ export function OutreachDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, channel, leadId])
 
-  const wa = waNumber(contact?.phone)
+  const wa = waNumber(channel === 'whatsapp' ? number : contact?.phone)
   const target = channel === 'whatsapp' ? (wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : null) : contact?.linkedin_url ? safeUrl(contact.linkedin_url) : null
 
   const openAndCopy = async () => {
+    if (channel === 'whatsapp') {
+      // Open first (a pop-up must follow the click directly), then keep a new
+      // number they gave us on the lead for next time.
+      if (target) window.open(target, '_blank', 'noopener,noreferrer')
+      if (number.trim() && number.trim() !== (savedWhatsapp ?? '').trim()) {
+        saveWa.mutate(
+          { leadId, number },
+          {
+            onSuccess: () => toast.success('WhatsApp number saved on the lead'),
+            onError: (err) => toast.error('Number not saved', { description: errorMessage(err) }),
+          },
+        )
+      }
+      return
+    }
     if (channel === 'linkedin') {
       try {
         await navigator.clipboard.writeText(text)
@@ -191,6 +216,21 @@ export function OutreachDialog({
           </DialogDescription>
         </DialogHeader>
         {channel === 'whatsapp' && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="wa-number">Their WhatsApp number</label>
+            <Input id="wa-number" type="tel" inputMode="tel" placeholder="+234 803 123 4567" value={number} onChange={(e) => setNumber(e.target.value)} />
+            {listedIsLandline && !number.trim() ? (
+              <p className="text-xs text-warning">
+                {listed} is the office landline, which can't receive WhatsApp. Ask for a mobile on the call and enter it here; it's saved on the lead.
+              </p>
+            ) : savedWhatsapp && number.trim() === savedWhatsapp.trim() ? (
+              <p className="text-xs text-muted-foreground">The number they gave us.</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">Use the full number with the country code. A new number is saved on the lead when you open WhatsApp.</p>
+            )}
+          </div>
+        )}
+        {channel === 'whatsapp' && (
           <div className="flex flex-wrap gap-1.5">
             {WHATSAPP_TEMPLATES.map((t) => (
               <Button key={t.key} type="button" size="sm" variant={template === t.key ? 'default' : 'outline'} className="h-8" onClick={() => pickTemplate(t.key)}>
@@ -200,9 +240,9 @@ export function OutreachDialog({
           </div>
         )}
         {ask.isPending ? <Skeleton className="h-32" /> : <Textarea rows={channel === 'whatsapp' ? 14 : 7} value={text} onChange={(e) => setText(e.target.value)} />}
-        {!target && (
+        {!target && channel !== 'whatsapp' && (
           <p className="text-xs text-warning">
-            {channel === 'whatsapp' ? 'No usable phone number on this contact. Add one with the country code.' : 'No LinkedIn profile URL on this contact. Add it to the contact first.'}
+            No LinkedIn profile URL on this contact. Add it to the contact first.
           </p>
         )}
         <DialogFooter className="gap-2">

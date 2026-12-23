@@ -160,6 +160,8 @@ export type GrowthLeadRow = Audit & {
   next_followup_at: string | null
   organization_id: string | null
   import_batch_id: string | null
+  /** Mobile / WhatsApp number they gave us (0251). */
+  whatsapp?: string | null
 }
 
 export type GrowthActivityRow = {
@@ -426,8 +428,10 @@ export type CallListRow = {
   due_at: string | null
   last_call_at: string | null
   last_email_at: string | null
+  /** Mobile / WhatsApp number they gave us (0251). */
+  whatsapp: string | null
 }
-export type NoPhoneRow = { lead_id: string; firm_id: string; firm_name: string; city: string | null; website: string | null; stage: GrowthStage; score: number; contact_name: string | null }
+export type NoPhoneRow = { lead_id: string; firm_id: string; firm_name: string; city: string | null; website: string | null; stage: GrowthStage; score: number; contact_name: string | null; bad_phone: string | null }
 export type SequenceRow = {
   id: string
   name: string
@@ -885,6 +889,7 @@ export type GrowthSchema = {
     launch_campaign: { Args: { p_campaign: string }; Returns: Json }
     cancel_campaign: { Args: { p_campaign: string }; Returns: number }
     call_list: { Args: { p_limit?: number }; Returns: CallListRow[] }
+    set_lead_whatsapp: { Args: { p_lead: string; p_number: string | null }; Returns: undefined }
     leads_without_phone: { Args: { p_limit?: number }; Returns: NoPhoneRow[] }
     enroll_in_sequence: { Args: { p_sequence: string; p_leads: string[]; p_start?: string | null }; Returns: Json }
     stop_enrollment: { Args: { p_enrollment: string }; Returns: undefined }

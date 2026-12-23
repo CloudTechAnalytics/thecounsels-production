@@ -491,10 +491,11 @@ export function LeadDetailPage() {
           leadId={lead.id}
           firmId={lead.firm_id}
           firmName={lead.firm?.name}
+          savedWhatsapp={lead.whatsapp ?? null}
           contact={contact ? { id: contact.id, full_name: contact.full_name, phone: contact.phone, linkedin_url: contact.linkedin_url } : null}
         />
       )}
-      <LogCallDialog open={callOpen} onOpenChange={setCallOpen} leadId={lead.id} firmName={lead.firm?.name ?? 'this firm'} phone={contact?.phone ?? lead.firm?.public_phone ?? null} />
+      <LogCallDialog open={callOpen} onOpenChange={setCallOpen} leadId={lead.id} firmName={lead.firm?.name ?? 'this firm'} phone={contact?.phone ?? lead.firm?.public_phone ?? null} whatsapp={lead.whatsapp ?? null} />
       <DemoDialog open={demoOpen} onOpenChange={setDemoOpen} demo={editingDemo} leadId={lead.id} />
       <LostReasonDialog open={losing} onOpenChange={setLosing} onConfirm={confirmLost} loading={update.isPending} />
       <FollowupFormDialog open={followupOpen} onOpenChange={setFollowupOpen} leadId={lead.id} contactId={lead.primary_contact_id} followup={editingFollowup} defaultEmail={contact?.email ?? lead.firm?.public_email ?? null} prefill={editingFollowup ? null : draftPrefill} />

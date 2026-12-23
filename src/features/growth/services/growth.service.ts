@@ -758,6 +758,11 @@ export const growthService = {
     return data as unknown as { next: string | null }
   },
 
+  async setLeadWhatsapp(leadId: string, number: string | null): Promise<void> {
+    const { error } = await g().rpc('set_lead_whatsapp', { p_lead: leadId, p_number: number?.trim() || null })
+    if (error) throw error
+  },
+
   async setFirmPhone(firmId: string, phone: string): Promise<void> {
     const { error } = await g().from('firms').update({ public_phone: phone.trim() || null }).eq('id', firmId)
     if (error) throw error

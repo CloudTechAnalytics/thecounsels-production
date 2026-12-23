@@ -363,6 +363,10 @@ export function useLogCall() {
     onSuccess: invalidate,
   })
 }
+export function useSetLeadWhatsapp() {
+  const invalidate = useInvalidateGrowth()
+  return useMutation({ mutationFn: ({ leadId, number }: { leadId: string; number: string | null }) => growthService.setLeadWhatsapp(leadId, number), onSuccess: invalidate })
+}
 export function useSetFirmPhone() {
   const invalidate = useInvalidateGrowth()
   return useMutation({ mutationFn: ({ firmId, phone }: { firmId: string; phone: string }) => growthService.setFirmPhone(firmId, phone), onSuccess: invalidate })

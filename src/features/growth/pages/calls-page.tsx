@@ -19,6 +19,7 @@ import { CallGuide } from '../components/call-guide'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { AddCallDialog } from '../components/add-call-dialog'
 import { OutreachDialog } from '../components/outreach-dialog'
+import { phoneKind, whatsappTarget } from '../lib/phone-kind'
 import { ScorePill, Segmented, StageBadge } from '../components/growth-ui'
 
 const REASON_VARIANT = (r: string): BadgeProps['variant'] =>
@@ -120,6 +121,9 @@ export function CallsPage() {
                         </p>
                         <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <Badge variant={REASON_VARIANT(c.reason)}>{c.reason}</Badge>
+                          {phoneKind(c.phone) === 'mobile' && <Badge variant="success">Mobile</Badge>}
+                          {phoneKind(c.phone) === 'landline' && <Badge variant="muted">Office line</Badge>}
+                          {c.whatsapp && <Badge variant="success">WhatsApp {c.whatsapp}</Badge>}
                           {c.last_call_at && <span>last called {formatDistanceToNow(new Date(c.last_call_at), { addSuffix: true })}</span>}
                           {c.last_email_at && <span>last emailed {formatDistanceToNow(new Date(c.last_email_at), { addSuffix: true })}</span>}
                         </p>
@@ -128,7 +132,12 @@ export function CallsPage() {
                       <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                         <Button asChild className="h-11 basis-full sm:h-9 sm:basis-auto"><a href={telHref(c.phone)} onClick={() => setPickedId(c.lead_id)}><Phone className="h-4 w-4" /> {c.phone}</a></Button>
                         <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => openScript(c)}><ScrollText className="h-4 w-4" /> Script</Button>
-                        <Button variant="outline" className="h-11 flex-1 text-[#1f9d55] sm:h-9 sm:flex-none" onClick={() => setWhatsapp(c)} title="Send a WhatsApp message">
+                        <Button
+                          variant="outline"
+                          className={cn('h-11 flex-1 sm:h-9 sm:flex-none', whatsappTarget(c.whatsapp, c.phone) ? 'text-[#1f9d55]' : 'text-muted-foreground opacity-60')}
+                          onClick={() => setWhatsapp(c)}
+                          title={whatsappTarget(c.whatsapp, c.phone) ? 'Send a WhatsApp message' : 'Office line: ask for a mobile on the call'}
+                        >
                           <MessageCircle className="h-4 w-4" /> WhatsApp
                         </Button>
                         <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => setLogging(c)}>Log call</Button>
@@ -145,7 +154,7 @@ export function CallsPage() {
           ) : (
             <Card>
               <p className="border-b px-4 py-3 text-xs text-muted-foreground">
-                Add the firm's office number from its own website or letterhead. Use the full number with the country code.
+                Add the firm's number from its own website or letterhead, or replace one that is missing digits. Use the full number with the country code.
               </p>
               <ul className="divide-y">
                 {noPhone.data!.map((r) => (
@@ -153,6 +162,7 @@ export function CallsPage() {
                     <div className="min-w-0">
                       <Link to={`/platform/growth/leads/${r.lead_id}`} className="font-medium hover:text-primary">{r.firm_name}</Link>
                       <p className="text-xs text-muted-foreground">
+                        {r.bad_phone && <span className="mr-2 text-warning">Number looks incomplete: {r.bad_phone}</span>}
                         {[r.city, r.contact_name].filter(Boolean).join(' · ')}
                         {r.website && (
                           <a href={safeUrl(r.website)} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center gap-1 text-primary hover:underline">
@@ -196,11 +206,12 @@ export function CallsPage() {
           firmId={null}
           firmName={whatsapp.firm_name}
           defaultTemplate={whatsapp.last_call_at ? 'asked' : 'intro'}
+          savedWhatsapp={whatsapp.whatsapp}
           contact={{ id: null, full_name: whatsapp.contact_name ?? '', phone: whatsapp.phone }}
         />
       )}
       {logging && (
-        <LogCallDialog open onOpenChange={(o) => !o && setLogging(null)} leadId={logging.lead_id} firmName={logging.firm_name} phone={logging.phone} />
+        <LogCallDialog open onOpenChange={(o) => !o && setLogging(null)} leadId={logging.lead_id} firmName={logging.firm_name} phone={logging.phone} whatsapp={logging.whatsapp} />
       )}
     </div>
   )

@@ -9,7 +9,8 @@ import { toast } from '@/shared/components/ui/sonner'
 import { errorMessage } from '@/shared/lib/errors'
 import { cn } from '@/shared/lib/utils'
 import type { CallOutcome } from '@/shared/types/growth.types'
-import { useLogCall } from '../hooks/use-growth'
+import { useLogCall, useSetLeadWhatsapp } from '../hooks/use-growth'
+import { phoneKind } from '../lib/phone-kind'
 import { Field } from './growth-ui'
 
 export const CALL_OUTCOMES: { value: CallOutcome; label: string; help: string; tone?: 'good' | 'bad' }[] = [
@@ -31,14 +32,19 @@ export function LogCallDialog({
   leadId,
   firmName,
   phone,
+  whatsapp = null,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   leadId: string
   firmName: string
   phone: string | null
+  /** The mobile / WhatsApp number already saved on the lead. */
+  whatsapp?: string | null
 }) {
   const log = useLogCall()
+  const saveWa = useSetLeadWhatsapp()
+  const [wa, setWa] = React.useState('')
   const [outcome, setOutcome] = React.useState<CallOutcome | null>(null)
   const [notes, setNotes] = React.useState('')
   const [callback, setCallback] = React.useState('')
@@ -46,6 +52,7 @@ export function LogCallDialog({
     if (open) {
       setOutcome(null)
       setNotes('')
+      setWa(whatsapp ?? '')
       const t = new Date()
       t.setDate(t.getDate() + 1)
       t.setHours(10, 0, 0, 0)
@@ -55,6 +62,11 @@ export function LogCallDialog({
 
   const save = async () => {
     if (!outcome) return toast.error('How did the call go?')
+    try {
+      if (wa.trim() !== (whatsapp ?? '').trim()) await saveWa.mutateAsync({ leadId, number: wa })
+    } catch (err) {
+      return toast.error('Check the WhatsApp number', { description: errorMessage(err) })
+    }
     try {
       const r = await log.mutateAsync({ leadId, outcome, notes: notes.trim(), callbackAt: outcome === 'callback' ? new Date(callback).toISOString() : null })
       toast.success('Call logged', { description: r.next ?? undefined })
@@ -97,12 +109,18 @@ export function LogCallDialog({
         {outcome === 'callback' && (
           <Field label="Call back on"><Input type="datetime-local" value={callback} onChange={(e) => setCallback(e.target.value)} /></Field>
         )}
+        <Field label="Their mobile / WhatsApp number (if they gave one)">
+          <Input type="tel" inputMode="tel" placeholder="+234 803 123 4567" value={wa} onChange={(e) => setWa(e.target.value)} />
+          {!wa.trim() && phoneKind(phone) === 'landline' && (
+            <p className="mt-1 text-xs text-muted-foreground">This is an office line. Ask for a mobile so you can send the details on WhatsApp.</p>
+          )}
+        </Field>
         <Field label={outcome === 'wants_demo' ? 'Notes (good days / times for the demo)' : 'Notes'}>
           <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Who you spoke to, what they said…" />
         </Field>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} loading={log.isPending} disabled={!outcome}>Log call</Button>
+          <Button onClick={save} loading={log.isPending || saveWa.isPending} disabled={!outcome}>Log call</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

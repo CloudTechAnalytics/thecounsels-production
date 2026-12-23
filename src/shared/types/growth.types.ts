@@ -564,6 +564,26 @@ export type PartnerPayoutRow = {
   created_by: string | null
   created_at: string
 }
+/** growth.payment_context: shown in the "Did they pay?" box. */
+export interface PaymentContext {
+  recent: { paid_at: string; amount: number; currency: string; source: string; status: 'paid' | 'refunded' }[]
+  referral: { partner_name: string; status: 'pending' | 'accepted'; rate: number } | null
+}
+
+/** growth.unpaid_active_referrals: referred firms that are active with no payment this period. */
+export type UnpaidActiveReferral = {
+  referral_id: string
+  partner_id: string
+  partner_name: string
+  organization_id: string
+  firm_name: string
+  plan_name: string | null
+  amount: number | null
+  currency: string
+  billing_cycle: string | null
+  last_paid_at: string | null
+}
+
 export type CommissionLine = {
   partner_id: string
   referral_id: string
@@ -878,6 +898,8 @@ export type GrowthSchema = {
     application_checks: { Args: { p_partner: string }; Returns: Json }
     claim_signup_referral: { Args: { p_org: string; p_code: string }; Returns: Json }
     referred_payments: { Args: { p_partner?: string | null }; Returns: ReferredPayment[] }
+    payment_context: { Args: { p_org: string }; Returns: Json }
+    unpaid_active_referrals: { Args: Record<string, never>; Returns: UnpaidActiveReferral[] }
     record_payment: { Args: { p_org: string; p_amount: number; p_paid_at: string; p_currency?: string; p_note?: string | null }; Returns: string }
     set_payment_refunded: { Args: { p_payment: string; p_refunded: boolean; p_refunded_at?: string | null }; Returns: undefined }
     delete_recorded_payment: { Args: { p_payment: string }; Returns: undefined }

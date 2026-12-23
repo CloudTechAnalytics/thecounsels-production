@@ -36,6 +36,7 @@ import {
 import { growthService } from '../services/growth.service'
 import { copyText } from './partners-page'
 import { ApplicationReview } from '../components/application-review'
+import { UnpaidActiveCard } from '../components/unpaid-active-card'
 import { REFERRAL_DECLINE_REASONS } from '../lib/partner-reasons'
 import { PARTNER_STATUS, PartnerDialog, PayoutDialog, RecordPaymentDialog, RegisterReferralDialog } from '../components/partner-dialogs'
 import { Field } from '../components/growth-ui'
@@ -449,6 +450,8 @@ export function PartnerDetailPage() {
                 ))}
             </dl>
           </Card>
+
+          <UnpaidActiveCard partnerId={partner.id} />
 
           {/* Payments */}
           <Card className="overflow-hidden">

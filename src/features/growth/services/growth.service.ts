@@ -5,6 +5,8 @@
 import { supabase } from '@/shared/lib/supabase'
 import type { Json } from '@/shared/types/database.types'
 import type {
+  PaymentContext,
+  UnpaidActiveReferral,
   GrowthActivityRow,
   GrowthConsentRow,
   GrowthContactRow,
@@ -901,6 +903,18 @@ export const growthService = {
       p_org: input.orgId, p_amount: input.amount, p_paid_at: input.paidAt, p_currency: input.currency, p_note: input.note || null,
     })
     if (error) throw error
+  },
+
+  async paymentContext(orgId: string): Promise<PaymentContext> {
+    const { data, error } = await g().rpc('payment_context', { p_org: orgId })
+    if (error) throw error
+    return (data ?? { recent: [], referral: null }) as unknown as PaymentContext
+  },
+
+  async unpaidActiveReferrals(): Promise<UnpaidActiveReferral[]> {
+    const { data, error } = await g().rpc('unpaid_active_referrals')
+    if (error) throw error
+    return (data ?? []) as UnpaidActiveReferral[]
   },
 
   async setPaymentRefunded(paymentId: string, refunded: boolean, refundedAt?: string): Promise<void> {

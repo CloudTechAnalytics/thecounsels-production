@@ -438,9 +438,19 @@ export function useDeletePayout() {
   return useMutation({ mutationFn: (id: string) => growthService.deletePayout(id), onSuccess: invalidate })
 }
 export function useRecordPayment() {
-  const invalidate = useInvalidateGrowth()
-  return useMutation({ mutationFn: growthService.recordPayment, onSuccess: invalidate })
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: growthService.recordPayment,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: growthKeys.all })
+      qc.invalidateQueries({ queryKey: ['platform'] })
+    },
+  })
 }
+export const usePaymentContext = (orgId: string | undefined, enabled = true) =>
+  useQuery({ queryKey: ['growth', 'payment-context', orgId], queryFn: () => growthService.paymentContext(orgId!), enabled: !!orgId && enabled })
+export const useUnpaidActiveReferrals = (enabled = true) =>
+  useQuery({ queryKey: ['growth', 'unpaid-active'], queryFn: growthService.unpaidActiveReferrals, enabled })
 export function useSetPaymentRefunded() {
   const invalidate = useInvalidateGrowth()
   return useMutation({

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { formatDistanceToNow } from 'date-fns'
-import { CreditCard, TrendingUp, CircleDollarSign, Building2, Hourglass, Mail, CheckCircle2, XCircle } from 'lucide-react'
+import { CreditCard, TrendingUp, CircleDollarSign, Building2, Hourglass, Mail, CheckCircle2, XCircle, Banknote } from 'lucide-react'
 import {
   usePlans,
   useSubscriptions,
@@ -20,7 +20,8 @@ import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { initialsOf, formatNaira, formatMoneyCompact, daysUntil } from '@/shared/lib/format'
-import { monthlyEquivalent } from '@/shared/lib/billing-cycle'
+import { cyclePrice, monthlyEquivalent } from '@/shared/lib/billing-cycle'
+import { ReceivedPaymentDialog } from '@/features/growth/components/received-payment-dialog'
 import { cn } from '@/shared/lib/utils'
 import { toast } from '@/shared/components/ui/sonner'
 
@@ -58,6 +59,9 @@ function SubscriptionRowItem({ row }: { row: SubscriptionRow }) {
   const { data: plans } = usePlans()
   const update = useUpdateSubscription()
   const trialLeft = row.status === 'trialing' ? daysUntil(row.trial_ends_at) : null
+  // 'activate' = the "Did they pay?" box shown when switching to Active.
+  const [payOpen, setPayOpen] = React.useState<'activate' | 'record' | null>(null)
+  const defaultAmount = Number(row.amount ?? 0) > 0 ? Number(row.amount) : row.plan ? cyclePrice(row.billing_cycle, row.plan) : null
 
   const change = async (patch: Parameters<typeof update.mutateAsync>[0]['patch'], action: string, ok: string) => {
     try {
@@ -65,6 +69,16 @@ function SubscriptionRowItem({ row }: { row: SubscriptionRow }) {
       toast.success(ok)
     } catch (err) {
       toast.error('Update failed', { description: err instanceof Error ? err.message : undefined })
+    }
+  }
+
+  const activate = async () => {
+    try {
+      await update.mutateAsync({ id: row.id, orgId: row.organization_id, action: 'status_active', patch: { status: 'active' } })
+      toast.success('Status updated')
+    } catch (err) {
+      toast.error('Update failed', { description: err instanceof Error ? err.message : undefined })
+      throw err
     }
   }
 
@@ -104,7 +118,11 @@ function SubscriptionRowItem({ row }: { row: SubscriptionRow }) {
         <div className="space-y-0.5">
           <Select
             value={row.status}
-            onValueChange={(v) => change({ status: v as SubscriptionStatus }, `status_${v}`, 'Status updated')}
+            onValueChange={(v) =>
+              v === 'active' && row.status !== 'active'
+                ? setPayOpen('activate')
+                : change({ status: v as SubscriptionStatus }, `status_${v}`, 'Status updated')
+            }
           >
             <SelectTrigger className="h-9 w-[140px]">
               <SelectValue />
@@ -134,6 +152,19 @@ function SubscriptionRowItem({ row }: { row: SubscriptionRow }) {
       </TableCell>
       <TableCell className="text-sm text-muted-foreground">{row.seats}</TableCell>
       <TableCell className="text-right text-sm font-medium">{formatNaira(monthlyPrice(row))}</TableCell>
+      <TableCell className="text-right">
+        <Button variant="outline" size="sm" className="gap-1.5 whitespace-nowrap" onClick={() => setPayOpen('record')}>
+          <Banknote className="h-3.5 w-3.5" /> Record payment
+        </Button>
+        <ReceivedPaymentDialog
+          open={payOpen !== null}
+          onOpenChange={(o) => !o && setPayOpen(null)}
+          org={{ id: row.organization_id, name: row.organization?.name ?? 'this firm' }}
+          defaultAmount={defaultAmount}
+          currency={row.currency ?? 'NGN'}
+          onActivate={payOpen === 'activate' ? activate : undefined}
+        />
+      </TableCell>
     </TableRow>
   )
 }
@@ -296,6 +327,9 @@ export function SubscriptionsPage() {
                 <TableHead>Payment</TableHead>
                 <TableHead>Seats</TableHead>
                 <TableHead className="text-right">Monthly</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Payments</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

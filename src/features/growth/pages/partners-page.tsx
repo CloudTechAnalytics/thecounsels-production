@@ -16,6 +16,7 @@ import { toast } from '@/shared/components/ui/sonner'
 import type { PartnerRow } from '@/shared/types/growth.types'
 import { PARTNER_STATUS, PartnerDialog } from '../components/partner-dialogs'
 import { acknowledgeBy, buildStatement, partnerTotals } from '../lib/commission'
+import { UnpaidActiveCard } from '../components/unpaid-active-card'
 
 export function Tile({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: 'warn' }) {
   return (
@@ -139,6 +140,7 @@ export function PartnersPage() {
         }
       />
       <Applications pending={pendingApps} />
+      <UnpaidActiveCard />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Active partners" value={partners.filter((p) => p.status === 'active').length} hint={pendingApps.length ? `${pendingApps.length} waiting for approval` : undefined} tone={pendingApps.length ? 'warn' : undefined} />
         <Tile

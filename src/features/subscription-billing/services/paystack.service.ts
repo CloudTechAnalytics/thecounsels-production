@@ -34,3 +34,22 @@ export const paystackService = {
     })
   },
 }
+
+export interface TransferInvoiceResult {
+  invoiceNo: string
+  emailedTo: string | null
+  emailed: boolean
+}
+
+/** Dollar invoice by email, for firms that pay by bank transfer (0252). */
+export const transferInvoiceService = {
+  request(organizationId: string, planId: string, billingCycle: BillingCycle) {
+    return invokeEdgeFunction<TransferInvoiceResult>('transfer-invoice', { organizationId, planId, billingCycle })
+  },
+}
+
+export function invoiceSentMessage(inv: TransferInvoiceResult): string {
+  return inv.emailed
+    ? `We've emailed invoice ${inv.invoiceNo} to ${inv.emailedTo}.`
+    : `We've recorded invoice ${inv.invoiceNo}, but the email didn't go out. Contact us and we'll send it.`
+}

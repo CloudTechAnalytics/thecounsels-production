@@ -2972,6 +2972,35 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['payments']['Insert']>
         Relationships: []
       }
+      transfer_requests: {
+        Row: {
+          id: string
+          organization_id: string
+          invoice_no: string
+          plan_id: string
+          billing_cycle: BillingCycle
+          currency: string
+          amount: number
+          status: 'pending' | 'paid' | 'cancelled'
+          requested_by: string | null
+          emailed_at: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          created_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: [
+          { foreignKeyName: 'transfer_requests_organization_id_fkey'; columns: ['organization_id']; isOneToOne: false; referencedRelation: 'organizations'; referencedColumns: ['id'] },
+          { foreignKeyName: 'transfer_requests_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'plans'; referencedColumns: ['id'] },
+        ]
+      }
+      transfer_details: {
+        Row: { currency: string; details: string; updated_by: string | null; updated_at: string }
+        Insert: { currency: string; details: string; updated_at?: string }
+        Update: { details?: string; updated_at?: string }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           id: string
@@ -3587,6 +3616,10 @@ export interface Database {
           refunded_at: string | null; note: string | null; plan_name: string | null; billing_cycle: string | null
           recorded_by_name: string | null; partner_name: string | null; created_at: string
         }[]
+      }
+      platform_resolve_transfer: {
+        Args: { p_request: string; p_action: string }
+        Returns: Database['public']['Tables']['transfer_requests']['Row']
       }
       platform_review_manual_payment: {
         Args: { p_subscription_id: string; p_action: string }

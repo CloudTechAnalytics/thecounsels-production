@@ -7,7 +7,8 @@ import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { useSubscription } from '@/features/administration/hooks/use-administration'
 import { cardPayable } from '@/shared/lib/currencies'
 import { useSelectablePlans, useRequestManualPayment } from '@/features/onboarding/hooks/use-onboarding'
-import { useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
+import { useRequestTransferInvoice, useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
+import { invoiceSentMessage } from '@/features/subscription-billing/services/paystack.service'
 import { GetStartedShell } from '@/shared/components/get-started-shell'
 import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
@@ -78,6 +79,8 @@ export function ExpiredSubscriptionPage() {
   const byCard = cardPayable(currency)
   const checkout = useStartCheckout()
   const manualPayment = useRequestManualPayment()
+  const transferInvoice = useRequestTransferInvoice()
+  const [invoiceNote, setInvoiceNote] = React.useState<string | null>(null)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [cycle, setCycle] = React.useState<BillingCycle>('monthly')
 
@@ -118,6 +121,15 @@ export function ExpiredSubscriptionPage() {
   const qc = useQueryClient()
   const payManually = async (planId: string) => {
     if (!orgId) return
+    if (!byCard) {
+      try {
+        const inv = await transferInvoice.mutateAsync({ organizationId: orgId, planId, billingCycle: cycle })
+        setInvoiceNote(`${invoiceSentMessage(inv)} We switch your workspace back on when the transfer arrives.`)
+      } catch (err) {
+        toast.error('Could not send your invoice', { description: err instanceof Error ? err.message : undefined })
+      }
+      return
+    }
     try {
       // Never a fake success — moves status to 'awaiting_payment', which
       // RequireActiveSubscription still treats as a full stop. Refetching
@@ -245,9 +257,10 @@ export function ExpiredSubscriptionPage() {
               </Button>
             ) : (
               <div className="space-y-2">
-                <Button size="lg" className="w-full" loading={byCard ? checkout.isPending : manualPayment.isPending} onClick={() => (byCard ? subscribe(selectedId) : payManually(selectedId))}>
-                  {byCard ? 'Subscribe now' : 'Pay by bank transfer'}
+                <Button size="lg" className="w-full" loading={byCard ? checkout.isPending : transferInvoice.isPending} onClick={() => (byCard ? subscribe(selectedId) : payManually(selectedId))}>
+                  {byCard ? 'Subscribe now' : 'Email me an invoice'}
                 </Button>
+                {invoiceNote && <p role="status" className="text-center text-sm text-foreground">{invoiceNote}</p>}
                 {byCard && <p className="text-center text-xs text-muted-foreground">
                   Having trouble paying online?{' '}
                   <button

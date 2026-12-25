@@ -3,13 +3,14 @@ import { Check } from 'lucide-react'
 import { useSelectablePlans } from '@/features/onboarding/hooks/use-onboarding'
 import { useScheduleDowngrade, useSubscription } from '@/features/administration/hooks/use-administration'
 import { cardPayable } from '@/shared/lib/currencies'
-import { useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
+import { useRequestTransferInvoice, useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn, type PlanWithPriceRows } from '@/shared/lib/billing-cycle'
 import { formatNaira } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { invoiceSentMessage } from '@/features/subscription-billing/services/paystack.service'
 import { APP } from '@/shared/config/env'
 import { toast } from '@/shared/components/ui/sonner'
 import type { BillingCycle, Plan } from '@/shared/types/database.types'
@@ -40,6 +41,7 @@ export function PlanChangeDialog({
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [cycle, setCycle] = React.useState<BillingCycle>(currentCycle)
   const checkout = useStartCheckout()
+  const transferInvoice = useRequestTransferInvoice()
   const scheduleDowngrade = useScheduleDowngrade(organizationId)
   // The firm pays in its subscription's currency: naira by card, others by bank transfer.
   const { data: sub } = useSubscription(organizationId)
@@ -61,24 +63,15 @@ export function PlanChangeDialog({
   const cycleOnlyChange = isSamePlan && cycle !== currentCycle
   const nothingChanged = isSamePlan && cycle === currentCycle
   const payNow = isUpgrade || cycleOnlyChange
-  const pending = checkout.isPending || scheduleDowngrade.isPending
+  const pending = checkout.isPending || transferInvoice.isPending || scheduleDowngrade.isPending
 
   const confirm = async () => {
     if (!selected) return
     try {
       if (payNow && !byCard) {
-        // Bank transfer: ask for an invoice without touching the firm's access.
-        const prices = priceOf(selected)
-        const amount = prices ? formatNaira(cyclePrice(cycle, prices), currency) : ''
-        const subject = encodeURIComponent(`Invoice request: ${selected.name} plan (${CYCLE_LABEL[cycle]})`)
-        const body = encodeURIComponent(`Hello,
-
-Please send us an invoice with bank transfer details for The Counsel ${selected.name} plan, billed ${CYCLE_LABEL[cycle].toLowerCase()}${amount ? ` (${amount})` : ''}.
-
-Workspace ID: ${organizationId}
-`)
-        window.location.href = `mailto:${APP.contactEmail}?subject=${subject}&body=${body}`
-        toast.success('Your email app is opening with the invoice request. We will reply with payment details.')
+        // Bank transfer: the invoice is emailed; the firm's access doesn't change.
+        const inv = await transferInvoice.mutateAsync({ organizationId, planId: selected.id, billingCycle: cycle })
+        toast.success(`${invoiceSentMessage(inv)} Your new plan starts once the transfer arrives.`)
         onOpenChange(false)
       } else if (payNow) {
         await checkout.mutateAsync({ organizationId, planId: selected.id, billingCycle: cycle, context: 'existing' }) // redirects to Paystack; never returns normally
@@ -165,7 +158,7 @@ Workspace ID: ${organizationId}
             </Button>
           ) : (
             <Button disabled={!selected || nothingChanged} loading={pending} onClick={confirm}>
-              {payNow ? (byCard ? 'Pay & continue' : `Request a ${currency} invoice`) : isDowngrade ? 'Schedule downgrade' : 'Continue'}
+              {payNow ? (byCard ? 'Pay & continue' : `Email me a ${currency} invoice`) : isDowngrade ? 'Schedule downgrade' : 'Continue'}
             </Button>
           )}
         </DialogFooter>

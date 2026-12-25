@@ -270,6 +270,24 @@ export function useUpdateSubscription() {
   })
 }
 
+export function useTransferRequests(enabled = true) {
+  return useQuery({ queryKey: ['platform', 'transfer-requests'], queryFn: () => platformService.listTransferRequests(), enabled })
+}
+export function useResolveTransfer() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: (a: { id: string; action: 'paid' | 'cancelled' }) => platformService.resolveTransfer(a.id, a.action),
+    onSuccess: invalidate,
+  })
+}
+export function useTransferDetails() {
+  return useQuery({ queryKey: ['platform', 'transfer-details'], queryFn: () => platformService.getTransferDetails() })
+}
+export function useSaveTransferDetails() {
+  const invalidate = useInvalidateAll()
+  return useMutation({ mutationFn: (details: string) => platformService.saveTransferDetails(details), onSuccess: invalidate })
+}
+
 export function useReviewManualPayment() {
   const invalidate = useInvalidateAll()
   const qc = useQueryClient()

@@ -6,7 +6,9 @@ import { useAuth } from '@/features/auth/context/auth-provider'
 import { FirmSetupStep } from '@/features/onboarding/components/firm-setup-step'
 import { PlanStep } from '@/features/onboarding/components/plan-step'
 import { useRegisterOrganization, useRequestManualPayment } from '@/features/onboarding/hooks/use-onboarding'
-import { useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
+import { useRequestTransferInvoice, useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
+import { invoiceSentMessage } from '@/features/subscription-billing/services/paystack.service'
+import { cardPayable } from '@/shared/lib/currencies'
 import type { FirmSetupValues } from '@/features/onboarding/schemas'
 import type { BillingCycle } from '@/shared/types/database.types'
 import { GetStartedShell } from '@/shared/components/get-started-shell'
@@ -99,6 +101,7 @@ export function OnboardingPage() {
   const register = useRegisterOrganization()
   const checkout = useStartCheckout()
   const manualPayment = useRequestManualPayment()
+  const transferInvoice = useRequestTransferInvoice()
   const [step, setStep] = React.useState<Step>('firm')
   const [firmValues, setFirmValues] = React.useState<FirmSetupValues | null>(null)
   const [pendingAction, setPendingAction] = React.useState<'trial' | 'subscribe' | 'manual' | null>(null)
@@ -189,6 +192,26 @@ export function OnboardingPage() {
       toast.error('Could not set up your firm', {
         description: errorMessage(err, 'Please try again.'),
       })
+      setPendingAction(null)
+      return
+    }
+
+    // Paying in dollars: the invoice goes out by email and the firm keeps its
+    // free trial while the transfer travels. Nothing is locked (0252).
+    if (!cardPayable(currency)) {
+      try {
+        const inv = await transferInvoice.mutateAsync({ organizationId: org.id, planId, billingCycle })
+        setWelcomeMessage(
+          `Your workspace is ready on the free trial. ${invoiceSentMessage(inv)} Sign in to get started.${mpReminder}`,
+        )
+      } catch (err) {
+        logClientError(err, { source: 'onboarding.transferInvoice', context: { organizationId: org.id, planId, billingCycle } })
+        toast.error('Could not send your invoice', { description: errorMessage(err, 'Please try again.') })
+        setWelcomeMessage(
+          `Your workspace is ready on the free trial, but we couldn't send your invoice. Sign in and ask for it again from Firm Settings.${mpReminder}`,
+        )
+      }
+      setStep('welcome')
       setPendingAction(null)
       return
     }

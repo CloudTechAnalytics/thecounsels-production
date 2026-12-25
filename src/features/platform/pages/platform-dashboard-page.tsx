@@ -24,7 +24,9 @@ import {
   usePlatformTrends,
   useRevenueAnalytics,
   useSubscriptions,
+  useTransferRequests,
 } from '@/features/platform/hooks/use-platform'
+import { usePlatformAccess } from '@/features/platform/hooks/use-platform-access'
 import { useTickets } from '@/features/support/hooks/use-support'
 import { StatTile } from '@/features/dashboard/components/stat-tile'
 import { PlatformHealth } from '@/features/platform/components/platform-health'
@@ -271,6 +273,8 @@ function PlanMixCard() {
 function AttentionCard({ suspended }: { suspended: number }) {
   const subs = useSubscriptions()
   const tickets = useTickets({ status: 'all' })
+  const access = usePlatformAccess()
+  const transfers = useTransferRequests(access.can('billing'))
 
   const items = React.useMemo(() => {
     const all = subs.data ?? []
@@ -282,12 +286,13 @@ function AttentionCard({ suspended }: { suspended: number }) {
     const urgent = open.filter((t) => t.priority === 'urgent' || t.priority === 'high').length
     return [
       { key: 'manual', icon: CreditCard, label: 'Manual payments to verify', detail: manual.map((s) => s.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Bank transfers awaiting review', count: manual.length, to: '/platform/subscriptions', tone: 'warn' as const },
+      { key: 'transfers', icon: CreditCard, label: 'Dollar invoices awaiting transfer', detail: (transfers.data ?? []).map((t) => t.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Firms outside Nigeria', count: transfers.data?.length ?? 0, to: '/platform/subscriptions', tone: 'warn' as const },
       { key: 'tickets', icon: LifeBuoy, label: 'Open support tickets', detail: urgent ? `${urgent} high priority` : 'Waiting on the support team', count: open.length, to: '/platform/tickets', tone: urgent ? ('warn' as const) : undefined },
       { key: 'trials', icon: Hourglass, label: 'Trials ending this week', detail: ending.map((s) => s.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Good time to follow up', count: ending.length, to: '/platform/subscriptions', tone: undefined },
       { key: 'pastdue', icon: AlertTriangle, label: 'Past-due subscriptions', detail: 'Payment failed or overdue', count: pastDue.length, to: '/platform/billing', tone: 'warn' as const },
       { key: 'suspended', icon: PauseCircle, label: 'Suspended firms', detail: 'Paused — no access until restored', count: suspended, to: '/platform/organizations', tone: undefined },
     ]
-  }, [subs.data, tickets.data, suspended])
+  }, [subs.data, tickets.data, transfers.data, suspended])
 
   const loading = subs.isLoading || tickets.isLoading
   const waiting = items.reduce((s, i) => s + i.count, 0)

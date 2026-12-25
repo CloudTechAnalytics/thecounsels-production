@@ -4,6 +4,7 @@ import { Banknote, CalendarDays, Plus, Receipt, Search, Trash2, Undo2 } from 'lu
 import { usePlatformPayments, useSubscriptions } from '@/features/platform/hooks/use-platform'
 import { usePlatformAccess } from '@/features/platform/hooks/use-platform-access'
 import type { PlatformPayment } from '@/features/platform/types'
+import { TransferDetailsCard } from '@/features/platform/components/transfer-billing'
 import { KpiCard } from '@/features/platform/components/kpi-card'
 import { ReceivedPaymentDialog, type PaymentFirmOption } from '@/features/growth/components/received-payment-dialog'
 import { useDeletePayment, useSetPaymentRefunded } from '@/features/growth/hooks/use-growth'
@@ -168,6 +169,7 @@ export function PaymentsPanel() {
 
   return (
     <div>
+      <TransferDetailsCard />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Money actually received from firms. Plan prices are on Subscriptions; this is what was paid. Referral commission is worked out from this list.

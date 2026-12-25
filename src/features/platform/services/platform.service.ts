@@ -14,6 +14,18 @@ import type {
   SubscriptionStatus,
 } from '@/shared/types/database.types'
 
+export interface TransferRequestRow {
+  id: string
+  invoice_no: string
+  billing_cycle: BillingCycle
+  currency: string
+  amount: number
+  emailed_at: string | null
+  created_at: string
+  organization: { name: string } | null
+  plan: { name: string } | null
+}
+
 export interface PlanInput {
   id?: string
   name: string
@@ -766,6 +778,30 @@ export const platformService = {
       p_subscription_id: subscriptionId,
       p_action: action,
     })
+    if (error) throw error
+  },
+
+  // -- Dollar invoices paid by bank transfer (0252) --------------------------
+  async listTransferRequests(): Promise<TransferRequestRow[]> {
+    const { data, error } = await supabase
+      .from('transfer_requests')
+      .select('id, invoice_no, billing_cycle, currency, amount, emailed_at, created_at, organization:organizations(name), plan:plans(name)')
+      .eq('status', 'pending')
+      .order('created_at')
+    if (error) throw error
+    return (data ?? []) as unknown as TransferRequestRow[]
+  },
+  async resolveTransfer(id: string, action: 'paid' | 'cancelled'): Promise<void> {
+    const { error } = await supabase.rpc('platform_resolve_transfer', { p_request: id, p_action: action })
+    if (error) throw error
+  },
+  async getTransferDetails(): Promise<string | null> {
+    const { data, error } = await supabase.from('transfer_details').select('details').eq('currency', 'USD').maybeSingle()
+    if (error) throw error
+    return data?.details ?? null
+  },
+  async saveTransferDetails(details: string): Promise<void> {
+    const { error } = await supabase.from('transfer_details').upsert({ currency: 'USD', details, updated_at: new Date().toISOString() })
     if (error) throw error
   },
 }

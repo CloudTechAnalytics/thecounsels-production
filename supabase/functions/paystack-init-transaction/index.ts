@@ -88,6 +88,12 @@ Deno.serve(async (req: Request) => {
     admin.from('plan_prices').select('*').eq('plan_id', planId).eq('currency', currency).maybeSingle(),
   ])
   if (!org) return json({ error: 'Organization not found' }, 404)
+  // Naira prices are for firms in Nigeria only (0252).
+  if (currency === 'NGN') {
+    const { data: nairaOk, error: nairaErr } = await admin.rpc('naira_billing_allowed', { p_org: organizationId })
+    if (nairaErr) return json({ error: 'Could not check billing for this firm. Please try again.' }, 500)
+    if (!nairaOk) return json({ error: 'Naira prices are for firms in Nigeria. Your firm is billed in US dollars.' }, 400)
+  }
   if (!plan) return json({ error: 'Plan not found' }, 404)
   if (plan.is_custom) return json({ error: 'Enterprise pricing is custom — contact sales instead of checkout.' }, 400)
 

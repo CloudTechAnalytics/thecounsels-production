@@ -8,7 +8,7 @@ import { Badge } from '@/shared/components/ui/badge'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatNaira } from '@/shared/lib/format'
 import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn } from '@/shared/lib/billing-cycle'
-import { OFFERED_CURRENCIES, CURRENCY_META, cardPayable, defaultCurrencyForCountry, type SupportedCurrency } from '@/shared/lib/currencies'
+import { cardPayable, defaultCurrencyForCountry, type SupportedCurrency } from '@/shared/lib/currencies'
 import { cn } from '@/shared/lib/utils'
 import { APP } from '@/shared/config/env'
 import type { BillingCycle } from '@/shared/types/database.types'
@@ -112,29 +112,6 @@ function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: B
   )
 }
 
-/** Currency picker: OFFERED_CURRENCIES (NGN and USD). NGN is paid by card;
- * USD by bank transfer until Paystack enables it (cardPayable). */
-function CurrencyToggle({ currency, onChange }: { currency: SupportedCurrency; onChange: (c: SupportedCurrency) => void }) {
-  return (
-    <div className="inline-flex flex-wrap justify-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
-      {OFFERED_CURRENCIES.map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => onChange(c)}
-          title={CURRENCY_META[c].label}
-          className={cn(
-            'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
-            currency === c ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {c}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function PlanCard({
   plan,
   cycle,
@@ -202,14 +179,8 @@ export function PlanStep({
   subscribeLoading,
   manualLoading,
 }: {
-  /** The country picked one step earlier (firm-setup-step.tsx) — nudges the
-   * currency picker's default, previously written (defaultCurrencyForCountry)
-   * but never actually wired up, a real reported gap: picking Ghana there
-   * did nothing to what currency showed up here. Still just a default —
-   * fully overridable in the currency picker itself. Deliberately NOT used
-   * to restrict which plans/currencies are offered — country (where the
-   * firm is) and billing currency (what they're charged in) are separate
-   * concepts; a Sierra Leone firm can still be billed in NGN. */
+  /** The country picked one step earlier. Decides the billing currency:
+   * naira in Nigeria, US dollars everywhere else (enforced in 0252). */
   country?: string | null
   onStartTrial: (planId: string, currency: string) => void
   onSubscribeNow: (planId: string, billingCycle: BillingCycle, currency: string) => void
@@ -229,10 +200,7 @@ export function PlanStep({
   const { data: settings } = useRegistrationSettings()
   const [selected, setSelected] = React.useState<Selection | null>(null)
   const [cycle, setCycle] = React.useState<BillingCycle>('monthly')
-  // Defaults from the country picked one step earlier when that's one of
-  // the four with a real mapping (Nigeria/Ghana/South Africa/Kenya),
-  // otherwise USD — still fully overridable right here either way.
-  const [currency, setCurrency] = React.useState<SupportedCurrency>(() => defaultCurrencyForCountry(country))
+  const currency = defaultCurrencyForCountry(country)
 
   // Trial is preselected by default — it's the recommended, no-payment path
   // — unless the landing page's pricing section pointed here with a
@@ -277,15 +245,6 @@ export function PlanStep({
 
   return (
     <div className="space-y-6">
-      {OFFERED_CURRENCIES.length > 1 && (
-        <div className="flex justify-center">
-          <CurrencyToggle currency={currency} onChange={setCurrency} />
-        </div>
-      )}
-
-      {/* Country (wherever the firm actually is) never determines billing
-       * currency — this just says so plainly rather than leaving an
-       * international visitor to guess why every price is in Naira. */}
       <p className="text-center text-xs text-muted-foreground">
         Prices are per firm, not per user. Firms in Nigeria pay in naira; firms everywhere else pay in US
         dollars. Every plan starts with a free 30-day trial.
@@ -330,12 +289,12 @@ export function PlanStep({
             loading={selected === TRIAL ? trialLoading : cardPayable(currency) ? subscribeLoading : manualLoading}
             onClick={handleContinue}
           >
-            {selected === TRIAL ? 'Start Free Trial' : cardPayable(currency) ? 'Continue' : 'Pay by bank transfer'}
+            {selected === TRIAL ? 'Start Free Trial' : cardPayable(currency) ? 'Continue' : 'Start trial and email my invoice'}
           </Button>
           {selected !== TRIAL && selectedPlan && !cardPayable(currency) && (
             <p className="text-center text-xs text-muted-foreground">
-              We&rsquo;ll email you an invoice with bank transfer details and switch your workspace on as soon as
-              the payment arrives. Prefer to try it first? Choose the free trial.
+              You pay by bank transfer. We&rsquo;ll email your invoice and your workspace opens right away on the
+              free trial. Your paid time starts when the trial ends.
             </p>
           )}
 

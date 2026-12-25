@@ -15,6 +15,7 @@ import { useDeletePayment } from '@/features/growth/hooks/use-growth'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import type { PlatformPayment, SubscriptionRow } from '@/features/platform/types'
 import type { SubscriptionStatus } from '@/shared/types/database.types'
+import { TransferRequestsCard } from '@/features/platform/components/transfer-billing'
 import { KpiCard } from '@/features/platform/components/kpi-card'
 import { PageHeader } from '@/shared/components/page-header'
 import { Card } from '@/shared/components/ui/card'
@@ -364,6 +365,8 @@ export function SubscriptionsPage() {
         <KpiCard label="Customers" value={data?.length ?? 0} hint="Paying + trial tenants" icon={Building2} loading={isLoading} />
         <KpiCard label="Trials" value={trials} hint="Not yet billing (excluded from MRR)" icon={Hourglass} loading={isLoading} />
       </div>
+
+      {showPayments && <TransferRequestsCard />}
 
       {pendingManual.length > 0 && (
         <Card className="mt-6 overflow-hidden border-primary/30">

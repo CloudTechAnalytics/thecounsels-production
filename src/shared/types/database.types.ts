@@ -539,11 +539,13 @@ export interface Database {
           price_quarterly: number | null
           price_semiannual: number | null
           price_yearly: number
+          price_list: 'standard' | 'africa'
         } & Timestamps
         Insert: {
           id?: string
           plan_id: string
           currency: string
+          price_list?: 'standard' | 'africa'
           price_monthly?: number
           price_quarterly?: number | null
           price_semiannual?: number | null
@@ -3534,6 +3536,17 @@ export interface Database {
       }
       deny_support_session: { Args: { p_id: string }; Returns: undefined }
       mark_support_ticket_read: { Args: { p_ticket: string }; Returns: undefined }
+      price_list_for_org: { Args: { p_org: string }; Returns: string }
+      record_signup_location: { Args: { p_org: string; p_ip_country: string | null; p_timezone: string | null }; Returns: undefined }
+      platform_pricing_flags: {
+        Args: { p_include_reviewed?: boolean }
+        Returns: {
+          organization_id: string; firm: string; declared_country: string | null; currency: string; price_list: string
+          signup_ip_country: string | null; signup_timezone: string | null; card_country: string | null
+          reasons: string[]; reviewed_at: string | null; review_note: string | null
+        }[]
+      }
+      platform_review_pricing_flag: { Args: { p_org: string; p_note?: string | null }; Returns: undefined }
       my_unread_counsel_messages: { Args: { p_org: string }; Returns: { ticket_id: string; unread: number }[] }
       platform_message_firm: {
         Args: { p_org: string; p_subject: string; p_body: string; p_recipients: string[]; p_extra_emails?: string[] }

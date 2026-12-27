@@ -46,6 +46,8 @@ export interface PlanInput {
  * optional/nullable, same as the legacy plans columns it mirrors. */
 export interface PlanPriceInput {
   currency: string
+  /** 'standard', or 'africa' for the Africa dollar price (0253). */
+  price_list?: 'standard' | 'africa'
   price_monthly: number
   price_quarterly: number | null
   price_semiannual: number | null
@@ -697,11 +699,20 @@ export const platformService = {
    * blank ones included as 0, so this doesn't need to separately handle
    * "remove a currency" — a 0 price just means not offered there yet. */
   async savePlanPrices(planId: string, prices: PlanPriceInput[]): Promise<void> {
+    // An Africa price of 0 means "none": remove the row so firms in Africa fall
+    // back to the standard price instead of being shown 0 (0253).
+    const regional = prices.filter((p) => (p.price_list ?? 'standard') !== 'standard')
+    const empty = regional.filter((p) => !p.price_monthly)
+    for (const p of empty) {
+      const { error } = await supabase.from('plan_prices').delete()
+        .eq('plan_id', planId).eq('currency', p.currency).eq('price_list', p.price_list!)
+      if (error) throw error
+    }
     const { error } = await supabase
       .from('plan_prices')
       .upsert(
-        prices.map((p) => ({ plan_id: planId, ...p })),
-        { onConflict: 'plan_id,currency' },
+        prices.filter((p) => !empty.includes(p)).map((p) => ({ plan_id: planId, ...p, price_list: p.price_list ?? 'standard' })),
+        { onConflict: 'plan_id,currency,price_list' },
       )
     if (error) throw error
   },

@@ -3,6 +3,14 @@ import { Check } from 'lucide-react'
 import { useSavePlan, usePlanPrices, useSavePlanPrices } from '@/features/platform/hooks/use-platform'
 import { PLAN_FEATURES } from '@/features/platform/types'
 import { SUPPORTED_CURRENCIES, CURRENCY_META, type SupportedCurrency } from '@/shared/lib/currencies'
+
+/** One tab per currency, plus the Africa dollar price (0253): firms in Africa
+ * outside Nigeria. Saved as currency USD, price_list 'africa'. */
+type PriceKey = SupportedCurrency | 'USD_AF'
+const PRICE_KEYS: PriceKey[] = [...SUPPORTED_CURRENCIES, 'USD_AF']
+const keyMeta = (k: PriceKey) =>
+  k === 'USD_AF' ? { label: 'US dollars for firms in Africa outside Nigeria', symbol: CURRENCY_META.USD.symbol } : CURRENCY_META[k]
+const keyTab = (k: PriceKey) => (k === 'USD_AF' ? 'USD · Africa' : k)
 import type { Plan } from '@/shared/types/database.types'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -63,19 +71,19 @@ export function PlanEditorDialog({
   const savePrices = useSavePlanPrices()
   const { data: existingPrices } = usePlanPrices(plan?.id)
   const [draft, setDraft] = React.useState<Draft>(toDraft(plan))
-  const [prices, setPrices] = React.useState<Record<SupportedCurrency, PriceDraft>>(
-    () => Object.fromEntries(SUPPORTED_CURRENCIES.map((c) => [c, emptyPrice])) as Record<SupportedCurrency, PriceDraft>,
+  const [prices, setPrices] = React.useState<Record<PriceKey, PriceDraft>>(
+    () => Object.fromEntries(PRICE_KEYS.map((c) => [c, emptyPrice])) as Record<PriceKey, PriceDraft>,
   )
-  const [activeCurrency, setActiveCurrency] = React.useState<SupportedCurrency>('NGN')
+  const [activeCurrency, setActiveCurrency] = React.useState<PriceKey>('NGN')
 
   // Quarterly/6-month/yearly auto-follow monthly (see the *_FACTOR constants)
   // per currency independently, same "auto-follow until manually
   // touched" convention as the rest of this dialog — an existing plan's
   // already-stored prices for a currency count as already-edited, so
   // opening this dialog never silently overwrites real numbers.
-  const editedRef = React.useRef<Record<SupportedCurrency, { q: boolean; s: boolean; y: boolean }>>(
-    Object.fromEntries(SUPPORTED_CURRENCIES.map((c) => [c, { q: false, s: false, y: false }])) as Record<
-      SupportedCurrency,
+  const editedRef = React.useRef<Record<PriceKey, { q: boolean; s: boolean; y: boolean }>>(
+    Object.fromEntries(PRICE_KEYS.map((c) => [c, { q: false, s: false, y: false }])) as Record<
+      PriceKey,
       { q: boolean; s: boolean; y: boolean }
     >,
   )
@@ -84,7 +92,7 @@ export function PlanEditorDialog({
     if (!open) return
     setDraft(toDraft(plan))
     setActiveCurrency('NGN')
-    const next = Object.fromEntries(SUPPORTED_CURRENCIES.map((c) => [c, emptyPrice])) as Record<SupportedCurrency, PriceDraft>
+    const next = Object.fromEntries(PRICE_KEYS.map((c) => [c, emptyPrice])) as Record<PriceKey, PriceDraft>
     // Legacy plans.price_* columns are always the NGN baseline (0161) — seed
     // that first so an existing plan with no plan_prices rows yet (or one
     // mid-migration) still shows its real current NGN price.
@@ -97,8 +105,11 @@ export function PlanEditorDialog({
       }
     }
     for (const row of existingPrices ?? []) {
-      if ((SUPPORTED_CURRENCIES as readonly string[]).includes(row.currency)) {
-        next[row.currency as SupportedCurrency] = {
+      const key: PriceKey | null = (row as { price_list?: string | null }).price_list === 'africa'
+        ? (row.currency === 'USD' ? 'USD_AF' : null)
+        : ((SUPPORTED_CURRENCIES as readonly string[]).includes(row.currency) ? (row.currency as SupportedCurrency) : null)
+      if (key) {
+        next[key] = {
           monthly: String(row.price_monthly),
           quarterly: row.price_quarterly != null ? String(row.price_quarterly) : '',
           semiannual: row.price_semiannual != null ? String(row.price_semiannual) : '',
@@ -108,11 +119,11 @@ export function PlanEditorDialog({
     }
     setPrices(next)
     editedRef.current = Object.fromEntries(
-      SUPPORTED_CURRENCIES.map((c) => [
+      PRICE_KEYS.map((c) => [
         c,
         { q: Boolean(next[c].quarterly), s: Boolean(next[c].semiannual), y: Boolean(next[c].yearly) },
       ]),
-    ) as Record<SupportedCurrency, { q: boolean; s: boolean; y: boolean }>
+    ) as Record<PriceKey, { q: boolean; s: boolean; y: boolean }>
     // existingPrices intentionally excluded — only needs to seed once per
     // open, same reasoning as the Assigned Team checklist elsewhere.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +133,7 @@ export function PlanEditorDialog({
   const toggleFeature = (key: string) =>
     setDraft((d) => ({ ...d, features: { ...d.features, [key]: !d.features[key] } }))
 
-  const onMonthlyChange = (currency: SupportedCurrency, value: string) => {
+  const onMonthlyChange = (currency: PriceKey, value: string) => {
     const n = Number(value)
     const edited = editedRef.current[currency]
     setPrices((p) => ({
@@ -163,8 +174,9 @@ export function PlanEditorDialog({
       })
       await savePrices.mutateAsync({
         planId: saved.id,
-        prices: SUPPORTED_CURRENCIES.map((c) => ({
-          currency: c,
+        prices: PRICE_KEYS.map((c) => ({
+          currency: c === 'USD_AF' ? 'USD' : c,
+          price_list: c === 'USD_AF' ? 'africa' : 'standard',
           price_monthly: Number(prices[c].monthly) || 0,
           price_quarterly: prices[c].quarterly === '' ? null : Number(prices[c].quarterly) || 0,
           price_semiannual: prices[c].semiannual === '' ? null : Number(prices[c].semiannual) || 0,
@@ -179,7 +191,7 @@ export function PlanEditorDialog({
   }
 
   const p = prices[activeCurrency]
-  const symbol = CURRENCY_META[activeCurrency].symbol
+  const symbol = keyMeta(activeCurrency).symbol
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -208,18 +220,18 @@ export function PlanEditorDialog({
           <div className="space-y-2">
             <Label>Pricing by currency</Label>
             <div className="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1">
-              {SUPPORTED_CURRENCIES.map((c) => (
+              {PRICE_KEYS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setActiveCurrency(c)}
-                  title={CURRENCY_META[c].label}
+                  title={keyMeta(c).label}
                   className={cn(
                     'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                     activeCurrency === c ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {c}
+                  {keyTab(c)}
                 </button>
               ))}
             </div>
@@ -268,7 +280,7 @@ export function PlanEditorDialog({
             </div>
             <p className="text-xs text-muted-foreground">
               Quarterly, 6 months and yearly auto-fill from monthly (10% off quarterly, 14% off 6 months, 2 months free yearly) until you edit one
-              directly — per currency, independently. Leaving a currency at 0 means this plan isn't offered in it yet.
+              directly — per currency, independently. Leaving a currency at 0 means this plan isn't offered in it yet. USD · Africa is the lower dollar price for firms in Africa outside Nigeria; leave it at 0 and they pay the standard USD price.
             </p>
           </div>
 

@@ -100,10 +100,30 @@ export const onboardingService = {
       p_currency: currency,
     })
     if (error) throw error
+    const orgId = (data as { id?: string } | null)?.id
+    // Pricing checks (0253): where this sign-up came from — the hosting's
+    // country for this visitor and the device's own time zone. Best effort:
+    // never allowed to fail the sign-up, and waited for at most 2.5 seconds
+    // (the pay-now path leaves for Paystack right after this returns).
+    if (orgId) {
+      const record = (async () => {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null
+          let ipCountry: string | null = null
+          try {
+            const res = await fetch('/api/geo', { cache: 'no-store' })
+            if (res.ok) ipCountry = ((await res.json()) as { country?: string | null }).country ?? null
+          } catch { /* no geo endpoint (local dev): time zone only */ }
+          await supabase.rpc('record_signup_location', { p_org: orgId, p_ip_country: ipCountry, p_timezone: tz })
+        } catch (err) {
+          logClientError(err, { source: 'onboarding.recordSignupLocation', context: { organizationId: orgId } })
+        }
+      })()
+      await Promise.race([record, new Promise((r) => setTimeout(r, 2500))])
+    }
     // Referral code (0246): record the referral against the new firm. Never
     // allowed to fail the sign-up; the result is only logged.
     const code = cleanReferralCode(values.referralCode)
-    const orgId = (data as { id?: string } | null)?.id
     if (code && orgId) {
       try {
         const { data: claim, error: claimError } = await supabase.schema('growth').rpc('claim_signup_referral', { p_org: orgId, p_code: code })

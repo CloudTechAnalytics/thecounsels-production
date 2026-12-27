@@ -62,6 +62,7 @@ Deno.serve(async (req: Request) => {
     subscription_code?: string
     metadata?: { organization_id?: string; plan_id?: string; billing_cycle?: string }
     next_payment_date?: string
+    authorization?: { country_code?: string | null }
   }
 
   const organizationId = data.metadata?.organization_id
@@ -167,6 +168,16 @@ Deno.serve(async (req: Request) => {
         p_org: orgId, p_action: 'subscription.activated', p_entity_type: 'subscription',
         p_summary: 'Subscription activated via Paystack', p_platform: false,
       })
+      // Pricing checks (0253): the country of the card that paid, straight
+      // from Paystack. Never allowed to affect the activation above.
+      const cardCountry = data.authorization?.country_code?.trim().toUpperCase().slice(0, 2)
+      if (cardCountry) {
+        const { error: sigErr } = await admin.from('pricing_signals').upsert(
+          { organization_id: orgId, card_country: cardCountry, card_at: new Date().toISOString() },
+          { onConflict: 'organization_id' },
+        )
+        if (sigErr) console.error('pricing_signals card_country', sigErr.message)
+      }
       break
     }
     case 'invoice.payment_failed': {

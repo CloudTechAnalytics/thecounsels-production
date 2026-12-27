@@ -9,6 +9,7 @@ import { cardPayable } from '@/shared/lib/currencies'
 import { useSelectablePlans, useRequestManualPayment } from '@/features/onboarding/hooks/use-onboarding'
 import { useRequestTransferInvoice, useStartCheckout } from '@/features/subscription-billing/hooks/use-paystack'
 import { invoiceSentMessage } from '@/features/subscription-billing/services/paystack.service'
+import { useFirmPriceList } from '@/features/subscription-billing/hooks/use-price-list'
 import { GetStartedShell } from '@/shared/components/get-started-shell'
 import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
@@ -73,6 +74,7 @@ export function ExpiredSubscriptionPage() {
   const canManage = has('organization.manage')
   const orgId = activeMembership?.organization_id ?? null
   const { data: sub } = useSubscription(orgId)
+  const { data: priceList = 'standard' } = useFirmPriceList(orgId)
   const holdCopy = sub?.status ? ADMIN_HOLD_COPY[sub.status] : undefined
   const { data: plans, isLoading } = useSelectablePlans()
   const currency = sub?.currency || 'NGN'
@@ -212,7 +214,7 @@ export function ExpiredSubscriptionPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {plans.map((plan) => {
-              const discount = cycleDiscountPercent(cycle, pricesIn(plan, currency) ?? plan)
+              const discount = cycleDiscountPercent(cycle, pricesIn(plan, currency, priceList) ?? plan)
               return (
               <button
                 key={plan.id}
@@ -227,7 +229,7 @@ export function ExpiredSubscriptionPage() {
                 <p className="font-display text-base font-semibold">{plan.name}</p>
                 <p className="mt-1 font-display text-2xl font-semibold">
                   {plan.is_custom ? 'Custom' : (
-                    <>{pricesIn(plan, currency) ? formatNaira(cyclePrice(cycle, pricesIn(plan, currency)!), currency) : 'Contact us'}<span className="text-sm font-normal text-muted-foreground">{CYCLE_SUFFIX[cycle]}</span></>
+                    <>{pricesIn(plan, currency, priceList) ? formatNaira(cyclePrice(cycle, pricesIn(plan, currency, priceList)!), currency) : 'Contact us'}<span className="text-sm font-normal text-muted-foreground">{CYCLE_SUFFIX[cycle]}</span></>
                   )}
                 </p>
                 {!plan.is_custom && discount != null && (

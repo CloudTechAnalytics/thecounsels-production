@@ -60,13 +60,17 @@ export function cycleDiscountPercent(cycle: BillingCycle, plan: PlanPrices): num
 /** A plan as it comes back with its per-currency price rows (plan_prices). */
 export type PlanWithPriceRows = PlanPrices & {
   currency?: string | null
-  plan_prices?: (PlanPrices & { currency: string })[] | null
+  plan_prices?: (PlanPrices & { currency: string; price_list?: string | null })[] | null
 }
 
 /** The plan's prices in a currency: its plan_prices row, or the plan's own
- * columns when that is the plan's home currency (naira). Null = no price set. */
-export function pricesIn(plan: PlanWithPriceRows, currency: string): PlanPrices | null {
-  const row = plan.plan_prices?.find((p) => p.currency === currency)
+ * columns when that is the plan's home currency (naira). Null = no price set.
+ * `list` (0253): a firm in Africa outside Nigeria passes 'africa' and gets the
+ * Africa dollar price where one exists; everything else uses 'standard'. */
+export function pricesIn(plan: PlanWithPriceRows, currency: string, list: 'standard' | 'africa' = 'standard'): PlanPrices | null {
+  const rows = (plan.plan_prices ?? []).filter((p) => p.currency === currency)
+  const listOf = (p: { price_list?: string | null }) => p.price_list ?? 'standard'
+  const row = rows.find((p) => listOf(p) === list) ?? rows.find((p) => listOf(p) === 'standard')
   if (row) return row
   if (currency === (plan.currency || 'NGN')) return plan
   return null

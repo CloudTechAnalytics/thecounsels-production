@@ -14,6 +14,7 @@ import { invoiceSentMessage } from '@/features/subscription-billing/services/pay
 import { APP } from '@/shared/config/env'
 import { toast } from '@/shared/components/ui/sonner'
 import type { BillingCycle, Plan } from '@/shared/types/database.types'
+import { useFirmPriceList } from '@/features/subscription-billing/hooks/use-price-list'
 
 /**
  * "Upgrade plan" / "Change plan" from Plan & Billing. Also doubles as the
@@ -47,7 +48,8 @@ export function PlanChangeDialog({
   const { data: sub } = useSubscription(organizationId)
   const currency = sub?.currency || 'NGN'
   const byCard = cardPayable(currency)
-  const priceOf = (plan: PlanWithPriceRows) => pricesIn(plan, currency)
+  const { data: priceList = 'standard' } = useFirmPriceList(organizationId)
+  const priceOf = (plan: PlanWithPriceRows) => pricesIn(plan, currency, priceList)
 
   React.useEffect(() => {
     if (open) {

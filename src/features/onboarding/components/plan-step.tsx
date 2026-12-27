@@ -10,6 +10,7 @@ import { formatNaira } from '@/shared/lib/format'
 import { BILLING_CYCLES, CYCLE_LABEL, CYCLE_SUFFIX, cyclePrice, cycleDiscountPercent, pricesIn } from '@/shared/lib/billing-cycle'
 import { cardPayable, defaultCurrencyForCountry, type SupportedCurrency } from '@/shared/lib/currencies'
 import { cn } from '@/shared/lib/utils'
+import { priceListForCountry, type PriceList } from '@/shared/lib/price-list'
 import { APP } from '@/shared/config/env'
 import type { BillingCycle } from '@/shared/types/database.types'
 
@@ -29,7 +30,7 @@ const INTENDED_PLAN_KEY = 'counsel.intended_plan'
  * uses server-side. Returns null when the plan simply isn't priced in
  * this currency at all (a real possibility — not every plan has to be,
  * e.g. Enterprise is deliberately "contact sales" in every currency). */
-const pricesFor = (plan: PlanWithPrices, currency: SupportedCurrency) => pricesIn(plan, currency)
+const pricesFor = (plan: PlanWithPrices, currency: SupportedCurrency, list: PriceList = 'standard') => pricesIn(plan, currency, list)
 
 function CardShell({
   selected,
@@ -116,17 +117,20 @@ function PlanCard({
   plan,
   cycle,
   currency,
+  list,
   selected,
   onSelect,
 }: {
   plan: PlanWithPrices
   cycle: BillingCycle
   currency: SupportedCurrency
+  /** 'africa' for a firm in Africa outside Nigeria (0253). */
+  list: PriceList
   selected: boolean
   onSelect: () => void
 }) {
   const recommended = plan.key === 'professional'
-  const prices = plan.is_custom ? null : pricesFor(plan, currency)
+  const prices = plan.is_custom ? null : pricesFor(plan, currency, list)
   const discount = prices ? cycleDiscountPercent(cycle, prices) : null
   return (
     <CardShell
@@ -201,6 +205,7 @@ export function PlanStep({
   const [selected, setSelected] = React.useState<Selection | null>(null)
   const [cycle, setCycle] = React.useState<BillingCycle>('monthly')
   const currency = defaultCurrencyForCountry(country)
+  const list = priceListForCountry(country)
 
   // Trial is preselected by default — it's the recommended, no-payment path
   // — unless the landing page's pricing section pointed here with a
@@ -246,8 +251,8 @@ export function PlanStep({
   return (
     <div className="space-y-6">
       <p className="text-center text-xs text-muted-foreground">
-        Prices are per firm, not per user. Firms in Nigeria pay in naira; firms everywhere else pay in US
-        dollars. Every plan starts with a free 30-day trial.
+        Prices are per firm, not per user, in {currency === 'NGN' ? 'naira' : 'US dollars'}.
+        {list === 'africa' && ' These are our prices for firms in Africa.'} Every plan starts with a free 30-day trial.
       </p>
 
       {selected !== TRIAL && selectedPlan && !selectedPlan.is_custom && (
@@ -264,6 +269,7 @@ export function PlanStep({
             plan={plan}
             cycle={cycle}
             currency={currency}
+            list={list}
             selected={plan.id === selected}
             onSelect={() => setSelected(plan.id)}
           />
@@ -285,7 +291,7 @@ export function PlanStep({
           <Button
             size="lg"
             className="w-full"
-            disabled={!selected || (selected !== TRIAL && !pricesFor(selectedPlan!, currency))}
+            disabled={!selected || (selected !== TRIAL && !pricesFor(selectedPlan!, currency, list))}
             loading={selected === TRIAL ? trialLoading : cardPayable(currency) ? subscribeLoading : manualLoading}
             onClick={handleContinue}
           >

@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { PlatformPayment, SubscriptionRow } from '@/features/platform/types'
 import type { SubscriptionStatus } from '@/shared/types/database.types'
 import { TransferRequestsCard } from '@/features/platform/components/transfer-billing'
+import { PricingChecksCard } from '@/features/platform/components/pricing-checks'
 import { KpiCard } from '@/features/platform/components/kpi-card'
 import { PageHeader } from '@/shared/components/page-header'
 import { Card } from '@/shared/components/ui/card'
@@ -367,6 +368,7 @@ export function SubscriptionsPage() {
       </div>
 
       {showPayments && <TransferRequestsCard />}
+      {showPayments && <PricingChecksCard />}
 
       {pendingManual.length > 0 && (
         <Card className="mt-6 overflow-hidden border-primary/30">

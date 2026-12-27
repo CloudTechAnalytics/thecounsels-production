@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { usePricingFlags } from '@/features/platform/components/pricing-checks'
 import { Link } from 'react-router-dom'
 import { differenceInCalendarDays, eachDayOfInterval, format, formatDistanceToNow, subDays } from 'date-fns'
 import {
@@ -275,6 +276,7 @@ function AttentionCard({ suspended }: { suspended: number }) {
   const tickets = useTickets({ status: 'all' })
   const access = usePlatformAccess()
   const transfers = useTransferRequests(access.can('billing'))
+  const pricingFlags = usePricingFlags(access.can('billing'))
 
   const items = React.useMemo(() => {
     const all = subs.data ?? []
@@ -287,6 +289,7 @@ function AttentionCard({ suspended }: { suspended: number }) {
     return [
       { key: 'manual', icon: CreditCard, label: 'Manual payments to verify', detail: manual.map((s) => s.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Bank transfers awaiting review', count: manual.length, to: '/platform/subscriptions', tone: 'warn' as const },
       { key: 'transfers', icon: CreditCard, label: 'Dollar invoices awaiting transfer', detail: (transfers.data ?? []).map((t) => t.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Firms outside Nigeria', count: transfers.data?.length ?? 0, to: '/platform/subscriptions', tone: 'warn' as const },
+      { key: 'pricing', icon: AlertTriangle, label: 'Pricing checks', detail: (pricingFlags.data ?? []).map((f) => f.firm).slice(0, 2).join(', ') || 'Naira or Africa pricing that may not fit', count: pricingFlags.data?.length ?? 0, to: '/platform/subscriptions#pricing-checks', tone: 'warn' as const },
       { key: 'tickets', icon: LifeBuoy, label: 'Open support tickets', detail: urgent ? `${urgent} high priority` : 'Waiting on the support team', count: open.length, to: '/platform/tickets', tone: urgent ? ('warn' as const) : undefined },
       { key: 'trials', icon: Hourglass, label: 'Trials ending this week', detail: ending.map((s) => s.organization?.name).filter(Boolean).slice(0, 2).join(', ') || 'Good time to follow up', count: ending.length, to: '/platform/subscriptions', tone: undefined },
       { key: 'pastdue', icon: AlertTriangle, label: 'Past-due subscriptions', detail: 'Payment failed or overdue', count: pastDue.length, to: '/platform/billing', tone: 'warn' as const },

@@ -3,7 +3,7 @@ import { APP } from '@/shared/config/env'
 import { CounselMark } from '@/shared/components/counsel-mark'
 import { useSeo } from '@/shared/hooks/use-seo'
 
-const EFFECTIVE_DATE = 'August 20, 2026'
+const EFFECTIVE_DATE = 'December 28, 2026'
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
 const CONTACT_PHONE = '+234 813 386 0143'
 
@@ -153,6 +153,13 @@ export function TermsPage() {
             rate shown for the selected plan at the time of purchase or renewal. Fees are exclusive of
             any applicable taxes unless stated otherwise, and you are responsible for any taxes assessed
             on your Subscription.
+          </p>
+          <p>
+            Naira prices, and our regional prices for firms in Africa outside Nigeria, are for firms
+            registered and operating in those countries. We may check the country you give us against
+            your payment details and where your account was opened from. If your firm is not registered
+            and operating in the country it is billed for, we may move it to the standard price for its
+            actual location from the next billing cycle, after notifying you.
           </p>
           <p>
             Payments are processed by our third-party payment processor, Paystack. By subscribing, you

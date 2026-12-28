@@ -64,7 +64,7 @@ export function BlogPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 pb-20">
+        <section className="mx-auto max-w-[100rem] lg:px-10 px-6 pb-20">
           {top.length > 0 && (
             <StaggerGrid className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {top.map((p) => (

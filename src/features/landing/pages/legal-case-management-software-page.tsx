@@ -80,7 +80,7 @@ export function LegalCaseManagementSoftwarePage() {
           </p>
         </section>
 
-        <section className="mx-auto max-w-5xl px-6 pb-16">
+        <section className="mx-auto max-w-[100rem] lg:px-10 px-6 pb-16">
           <StaggerGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {LIFECYCLE.map((step, i) => (
               <div key={step.title} className="rounded-xl border border-border bg-card p-6 shadow-card">

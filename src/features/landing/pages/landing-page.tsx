@@ -255,7 +255,7 @@ export function LandingPage() {
 
         {/* ── Solutions + numbers (night) ─────────────────────── */}
         <NightSection id="solutions" className="scroll-mt-16">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6 lg:py-28">
+          <div className="mx-auto max-w-[100rem] lg:px-10 px-5 py-20 sm:px-6 lg:py-28">
             <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
               <div>
                 <Eyebrow className="text-sidebar-accent">Solutions</Eyebrow>
@@ -299,7 +299,7 @@ export function LandingPage() {
 
         {/* ── Trust ─────────────────────────────────────────────── */}
         <section className="border-t border-border">
-          <div className="mx-auto grid max-w-6xl gap-14 px-5 py-20 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:py-28">
+          <div className="mx-auto grid max-w-[100rem] lg:px-10 gap-14 px-5 py-20 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:py-28">
             <div>
               <Eyebrow>Trusted beyond the software</Eyebrow>
               <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-5xl" lines={['We stay with you', 'after launch.']} />
@@ -316,7 +316,7 @@ export function LandingPage() {
             </Stagger>
           </div>
           <div className="border-t border-border">
-            <Rise className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+            <Rise className="mx-auto flex max-w-[100rem] lg:px-10 flex-col gap-5 px-5 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary lg:shrink-0">Built with compliance in mind</p>
               <div className="flex flex-wrap gap-x-8 gap-y-3">
                 {COMPLIANCE.map((c) => (
@@ -409,7 +409,7 @@ export function LandingPage() {
 
       {/* ── Footer ──────────────────────────────────────────── */}
       <footer className="border-t border-border bg-background py-16 text-foreground">
-        <div className="mx-auto max-w-6xl px-6">
+        <div className="mx-auto max-w-[100rem] lg:px-10 px-6">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <div className="flex items-center gap-2.5">

@@ -97,7 +97,7 @@ export function TemplatesPage() {
             Practical, editable templates for the paperwork every practice runs on. Excel and Word, free to download, no sign-up needed.
           </Rise>
         </section>
-        <section className="mx-auto max-w-6xl px-6 pb-20">
+        <section className="mx-auto max-w-[100rem] lg:px-10 px-6 pb-20">
           <StaggerGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TEMPLATES.map((t) => (
               <Link key={t.slug} to={`/templates/${t.slug}`} className="group flex flex-col rounded-2xl border border-border bg-card p-6 shadow-card transition-shadow hover:shadow-elevated">
@@ -146,7 +146,7 @@ export function TemplatePage() {
         }}
       />
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-14 sm:pt-20 lg:grid-cols-2 [&>*]:min-w-0">
+        <section className="mx-auto grid max-w-[100rem] lg:px-10 items-center gap-12 px-6 pb-16 pt-14 sm:pt-20 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
               <Link to="/templates" className="hover:text-primary">
@@ -169,7 +169,7 @@ export function TemplatePage() {
         </section>
 
         <section className="border-y border-border bg-card/40">
-          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="mx-auto grid max-w-[100rem] lg:px-10 gap-12 px-6 py-16 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <MaskWords as="h2" text="What's inside" className="font-display text-2xl font-semibold sm:text-3xl" />
               <StaggerGrid as="ul" className="mt-6 space-y-3">
@@ -247,7 +247,7 @@ export function TemplatePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 py-16">
+        <section className="mx-auto max-w-[100rem] lg:px-10 px-6 py-16">
           <MaskWords as="h2" text="More free templates" className="font-display text-2xl font-semibold sm:text-3xl" />
           <StaggerGrid className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {others.map((o) => (

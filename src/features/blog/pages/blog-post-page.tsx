@@ -165,7 +165,7 @@ export function BlogPostPage() {
       />
 
       <main>
-        <article className="mx-auto max-w-6xl px-6 pb-16 pt-12">
+        <article className="mx-auto max-w-[100rem] lg:px-10 px-6 pb-16 pt-12">
           <Link
             to="/blog"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
@@ -235,7 +235,7 @@ export function BlogPostPage() {
 
         {more.length > 0 && (
           <section className="border-t border-border bg-card/40">
-            <div className="mx-auto max-w-6xl px-6 py-16">
+            <div className="mx-auto max-w-[100rem] lg:px-10 px-6 py-16">
               <MaskWords as="h2" text="Keep reading" className="font-display text-2xl font-semibold" />
               <StaggerGrid className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {more.map((p) => (

@@ -97,7 +97,7 @@ export function DayInChambers() {
 
   return (
     <section id="how-it-works" className="relative scroll-mt-16 border-t border-border">
-      <div className="mx-auto max-w-6xl px-5 pt-20 sm:px-6 lg:pt-28">
+      <div className="mx-auto max-w-[100rem] lg:px-10 px-5 pt-20 sm:px-6 lg:pt-28">
         <Eyebrow>How it works</Eyebrow>
         <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-6xl" lines={['A day at the firm,', 'on one system.']} />
         <Rise delay={0.15}>
@@ -106,7 +106,7 @@ export function DayInChambers() {
       </div>
 
       {/* Desktop: pinned clock + window, scrolling steps */}
-      <div className="mx-auto hidden max-w-6xl grid-cols-[150px_minmax(0,1fr)_300px] gap-10 px-6 pb-16 lg:grid">
+      <div className="mx-auto hidden max-w-[100rem] lg:px-10 grid-cols-[150px_minmax(0,1fr)_300px] gap-10 px-6 pb-16 lg:grid">
         <div className="relative">
           <div className="sticky top-[calc(50vh-90px)]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Monday</p>

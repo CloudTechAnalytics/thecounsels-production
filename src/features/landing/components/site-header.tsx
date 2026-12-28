@@ -95,7 +95,7 @@ export function SiteHeader() {
           dark ? 'border-sidebar-border bg-sidebar/90 text-sidebar-foreground' : solid || open ? 'border-border/70 bg-background/85' : 'bg-transparent',
         )}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[100rem] lg:px-10 items-center justify-between gap-4 px-5 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${APP.product} home`}>
             <CounselMark className="h-8 w-8 sm:h-9 sm:w-9" />
             <span className="whitespace-nowrap font-display text-[17px] font-semibold sm:text-lg">{APP.product}</span>

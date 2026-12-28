@@ -205,7 +205,7 @@ function Explorer() {
   const tab = TABS.find((t) => t.id === active) ?? TABS[0]
 
   return (
-    <section className="mx-auto max-w-6xl px-6 pb-20">
+    <section className="mx-auto max-w-[100rem] lg:px-10 px-6 pb-20">
       <div
         role="tablist"
         aria-label="Parts of The Counsel"
@@ -297,7 +297,7 @@ export function FeaturesPage() {
         <Explorer />
 
         <section className="border-y border-border bg-card/50">
-          <div className="mx-auto max-w-6xl px-6 py-20">
+          <div className="mx-auto max-w-[100rem] lg:px-10 px-6 py-20">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Around the cases</p>
               <MaskWords as="h2" text="The rest of the practice, in the same place" className="mt-3 font-display text-3xl font-semibold sm:text-4xl" />

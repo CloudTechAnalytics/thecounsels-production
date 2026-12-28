@@ -43,7 +43,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
         className="pointer-events-none absolute bottom-0 right-[-8%] top-[42%] w-[116%] bg-primary/[0.07] lg:top-0 lg:w-[54%]"
       />
 
-      <DepthScope className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[1fr_1.15fr] lg:pb-20 lg:pt-6">
+      <DepthScope className="relative mx-auto grid max-w-[100rem] lg:px-10 items-center gap-12 px-5 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[1fr_1.15fr] lg:pb-20 lg:pt-6">
         <div>
           <Rise play={play} y={12}>
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-primary">{APP.brand}</p>

@@ -118,7 +118,7 @@ export function SecurityPage() {
         </section>
 
         <section className="border-y border-border bg-card/40">
-          <div className="mx-auto max-w-5xl px-6 py-16">
+          <div className="mx-auto max-w-[100rem] lg:px-10 px-6 py-16">
             <MaskWords as="h2" text="How we protect your data" className="text-center font-display text-2xl font-semibold sm:text-3xl" />
             <StaggerGrid className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {AREAS.map((a) => (

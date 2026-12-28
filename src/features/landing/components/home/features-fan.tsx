@@ -35,7 +35,7 @@ export function FeaturesFan({ features }: { features: { icon: LucideIcon; title:
 
   return (
     <section id="features" className="scroll-mt-16 border-t border-border">
-      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6 lg:py-28">
+      <div className="mx-auto max-w-[100rem] lg:px-10 px-5 py-20 sm:px-6 lg:py-28">
         <div className="mx-auto max-w-3xl text-center">
           <Eyebrow>Everything a firm runs on</Eyebrow>
           <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-6xl" lines={['One workspace.', 'The whole practice.']} />

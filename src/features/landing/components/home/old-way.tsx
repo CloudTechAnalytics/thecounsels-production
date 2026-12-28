@@ -34,7 +34,7 @@ export function OldWay() {
   }, [go, reduce, strikeAt])
 
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:py-28">
+    <section className="mx-auto grid max-w-[100rem] lg:px-10 items-center gap-12 px-5 py-20 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:py-28">
       <div>
         <Eyebrow>Why The Counsel</Eyebrow>
         <MaskLines

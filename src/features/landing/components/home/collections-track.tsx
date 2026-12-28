@@ -32,7 +32,7 @@ export function CollectionsTrack() {
 
   return (
     <section className="relative overflow-hidden border-t border-border bg-primary/[0.04]">
-      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6 lg:py-28">
+      <div className="mx-auto max-w-[100rem] lg:px-10 px-5 py-20 sm:px-6 lg:py-28">
         <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
           <div>
             <Eyebrow>Billing</Eyebrow>

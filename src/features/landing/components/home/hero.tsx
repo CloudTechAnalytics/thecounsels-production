@@ -63,7 +63,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
           <Rise play={play} delay={0.55}>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [@media(min-width:1024px)_and_(max-height:860px)]:mt-5">
               <Button asChild size="lg" className="rounded-full shadow-gold">
-                <Link to="/auth/register">
+                <Link to="/get-started">
                   Start Free Trial <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

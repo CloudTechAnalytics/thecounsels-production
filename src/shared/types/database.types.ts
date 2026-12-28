@@ -158,6 +158,8 @@ export interface Database {
           deleted_at: string | null
           deleted_by: string | null
           organization_type: OrganizationType
+          /** /get-started choice (0256): 'firm' or 'hr'; null for firms from before it. */
+          signup_door: 'firm' | 'hr' | null
         } & Timestamps
         Insert: {
           id?: string
@@ -179,6 +181,7 @@ export interface Database {
           deleted_at?: string | null
           deleted_by?: string | null
           organization_type?: OrganizationType
+          signup_door?: 'firm' | 'hr' | null
         }
         Update: Partial<Database['public']['Tables']['organizations']['Insert']>
         Relationships: []
@@ -3578,6 +3581,7 @@ export interface Database {
         Args: { p_id: string; p_minutes?: number }
         Returns: Database['public']['Tables']['support_sessions']['Row']
       }
+      set_signup_door: { Args: { p_org: string; p_door: string }; Returns: undefined }
       emergency_support_session: {
         Args: { p_org: string; p_reason: string }
         Returns: Database['public']['Tables']['support_sessions']['Row']

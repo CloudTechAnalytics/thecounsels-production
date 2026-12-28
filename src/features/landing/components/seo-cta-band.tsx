@@ -21,7 +21,7 @@ export function SeoCtaBand({ heading }: { heading: string }) {
           </p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row sm:gap-4">
             <Button asChild size="lg" className="rounded-full shadow-gold">
-              <Link to="/auth/register">
+              <Link to="/get-started">
                 Start Free Trial <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

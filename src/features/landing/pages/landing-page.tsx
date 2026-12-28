@@ -382,7 +382,7 @@ export function LandingPage() {
               </p>
               <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Button asChild size="lg" className="rounded-full shadow-gold">
-                  <Link to="/auth/register">
+                  <Link to="/get-started">
                     Start Free <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -475,7 +475,7 @@ export function LandingPage() {
                   </a>
                 </li>
                 <li>
-                  <Link to="/auth/register" className="transition-colors hover:text-primary">
+                  <Link to="/get-started" className="transition-colors hover:text-primary">
                     Start free
                   </Link>
                 </li>

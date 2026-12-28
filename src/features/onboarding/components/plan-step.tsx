@@ -66,7 +66,7 @@ function CardShell({
   )
 }
 
-function TrialCard({ selected, onSelect, days }: { selected: boolean; onSelect: () => void; days: number }) {
+function TrialCard({ selected, onSelect, days, hr }: { selected: boolean; onSelect: () => void; days: number; hr?: boolean }) {
   return (
     <CardShell
       selected={selected}
@@ -80,7 +80,7 @@ function TrialCard({ selected, onSelect, days }: { selected: boolean; onSelect: 
         Free<span className="text-sm font-normal text-muted-foreground"> · {days} days</span>
       </p>
       <ul className="mt-4 space-y-1.5">
-        {['Full access, no limits', 'No payment required to start', 'Upgrade anytime from inside the app'].map((h) => (
+        {[hr ? 'Every HR module, including appraisals' : 'Full access, no limits', 'No payment required to start', 'Upgrade anytime from inside the app'].map((h) => (
           <li key={h} className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {h}
           </li>
@@ -182,7 +182,10 @@ export function PlanStep({
   trialLoading,
   subscribeLoading,
   manualLoading,
+  door,
 }: {
+  /** /get-started door (0256) — 'hr' trials on Business. */
+  door?: 'firm' | 'hr' | null
   /** The country picked one step earlier. Decides the billing currency:
    * naira in Nigeria, US dollars everywhere else (enforced in 0252). */
   country?: string | null
@@ -236,6 +239,7 @@ export function PlanStep({
   const trialDays = settings?.trial_duration_days ?? 30
   // What a Trial selection actually registers on — Platform-Console-configurable,
   // falling back to Professional (the recommended tier) if unset.
+  // (HR-door firms are moved onto a Business trial by set_signup_door(), 0256.)
   const trialPlanId = settings?.trial_plan_id ?? plans.find((p) => p.key === 'professional')?.id ?? plans[0]?.id ?? null
 
   const handleContinue = () => {
@@ -262,7 +266,7 @@ export function PlanStep({
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <TrialCard selected={selected === TRIAL} onSelect={() => setSelected(TRIAL)} days={trialDays} />
+        <TrialCard selected={selected === TRIAL} onSelect={() => setSelected(TRIAL)} days={trialDays} hr={door === 'hr'} />
         {plans.map((plan) => (
           <PlanCard
             key={plan.id}

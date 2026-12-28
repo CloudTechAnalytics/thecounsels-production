@@ -184,7 +184,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
         Don't have an account?{' '}
-        <Link to="/auth/register" className="font-medium text-primary hover:underline">
+        <Link to="/get-started" className="font-medium text-primary hover:underline">
           Start free
         </Link>
       </p>

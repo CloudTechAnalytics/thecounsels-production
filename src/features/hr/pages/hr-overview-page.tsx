@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { HrSetupCard } from '@/features/hr/components/hr-setup-card'
 import { Link } from 'react-router-dom'
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
@@ -502,6 +503,7 @@ export function HrOverviewPage() {
   return (
     <div>
       <PageHeader title="HR Overview" description="Headcount, leave and requests at a glance." />
+      <HrSetupCard />
       <div className={cn('grid grid-cols-2 gap-4', canSeeFunds ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
         <StatTile label="Total Employees" value={employees?.length ?? 0} hint="Active + suspended" icon={Users} loading={loadingEmployees} />
         <StatTile label="Active" value={active} icon={UserCheck} loading={loadingEmployees} />

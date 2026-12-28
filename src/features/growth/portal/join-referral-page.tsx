@@ -13,5 +13,5 @@ export function JoinReferralPage() {
   React.useEffect(() => {
     saveReferralCode(clean)
   }, [clean])
-  return <Navigate to={clean ? `/auth/register?ref=${clean}` : '/auth/register'} replace />
+  return <Navigate to={clean ? `/get-started?ref=${clean}` : '/get-started'} replace />
 }

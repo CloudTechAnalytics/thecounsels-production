@@ -62,7 +62,7 @@ export function SiteFooter() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Get started</p>
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-              <li><Link to="/auth/register" className="transition-colors hover:text-primary">Start free trial</Link></li>
+              <li><Link to="/get-started" className="transition-colors hover:text-primary">Start free trial</Link></li>
               <li><Link to="/auth/login" className="transition-colors hover:text-primary">Log in</Link></li>
               <li><Link to="/terms" className="transition-colors hover:text-primary">Terms &amp; Conditions</Link></li>
               <li><Link to="/privacy" className="transition-colors hover:text-primary">Privacy Policy</Link></li>

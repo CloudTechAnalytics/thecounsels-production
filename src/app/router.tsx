@@ -113,6 +113,7 @@ import { AnalyticsPage } from '@/features/platform/pages/analytics-page'
 import { RevenueAnalyticsPage } from '@/features/platform/pages/revenue-analytics-page'
 import { OrganizationUsersPage } from '@/features/platform/pages/organization-users-page'
 import { OrganizationDetailPage } from '@/features/platform/pages/organization-detail-page'
+import { GetStartedPage } from '@/features/auth/pages/get-started-page'
 import { StaffAccessPage } from '@/features/platform/pages/staff-access-page'
 import { AuditLogsPage } from '@/features/platform/pages/audit-logs-page'
 import { ErrorLogsPage } from '@/features/platform/pages/error-logs-page'
@@ -225,6 +226,8 @@ export const router = createBrowserRouter([
   // Workspace-branded login — temporary stand-in for {slug}.thecounsels.org
   // until wildcard subdomains are configured (see LoginPage's own comment).
   // Purely cosmetic: real auth + membership scoping is unchanged either way.
+  // Free trial step 1: choose a door (practice or HR), then /auth/register (0256).
+  { path: '/get-started', element: <RedirectIfAuthenticated><GetStartedPage /></RedirectIfAuthenticated> },
   { path: '/w/:slug', element: <RedirectIfAuthenticated><LoginPage /></RedirectIfAuthenticated> },
   {
     path: '/auth',

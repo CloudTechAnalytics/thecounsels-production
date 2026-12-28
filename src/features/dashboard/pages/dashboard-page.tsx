@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import * as React from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import {
   Banknote,
@@ -129,6 +130,19 @@ export function DashboardPage() {
   const hrFunds = hasFeature('hr_module') && hasFeature('fund_requests') && (has('funds.approve') || has('funds.manage'))
   const dateRange = useDateRange()
   const branchScope = useBranchScope()
+  const navigate = useNavigate()
+
+  // A firm that signed up through the HR door (/get-started, 0256): its owner's
+  // first visit opens the HR workspace instead. Once only, per firm, per browser.
+  const door = activeMembership?.organization.signup_door
+  const hrOn = hasFeature('hr_module')
+  React.useEffect(() => {
+    if (door !== 'hr' || !activeOrgId || !activeMembership?.is_owner || !hrOn) return
+    const key = `counsel.hr_door_landed.${activeOrgId}`
+    if (localStorage.getItem(key)) return
+    localStorage.setItem(key, '1')
+    navigate('/hr', { replace: true })
+  }, [door, activeOrgId, activeMembership?.is_owner, hrOn, navigate])
 
   const { data: kpis, isLoading: kpisLoading } = useDashboardKpis(activeOrgId, branchScope.selectedBranchId)
   const { data: myKpis, isLoading: myKpisLoading } = useMyDashboardKpis(canFinancials ? null : activeOrgId, userId)

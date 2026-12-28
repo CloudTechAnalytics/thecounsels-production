@@ -122,7 +122,7 @@ export function SiteHeader() {
               Log in
             </Button>
             <Button asChild size="sm" className="rounded-full px-4 shadow-gold">
-              <Link to="/auth/register">Start Free</Link>
+              <Link to="/get-started">Start Free</Link>
             </Button>
             <button
               type="button"
@@ -179,7 +179,7 @@ export function SiteHeader() {
               transition={{ duration: 0.7, ease: EXPO, delay: 0.5 }}
             >
               <Button asChild size="lg" className="w-full rounded-full shadow-gold">
-                <Link to="/auth/register">
+                <Link to="/get-started">
                   Start free for 30 days <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

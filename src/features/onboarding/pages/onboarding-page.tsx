@@ -17,6 +17,8 @@ import { toast } from '@/shared/components/ui/sonner'
 import { APP } from '@/shared/config/env'
 import { errorMessage } from '@/shared/lib/errors'
 import { logClientError } from '@/shared/lib/error-log'
+import { clearSignupDoor, readSignupDoor } from '@/shared/lib/signup-door'
+import { supabase } from '@/shared/lib/supabase'
 
 type Step = 'firm' | 'plan' | 'welcome'
 const STEP_INDEX: Record<Step, number> = { firm: 0, plan: 1, welcome: 2 }
@@ -116,11 +118,22 @@ export function OnboardingPage() {
       ? ' Since you signed up on the firm\'s behalf, remember to invite the Managing Partner once you\'re in — Firm Settings → Team.'
       : ''
 
+  // The /get-started door (0256). Saved on the firm right after it's created;
+  // for HR this also moves the new trial onto Business. Never blocks sign-up.
+  const door = React.useMemo(() => readSignupDoor() ?? 'firm', [])
+  const saveDoor = async (org: unknown) => {
+    const id = (org as { id?: string } | null)?.id
+    if (!id) return
+    const { error } = await supabase.rpc('set_signup_door', { p_org: id, p_door: door })
+    if (error) logClientError(error, { source: 'onboarding.setSignupDoor', context: { organizationId: id, door } })
+    else clearSignupDoor()
+  }
+
   const startTrial = async (planId: string, currency: string) => {
     if (!firmValues) return
     setPendingAction('trial')
     try {
-      await register.mutateAsync({ values: firmValues, planId, currency })
+      await saveDoor(await register.mutateAsync({ values: firmValues, planId, currency }))
       // Deliberately doesn't stay signed in — the trial account/firm exist
       // now, but the flow sends them to a fresh sign-in instead of
       // continuing straight into the workspace.
@@ -146,6 +159,7 @@ export function OnboardingPage() {
     let org: { id: string } | null = null
     try {
       org = (await register.mutateAsync({ values: firmValues, planId, currency })) as { id: string }
+      await saveDoor(org)
     } catch (err) {
       // Registration itself never happened — nothing was created, just
       // stay on this screen so they can retry.
@@ -188,6 +202,7 @@ export function OnboardingPage() {
     let org: { id: string } | null = null
     try {
       org = (await register.mutateAsync({ values: firmValues, planId, currency })) as { id: string }
+      await saveDoor(org)
     } catch (err) {
       toast.error('Could not set up your firm', {
         description: errorMessage(err, 'Please try again.'),
@@ -264,6 +279,7 @@ export function OnboardingPage() {
 
       {step === 'plan' && (
         <PlanStep
+          door={door}
           country={firmValues?.country}
           onStartTrial={startTrial}
           onSubscribeNow={subscribeNow}

@@ -44,7 +44,7 @@ export function TermsPage() {
             <CounselMark variant="small" className="h-8 w-8" />
             <span className="font-display text-base font-semibold">{APP.product}</span>
           </Link>
-          <Link to="/auth/register" className="text-sm font-medium text-primary hover:underline">
+          <Link to="/get-started" className="text-sm font-medium text-primary hover:underline">
             Back to sign up
           </Link>
         </div>

@@ -247,7 +247,7 @@ export const POSTS: BlogPost[] = [
       },
       {
         type: 'p',
-        text: '**Start your 30-day free trial at [thecounsels.org](/auth/register)** and run your January reconciliation in The Counsel.',
+        text: '**Start your 30-day free trial at [thecounsels.org](/get-started)** and run your January reconciliation in The Counsel.',
       },
       {
         type: 'p',

@@ -19,6 +19,7 @@ import { logClientError } from '@/shared/lib/error-log'
 import { trackEvent, useTrackedPage } from '@/shared/lib/analytics'
 import { supabase } from '@/shared/lib/supabase'
 import { readReferralCode, saveReferralCode } from '@/shared/lib/referral-code'
+import { DOOR_LABEL, readSignupDoor, saveSignupDoor } from '@/shared/lib/signup-door'
 
 // Must match Supabase Auth's mailer_otp_length (Dashboard → Authentication →
 // Emails, or the config/auth Management API) — the code in the confirmation
@@ -50,6 +51,11 @@ export function RegisterPage() {
   const referralCode = React.useMemo(() => {
     saveReferralCode(searchParams.get('ref'))
     return readReferralCode()
+  }, [searchParams])
+  // The door chosen on /get-started (or ?start=hr on a direct link), 0256.
+  const door = React.useMemo(() => {
+    saveSignupDoor(searchParams.get('start'))
+    return readSignupDoor()
   }, [searchParams])
   const [sentTo, setSentTo] = React.useState<string | null>(null)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -224,6 +230,12 @@ export function RegisterPage() {
     <GetStartedShell stepLabel="Administrator Details" stepDescription="Let's get your account set up" step={0} totalSteps={2}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          {door && (
+            <p className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+              <span>Starting with: <span className="font-medium">{DOOR_LABEL[door]}</span></span>
+              <Link to="/get-started" className="text-xs font-medium text-primary hover:underline">Change</Link>
+            </p>
+          )}
           {referralCode && (
             <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
               Referral code <span className="font-mono font-semibold">{referralCode}</span> will be applied when you set up your firm.

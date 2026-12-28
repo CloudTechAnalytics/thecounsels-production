@@ -25,6 +25,7 @@ Allow: /clio-alternative
 Allow: /templates
 Allow: /auth/login
 Allow: /auth/register
+Allow: /get-started
 Disallow: /platform
 Disallow: /matters
 Disallow: /clients

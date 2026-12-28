@@ -216,7 +216,7 @@ export function TemplatePage() {
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{t.product.pitch}</p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Button asChild className="rounded-full shadow-gold">
-                <Link to="/auth/register">
+                <Link to="/get-started">
                   Try The Counsel free for 30 days <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>

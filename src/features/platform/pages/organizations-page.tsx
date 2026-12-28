@@ -356,7 +356,11 @@ export function OrganizationsPage() {
                       </TableCell>
                       <TableCell>
                         {org.organization_type === 'customer' ? (
-                          <Badge variant="outline">{org.subscription?.plan?.name ?? titleCase(org.plan)}</Badge>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Badge variant="outline">{org.subscription?.plan?.name ?? titleCase(org.plan)}</Badge>
+                            {/* Came in through the HR door on /get-started (0256). */}
+                            {org.signup_door === 'hr' && <Badge variant="muted" title="Signed up for HR management">HR door</Badge>}
+                          </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">No billing</span>
                         )}

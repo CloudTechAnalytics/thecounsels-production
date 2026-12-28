@@ -85,7 +85,9 @@ begin
     if n > 0 then violations := violations || jsonb_build_object('user', u.user_id, 'table', 'organizations', 'foreign_rows', n); end if;
     begin
       select count(*) into n from public.profiles p
-      where p.id <> u.user_id and not exists (select 1 from public.memberships m where m.user_id = p.id and m.organization_id = any (v_orgs));
+      where p.id <> u.user_id and not exists (select 1 from public.memberships m where m.user_id = p.id and m.organization_id = any (v_orgs))
+        -- By design (0255/0259): a firm's approvers see the name of platform staff who asked their firm for access.
+        and not (p.is_platform_admin and exists (select 1 from public.support_sessions s where s.admin_id = p.id and s.organization_id = any (v_orgs)));
       if n > 0 then violations := violations || jsonb_build_object('user', u.user_id, 'table', 'profiles', 'foreign_rows', n); end if;
     exception when insufficient_privilege then denied := denied + 1;
     end;

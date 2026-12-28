@@ -67,6 +67,10 @@ begin
           -- The console's own platform actions are fine; firm activity is not.
           select count(*) into n from public.audit_logs
            where organization_id is not null and not is_platform_action and not (organization_id = any (v_orgs));
+        elsif t = 'notifications' then
+          -- Staff's OWN notices (e.g. "your access request was granted") are fine.
+          select count(*) into n from public.notifications
+           where organization_id is not null and not (organization_id = any (v_orgs)) and user_id <> u.user_id;
         else
           execute format('select count(*) from public.%I where organization_id is not null and not (organization_id = any ($1))', t) into n using v_orgs;
         end if;

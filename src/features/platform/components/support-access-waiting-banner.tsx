@@ -10,7 +10,7 @@ import type { SupportSessionRow } from '@/features/support/types'
 const PENDING_ID_KEY = 'counsel.support_pending_id'
 const PENDING_ORG_NAME_KEY = 'counsel.support_pending_org_name'
 
-/** Set by SupportSessionDialog right after request_support_session() —
+/** Set by StaffAccessPage right after request_support_session() —
  * read here so this banner (and its realtime listener) can pick up a
  * pending request that was made from a different render/page. */
 export function trackPendingSupportRequest(sessionId: string, orgName: string) {
@@ -56,7 +56,7 @@ export function SupportAccessWaitingBanner() {
   )
 
   // Poll for the sessionStorage keys changing from elsewhere in the tab
-  // (SupportSessionDialog calls trackPendingSupportRequest without a
+  // (StaffAccessPage calls trackPendingSupportRequest without a
   // shared state store) — cheap, local, and only runs while nothing is
   // already pending.
   React.useEffect(() => {

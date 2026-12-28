@@ -177,23 +177,43 @@ export const supportService = {
     })
   },
 
-  /** Firm side — pending support-access requests waiting on this org's own
-   * admin to grant or deny (0133). RLS already scopes support_sessions to
-   * is_platform_admin() or is_org_admin(organization_id), so a non-admin
-   * firm member simply gets none back rather than an error. */
-  async listPendingSessions(organizationId: string): Promise<SupportSessionRow[]> {
+  /** Firm side — requests waiting on this firm's own admin, plus sessions
+   * that are open (granted or emergency, 0255). Run-out sessions still have
+   * status 'active' — filter with isLiveSession(). RLS scopes support_sessions
+   * to platform staff or is_org_admin(organization_id), so other members get
+   * none back rather than an error. */
+  async listOpenSessions(organizationId: string): Promise<SupportSessionRow[]> {
     const { data, error } = await supabase
       .from('support_sessions')
       .select('*, admin:profiles!support_sessions_admin_id_fkey(id, full_name, email)')
       .eq('organization_id', organizationId)
-      .eq('status', 'pending')
+      .in('status', ['pending', 'active'])
+      .is('ended_at', null)
       .order('created_at', { ascending: true })
     if (error) throw error
     return (data ?? []) as unknown as SupportSessionRow[]
   },
 
-  async grantSupportSession(id: string): Promise<SupportSessionRow> {
-    const { data, error } = await supabase.rpc('grant_support_session', { p_id: id })
+  /** Every request and session for a firm, newest first — the firm's
+   * "Staff access" history (firm admins) and the console's access page. */
+  async listOrgSessions(organizationId: string): Promise<SupportSessionRow[]> {
+    const { data, error } = await supabase
+      .from('support_sessions')
+      .select('*, admin:profiles!support_sessions_admin_id_fkey(id, full_name, email), granter:profiles!support_sessions_granted_by_fkey(id, full_name, email)')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(100)
+    if (error) throw error
+    return (data ?? []) as unknown as SupportSessionRow[]
+  },
+
+  async endSupportSession(id: string): Promise<void> {
+    const { error } = await supabase.rpc('end_support_session', { p_id: id })
+    if (error) throw error
+  },
+
+  async grantSupportSession(id: string, minutes = 30): Promise<SupportSessionRow> {
+    const { data, error } = await supabase.rpc('grant_support_session', { p_id: id, p_minutes: minutes })
     if (error) throw error
     return data as unknown as SupportSessionRow
   },

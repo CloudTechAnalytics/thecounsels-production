@@ -113,6 +113,7 @@ import { AnalyticsPage } from '@/features/platform/pages/analytics-page'
 import { RevenueAnalyticsPage } from '@/features/platform/pages/revenue-analytics-page'
 import { OrganizationUsersPage } from '@/features/platform/pages/organization-users-page'
 import { OrganizationDetailPage } from '@/features/platform/pages/organization-detail-page'
+import { StaffAccessPage } from '@/features/platform/pages/staff-access-page'
 import { AuditLogsPage } from '@/features/platform/pages/audit-logs-page'
 import { ErrorLogsPage } from '@/features/platform/pages/error-logs-page'
 import { PlatformUsersPage } from '@/features/platform/pages/platform-users-page'
@@ -290,6 +291,7 @@ export const router = createBrowserRouter([
                   { path: 'organizations/:id', element: <OrganizationDetailPage /> },
                   { path: 'organizations/:id/features', element: <OrganizationDetailPage /> },
                   { path: 'organizations/:id/message', element: <MessageFirmPage /> },
+                  { path: 'organizations/:id/access', element: <StaffAccessPage /> },
                   { path: 'conversations/:id', element: <PlatformConversationPage /> },
                   { path: 'organization-users', element: <OrganizationUsersPage /> },
                   { path: 'subscriptions', element: <SubscriptionsPage /> },

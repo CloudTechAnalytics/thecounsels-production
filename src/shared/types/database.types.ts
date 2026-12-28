@@ -969,6 +969,8 @@ export interface Database {
           expires_at: string
           ended_at: string | null
           created_at: string
+          emergency: boolean
+          duration_minutes: number | null
         }
         Insert: {
           id?: string
@@ -983,6 +985,8 @@ export interface Database {
           expires_at: string
           ended_at?: string | null
           created_at?: string
+          emergency?: boolean
+          duration_minutes?: number | null
         }
         Update: Partial<Database['public']['Tables']['support_sessions']['Insert']>
         Relationships: []
@@ -3571,7 +3575,11 @@ export interface Database {
         Returns: Database['public']['Tables']['support_sessions']['Row']
       }
       grant_support_session: {
-        Args: { p_id: string }
+        Args: { p_id: string; p_minutes?: number }
+        Returns: Database['public']['Tables']['support_sessions']['Row']
+      }
+      emergency_support_session: {
+        Args: { p_org: string; p_reason: string }
         Returns: Database['public']['Tables']['support_sessions']['Row']
       }
       deny_support_session: { Args: { p_id: string }; Returns: undefined }

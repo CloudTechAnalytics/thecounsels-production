@@ -496,12 +496,20 @@ export const platformService = {
   },
 
   /** Only requests access now — the firm's own admin has to grant it (0133)
-   * before this actually goes active. See SupportSessionDialog/
-   * useSupportSessionGrantListener for the wait-then-enter flow. */
+   * before this actually goes active. See StaffAccessPage /
+   * SupportAccessWaitingBanner for the wait-then-enter flow. */
   async requestSupportSession(orgId: string, reason: string): Promise<{ id: string; organization_id: string; status: string }> {
     const { data, error } = await supabase.rpc('request_support_session', { p_org: orgId, p_reason: reason })
     if (error) throw error
     return data as { id: string; organization_id: string; status: string }
+  },
+
+  /** Emergency access (0255): owner/admin staff only, written reason, 1 hour.
+   * The firm's owners and admins get a notification + email at once. */
+  async emergencySupportSession(orgId: string, reason: string): Promise<{ id: string; organization_id: string; status: string; expires_at: string }> {
+    const { data, error } = await supabase.rpc('emergency_support_session', { p_org: orgId, p_reason: reason })
+    if (error) throw error
+    return data as { id: string; organization_id: string; status: string; expires_at: string }
   },
 
   async endSupportSession(sessionId: string): Promise<void> {

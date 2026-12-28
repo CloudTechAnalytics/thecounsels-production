@@ -31,7 +31,6 @@ import {
 import { CreateOrganizationDialog } from '@/features/platform/components/create-organization-dialog'
 import { useAllFeatureOverrides } from '@/features/platform/pages/organization-detail-page'
 import { SubscriptionStatusBadge } from '@/features/platform/components/subscription-status-badge'
-import { SupportSessionDialog } from '@/features/platform/components/support-session-dialog'
 import type { OrgRow } from '@/features/platform/types'
 import { PageHeader } from '@/shared/components/page-header'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
@@ -78,7 +77,6 @@ function ActiveRowActions({ org }: { org: OrgRow }) {
   const resetDemo = useResetDemoOrganization()
   const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [confirmReset, setConfirmReset] = React.useState(false)
-  const [supportOpen, setSupportOpen] = React.useState(false)
   const suspended = org.status === 'suspended'
   const isDemo = org.organization_type === 'demo'
   const soon = () => toast.info('Coming soon', { description: 'This action arrives in a later phase.' })
@@ -118,7 +116,7 @@ function ActiveRowActions({ org }: { org: OrgRow }) {
           <DropdownMenuItem onClick={() => navigate('/platform/subscriptions')}><CreditCard /> View subscription</DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/platform/billing')}><Receipt /> View billing</DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/platform/audit')}><ScrollText /> Open audit logs</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setSupportOpen(true)}><LifeBuoy /> Start support session</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate(`/platform/organizations/${org.id}/access`)}><LifeBuoy /> Staff access</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelete(true)}>
             <Trash2 /> Delete organization
@@ -176,7 +174,6 @@ function ActiveRowActions({ org }: { org: OrgRow }) {
         }}
       />
 
-      <SupportSessionDialog org={{ id: org.id, name: org.name }} open={supportOpen} onOpenChange={setSupportOpen} />
     </>
   )
 }

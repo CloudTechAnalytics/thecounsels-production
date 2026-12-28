@@ -27,6 +27,11 @@ const AREAS = [
     text: 'Every record belongs to one firm, and row-level security in the database refuses any request for another firm’s data. We test this separation after every release.',
   },
   {
+    icon: KeyRound,
+    title: 'Our staff need your permission',
+    text: 'Nobody at The Counsel can see your matters, clients or records unless your firm grants access, for as long as you choose. You can end it at any time, and every request is kept.',
+  },
+  {
     icon: UserCog,
     title: 'Access by role',
     text: 'Partners decide who sees what. Roles, permissions and branches limit each person to the matters, money and records their job needs.',
@@ -79,7 +84,7 @@ const FAQS = [
   },
   {
     q: 'Who at The Counsel can access our data?',
-    a: 'Only a small number of staff, and only to operate and support the service. Your financial records and audit log are only visible to our support staff during a time-limited support session that your firm grants. We never sell your data or use it for advertising.',
+    a: 'Nobody at The Counsel can see your matters, clients, documents, HR or finance records unless your firm lets them in. Support asks your owner or admin for access with a reason; you choose 30 minutes, 2 hours or 1 day, and can end it at any time. In a real emergency, access can be opened for one hour with a written reason, and your owners and admins are emailed straight away. Every request is kept in Firm Settings. We never sell your data or use it for advertising.',
   },
   {
     q: 'Is The Counsel GDPR compliant?',

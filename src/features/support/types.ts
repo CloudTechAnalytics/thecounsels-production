@@ -16,7 +16,29 @@ export interface SupportSessionRow {
   expires_at: string
   ended_at: string | null
   created_at: string
+  /** Opened by staff without the firm's grant (0255) — 1 hour, firm told at once. */
+  emergency: boolean
+  /** Length the firm granted: 30, 120 or 1440 minutes (60 for emergency). */
+  duration_minutes: number | null
   admin: { id: string; full_name: string | null; email: string } | null
+  granter?: { id: string; full_name: string | null; email: string } | null
+}
+
+/** Live = granted (or emergency) and not yet ended or run out. */
+export function isLiveSession(s: Pick<SupportSessionRow, 'status' | 'ended_at' | 'expires_at'>): boolean {
+  return s.status === 'active' && !s.ended_at && new Date(s.expires_at).getTime() > Date.now()
+}
+
+export const SESSION_LENGTHS = [
+  { minutes: 30, label: '30 minutes' },
+  { minutes: 120, label: '2 hours' },
+  { minutes: 1440, label: '1 day' },
+] as const
+
+export function sessionLengthLabel(minutes: number | null | undefined): string {
+  if (!minutes) return '30 minutes'
+  if (minutes === 60) return '1 hour'
+  return SESSION_LENGTHS.find((l) => l.minutes === minutes)?.label ?? `${minutes} minutes`
 }
 
 export interface TicketPerson {

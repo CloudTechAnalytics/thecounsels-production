@@ -105,15 +105,16 @@ export function useDeleteTicket() {
   })
 }
 
-/** Firm side — realtime-kept-current so a request shows up (and disappears
- * once handled) without a manual refresh. */
-export function usePendingSupportSessions(organizationId: string | null) {
+/** Firm side — open requests and sessions, kept current in realtime so a
+ * request (or an emergency session) shows up the moment it happens. */
+export function useOpenSupportSessions(organizationId: string | null) {
   const qc = useQueryClient()
-  const key = ['support', 'pending-sessions', organizationId ?? 'none']
   const query = useQuery({
-    queryKey: key,
+    queryKey: ['support', 'open-sessions', organizationId ?? 'none'],
     enabled: Boolean(organizationId),
-    queryFn: () => supportService.listPendingSessions(organizationId!),
+    queryFn: () => supportService.listOpenSessions(organizationId!),
+    // Re-check now and then so a session that runs out drops off the banner.
+    refetchInterval: 60000,
   })
 
   React.useEffect(() => {
@@ -123,30 +124,40 @@ export function usePendingSupportSessions(organizationId: string | null) {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'support_sessions', filter: `organization_id=eq.${organizationId}` },
-        () => qc.invalidateQueries({ queryKey: key }),
+        () => qc.invalidateQueries({ queryKey: ['support'] }),
       )
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId, qc])
 
   return query
 }
 
+/** Every request and session for a firm (history). */
+export function useOrgSupportSessions(organizationId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['support', 'org-sessions', organizationId ?? 'none'],
+    enabled: Boolean(organizationId),
+    queryFn: () => supportService.listOrgSessions(organizationId!),
+  })
+}
+
 export function useGrantSupportSession() {
-  const qc = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (id: string) => supportService.grantSupportSession(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['support', 'pending-sessions'] }),
+    mutationFn: (args: { id: string; minutes: number }) => supportService.grantSupportSession(args.id, args.minutes),
+    onSuccess: invalidate,
   })
 }
 
 export function useDenySupportSession() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => supportService.denySupportSession(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['support', 'pending-sessions'] }),
-  })
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (id: string) => supportService.denySupportSession(id), onSuccess: invalidate })
+}
+
+export function useEndSupportSession() {
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (id: string) => supportService.endSupportSession(id), onSuccess: invalidate })
 }

@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { Building2, Users, ShieldCheck, CreditCard, LifeBuoy, HardDrive, MapPin, FileSpreadsheet } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Building2, Users, ShieldCheck, CreditCard, LifeBuoy, HardDrive, MapPin, FileSpreadsheet, KeyRound } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { MembersPanel } from '@/features/administration/components/members-panel'
@@ -10,6 +11,7 @@ import { StorageManagement } from '@/features/administration/components/storage-
 import { BranchesTab } from '@/features/administration/components/branches-tab'
 import { DataExportPanel } from '@/features/administration/components/data-export-panel'
 import { FirmSupportPanel } from '@/features/support/components/firm-support-panel'
+import { StaffAccessPanel } from '@/features/support/components/staff-access-panel'
 import { PageHeader } from '@/shared/components/page-header'
 import { Badge } from '@/shared/components/ui/badge'
 import { cn } from '@/shared/lib/utils'
@@ -23,6 +25,7 @@ const TABS = [
   { key: 'storage', label: 'Storage', icon: HardDrive },
   { key: 'export', label: 'Data Export', icon: FileSpreadsheet },
   { key: 'support', label: 'Support', icon: LifeBuoy },
+  { key: 'access', label: 'Staff access', icon: KeyRound },
 ] as const
 type Tab = (typeof TABS)[number]['key']
 
@@ -30,7 +33,16 @@ type Tab = (typeof TABS)[number]['key']
 export function AdministrationPage() {
   const { activeMembership, activeOrgId } = useAuth()
   const { has } = usePermissions()
-  const [tab, setTab] = React.useState<Tab>('organization')
+  const [searchParams] = useSearchParams()
+  const isFirmAdmin = Boolean(activeMembership?.is_owner) || has('members.manage')
+  const tabs = TABS.filter((t) => t.key !== 'access' || isFirmAdmin)
+  const fromUrl = searchParams.get('tab') as Tab | null
+  const [tab, setTab] = React.useState<Tab>(fromUrl && tabs.some((t) => t.key === fromUrl) ? fromUrl : 'organization')
+  // Links like /administration?tab=access (support-access banner, emails) switch tab.
+  React.useEffect(() => {
+    if (fromUrl && tabs.some((t) => t.key === fromUrl)) setTab(fromUrl)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromUrl])
 
   if (!activeOrgId) return null
 
@@ -54,7 +66,7 @@ export function AdministrationPage() {
       />
 
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
@@ -76,6 +88,7 @@ export function AdministrationPage() {
       {tab === 'storage' && <StorageManagement organizationId={activeOrgId} />}
       {tab === 'export' && <DataExportPanel organizationId={activeOrgId} />}
       {tab === 'support' && <FirmSupportPanel organizationId={activeOrgId} />}
+      {tab === 'access' && isFirmAdmin && <StaffAccessPanel organizationId={activeOrgId} />}
     </div>
   )
 }

@@ -273,16 +273,24 @@ export function PrivacyPage() {
 
         <Section n={11} title="Staff Access &amp; Support Sessions">
           <p>
-            Access to Client Data by CloudTech Analytics staff is limited to a small number of authorised
-            platform administrators, and only to operate, secure and support the Service, for example to
-            investigate a problem you have reported. We do not browse Organizations' workspaces for any other
-            purpose, and our staff are bound by confidentiality.
+            CloudTech Analytics staff cannot see your Organization's Client Data, such as its matters, clients,
+            documents, HR and finance records, unless your Organization lets them in. When our support team
+            needs to look, for example to investigate a problem you have reported, an authorised platform
+            administrator asks for access and gives a reason. Your Organization's owner or one of its
+            administrators decides whether to grant it and for how long (30 minutes, 2 hours or 1 day), and can
+            end it at any time.
           </p>
           <p>
-            Your Organization's financial records and its audit log are further protected: our support staff
-            can only see them during a time-limited support session that your Organization's own
-            administrator grants. Every such session, and the reason given for it, is logged and visible to
-            your Organization.
+            In a genuine emergency, such as a fault that stops your Organization from working or a security
+            incident, an authorised platform administrator may open access for no more than one hour, with a
+            written reason. Your Organization's owner and administrators are emailed straight away and can end
+            it at any time.
+          </p>
+          <p>
+            Every request and session, with its reason, is recorded and shown to your Organization's
+            administrators under Firm Settings, Staff access. To run the Service, our staff can see account
+            details: your Organization's name, plan and billing, the names and email addresses of its users,
+            and support conversations. Our staff are bound by confidentiality.
           </p>
         </Section>
 

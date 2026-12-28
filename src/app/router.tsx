@@ -115,6 +115,7 @@ import { RevenueAnalyticsPage } from '@/features/platform/pages/revenue-analytic
 import { OrganizationUsersPage } from '@/features/platform/pages/organization-users-page'
 import { OrganizationDetailPage } from '@/features/platform/pages/organization-detail-page'
 import { GetStartedPage } from '@/features/auth/pages/get-started-page'
+import { StartPage } from '@/features/workspace-choice/start-page'
 import { StaffAccessPage } from '@/features/platform/pages/staff-access-page'
 import { AuditLogsPage } from '@/features/platform/pages/audit-logs-page'
 import { ErrorLogsPage } from '@/features/platform/pages/error-logs-page'
@@ -186,20 +187,8 @@ function SettingsLayout() {
  * gates this rather than a role-name check, so it also self-corrects for
  * any other role a firm configures the same way.
  */
-/** Remembers (after render, not during it) that the HR landing happened, then goes. */
-function LandOnHr({ orgId }: { orgId: string }) {
-  React.useEffect(() => localStorage.setItem(`counsel.hr_door_landed.${orgId}`, '1'), [orgId])
-  return <Navigate to="/hr" replace />
-}
-
 function WorkspaceHome() {
   const { has } = usePermissions()
-  const { activeMembership, activeOrgId } = useAuth()
-  // A firm that signed up through the HR door (/get-started, 0256): the
-  // owner's first visit opens the HR workspace. Once per firm, per browser.
-  if (activeMembership?.organization.signup_door === 'hr' && activeMembership.is_owner && activeOrgId && has('hr.view_reports')) {
-    if (!localStorage.getItem(`counsel.hr_door_landed.${activeOrgId}`)) return <LandOnHr orgId={activeOrgId} />
-  }
   if (has('dashboard.view')) return <DashboardPage />
   if (has('hr.view_reports')) return <Navigate to="/hr" replace />
   return <Navigate to="/notifications" replace />
@@ -357,6 +346,8 @@ export const router = createBrowserRouter([
               {
                 element: <RequireActiveSubscription />,
                 children: [
+                  // After signing in: choose practice or HR & Finance (people who run both).
+                  { path: 'start', element: <StartPage /> },
                   {
                     element: <OrganizationLayout />,
                     children: [

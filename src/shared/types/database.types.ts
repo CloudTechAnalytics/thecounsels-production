@@ -3581,6 +3581,7 @@ export interface Database {
         Args: { p_id: string; p_minutes?: number }
         Returns: Database['public']['Tables']['support_sessions']['Row']
       }
+      platform_delete_subscription_request: { Args: { p_request: string }; Returns: undefined }
       set_signup_door: { Args: { p_org: string; p_door: string }; Returns: undefined }
       emergency_support_session: {
         Args: { p_org: string; p_reason: string }

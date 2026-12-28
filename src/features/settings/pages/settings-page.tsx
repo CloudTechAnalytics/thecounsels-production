@@ -1,4 +1,5 @@
 import { AppearanceCard } from '@/features/settings/components/appearance-card'
+import { StartPageCard } from '@/features/settings/components/start-page-card'
 import { ChangePasswordCard } from '@/features/settings/components/change-password-card'
 import { ProfileCard } from '@/features/settings/components/profile-card'
 import { SessionsCard } from '@/features/settings/components/sessions-card'
@@ -25,6 +26,8 @@ export function SettingsPage() {
           <NotificationPreferencesCard title="Notifications" description="How you'd like to hear from The Counsel." />
           <SessionsCard />
         </div>
+
+        <StartPageCard />
 
         <TwoFactorCard />
       </div>

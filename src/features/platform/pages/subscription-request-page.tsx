@@ -1,14 +1,15 @@
 import * as React from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ArrowLeft, Building2, CheckCircle2, CircleDot, Landmark, Mail, Power, Search, XCircle } from 'lucide-react'
+import { ArrowLeft, Building2, CheckCircle2, CircleDot, Landmark, Mail, Power, Search, Trash2, XCircle } from 'lucide-react'
 import {
   usePlatformOrganizations,
   useSubscriptionRequest,
   useSubscriptionRequestAction,
   useSubscriptionRequestMatches,
 } from '@/features/platform/hooks/use-platform'
-import { REQUEST_STATUS } from '@/features/platform/pages/subscription-requests-page'
+import { REQUEST_STATUS, canDeleteRequest } from '@/features/platform/pages/subscription-requests-page'
+import { usePlatformAccess } from '@/features/platform/hooks/use-platform-access'
 import type { SubscriptionRequest } from '@/features/platform/services/platform.service'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { PageHeader } from '@/shared/components/page-header'
@@ -264,6 +265,8 @@ export function SubscriptionRequestPage() {
   const act = useSubscriptionRequestAction()
   const [declining, setDeclining] = React.useState(false)
   const [reason, setReason] = React.useState('')
+  const [deleting, setDeleting] = React.useState(false)
+  const { full } = usePlatformAccess()
 
   if (isLoading) return <Skeleton className="h-64 w-full" />
   if (error || !r) return <Card className="p-5 text-sm text-destructive">{error ? errorMessage(error) : 'Request not found.'}</Card>
@@ -277,6 +280,17 @@ export function SubscriptionRequestPage() {
       setDeclining(false)
     } catch (err) {
       toast.error('Could not decline', { description: errorMessage(err) })
+    }
+  }
+
+  const remove = async () => {
+    try {
+      await act.remove.mutateAsync(r.id)
+      toast.success(`${r.request_no} deleted`)
+      navigate('/platform/subscription-requests', { replace: true })
+    } catch (err) {
+      toast.error('Could not delete', { description: errorMessage(err) })
+      setDeleting(false)
     }
   }
 
@@ -318,6 +332,28 @@ export function SubscriptionRequestPage() {
               <Button variant="ghost" size="sm" className="mt-4 text-muted-foreground" onClick={() => setDeclining(true)}>
                 <XCircle className="h-4 w-4" /> Decline
               </Button>
+            )
+          )}
+          {full && (
+            canDeleteRequest(r) ? (
+              deleting ? (
+                <div className="mt-4 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                  <p className="text-sm">
+                    Delete this request for good? This can't be undone.
+                    {r.status === 'invoiced' && r.invoice_no && <> Invoice {r.invoice_no} was already emailed to them.</>}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="destructive" onClick={remove} loading={act.remove.isPending}>Delete request</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" className="mt-2 block text-muted-foreground hover:text-destructive" onClick={() => setDeleting(true)}>
+                  <Trash2 className="mr-1.5 inline h-4 w-4" /> Delete request
+                </Button>
+              )
+            ) : (
+              <p className="mt-4 text-xs text-muted-foreground">A payment was recorded, so this request is kept for the record and can't be deleted.</p>
             )
           )}
         </Card>

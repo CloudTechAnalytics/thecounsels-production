@@ -1,8 +1,11 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { format, formatDistanceToNow } from 'date-fns'
-import { ChevronRight, Inbox } from 'lucide-react'
-import { useSubscriptionRequests } from '@/features/platform/hooks/use-platform'
+import { ChevronRight, Inbox, Trash2 } from 'lucide-react'
+import { useSubscriptionRequestAction, useSubscriptionRequests } from '@/features/platform/hooks/use-platform'
+import { usePlatformAccess } from '@/features/platform/hooks/use-platform-access'
+import { Button } from '@/shared/components/ui/button'
+import { toast } from '@/shared/components/ui/sonner'
 import type { SubscriptionRequest } from '@/features/platform/services/platform.service'
 import { PageHeader } from '@/shared/components/page-header'
 import { Badge } from '@/shared/components/ui/badge'
@@ -12,6 +15,11 @@ import { CYCLE_LABEL } from '@/shared/lib/billing-cycle'
 import { errorMessage } from '@/shared/lib/errors'
 import { formatNaira } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+
+/** Deletable while nothing has been paid (0258): new, invoiced or declined, no payment recorded. */
+export function canDeleteRequest(r: Pick<SubscriptionRequest, 'status' | 'paid_at'>): boolean {
+  return (r.status === 'new' || r.status === 'invoiced' || r.status === 'declined') && !r.paid_at
+}
 
 export const REQUEST_STATUS: Record<SubscriptionRequest['status'], { label: string; next: string; tone: string }> = {
   new: { label: 'New', next: 'Link the workspace and send the invoice', tone: 'bg-primary/15 text-primary' },
@@ -71,28 +79,7 @@ export function SubscriptionRequestsPage() {
         </Card>
       ) : (
         <Card className="divide-y divide-border overflow-hidden">
-          {rows.map((r) => {
-            const st = REQUEST_STATUS[r.status]
-            return (
-              <Link key={r.id} to={`/platform/subscription-requests/${r.id}`} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50 sm:px-5">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-medium">{r.firm_name}</p>
-                    <Badge className={cn('border-0 font-medium', st.tone)}>{st.label}</Badge>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {r.request_no} · {r.country} · {r.plan?.name} · {CYCLE_LABEL[r.billing_cycle]} · {formatNaira(Number(r.amount), r.currency)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {r.full_name} · {r.status === 'active' && r.period_end
-                      ? `Paid until ${format(new Date(r.period_end), 'd MMM yyyy')}`
-                      : `${st.next} · ${formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}`}
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            )
-          })}
+          {rows.map((r) => <RequestRow key={r.id} r={r} />)}
         </Card>
       )}
     </div>
@@ -108,5 +95,79 @@ export function SubscriptionRequestsNavBadge() {
     <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
       {n > 99 ? '99+' : n}
     </span>
+  )
+}
+
+/** One request in the list. Owners/admins get a delete button on requests
+ * with no payment; it asks for confirmation in the row itself. */
+function RequestRow({ r }: { r: SubscriptionRequest }) {
+  const { full } = usePlatformAccess()
+  const act = useSubscriptionRequestAction()
+  const [confirming, setConfirming] = React.useState(false)
+  const st = REQUEST_STATUS[r.status]
+  const deletable = full && canDeleteRequest(r)
+
+  if (confirming) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 bg-destructive/5 px-4 py-3.5 sm:px-5">
+        <p className="min-w-0 flex-1 text-sm">
+          Delete <span className="font-medium">{r.request_no}</span> from {r.firm_name}? This can't be undone.
+          {r.status === 'invoiced' && r.invoice_no && <span className="text-muted-foreground"> Invoice {r.invoice_no} was already emailed to them.</span>}
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            loading={act.remove.isPending}
+            onClick={async () => {
+              try {
+                await act.remove.mutateAsync(r.id)
+                toast.success(`${r.request_no} deleted`)
+              } catch (err) {
+                toast.error('Could not delete', { description: errorMessage(err) })
+                setConfirming(false)
+              }
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex items-center transition-colors hover:bg-muted/50">
+      <Link to={`/platform/subscription-requests/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate font-medium">{r.firm_name}</p>
+            <Badge className={cn('border-0 font-medium', st.tone)}>{st.label}</Badge>
+          </div>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {r.request_no} · {r.country} · {r.plan?.name} · {CYCLE_LABEL[r.billing_cycle]} · {formatNaira(Number(r.amount), r.currency)}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {r.full_name} · {r.status === 'active' && r.period_end
+              ? `Paid until ${format(new Date(r.period_end), 'd MMM yyyy')}`
+              : `${st.next} · ${formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}`}
+          </p>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
+      {deletable && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="mr-2 shrink-0 text-muted-foreground hover:text-destructive sm:mr-3"
+          aria-label={`Delete ${r.request_no}`}
+          title="Delete request"
+          onClick={() => setConfirming(true)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
   )
 }

@@ -318,6 +318,7 @@ export function useSubscriptionRequestAction() {
     pay: useMutation({ mutationFn: platformService.recordSubscriptionRequestPayment, onSuccess: invalidate }),
     activate: useMutation({ mutationFn: (id: string) => platformService.activateSubscriptionRequest(id), onSuccess: invalidate }),
     decline: useMutation({ mutationFn: (a: { id: string; reason: string }) => platformService.declineSubscriptionRequest(a.id, a.reason), onSuccess: invalidate }),
+    remove: useMutation({ mutationFn: (id: string) => platformService.deleteSubscriptionRequest(id), onSuccess: invalidate }),
   }
 }
 

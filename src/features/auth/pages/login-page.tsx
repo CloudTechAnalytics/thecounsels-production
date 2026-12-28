@@ -64,7 +64,10 @@ export function LoginPage() {
   const onSubmit = async (values: LoginValues) => {
     try {
       await signIn(values.email, values.password, captchaToken ?? undefined)
-      const to = (location.state as { from?: string } | null)?.from ?? '/'
+      // A deep link they were sent back from wins; otherwise /start, which asks
+      // people who run both the practice and HR where to go (and skips for everyone else).
+      const from = (location.state as { from?: string } | null)?.from
+      const to = from && from !== '/' ? from : '/start'
       navigate(to, { replace: true })
     } catch (err) {
       toast.error('Sign in failed', {

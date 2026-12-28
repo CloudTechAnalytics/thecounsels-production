@@ -875,6 +875,11 @@ export const platformService = {
   async activateSubscriptionRequest(id: string): Promise<{ emailed: boolean; periodEnd: string }> {
     return invokeEdgeFunction('subscription-request', { action: 'activate', id })
   },
+  /** Owner/admin only; refused once a payment is recorded (0258). */
+  async deleteSubscriptionRequest(id: string): Promise<void> {
+    const { error } = await supabase.rpc('platform_delete_subscription_request', { p_request: id })
+    if (error) throw error
+  },
   async declineSubscriptionRequest(id: string, reason: string): Promise<void> {
     const { error } = await supabase.rpc('platform_decline_subscription_request', { p_request: id, p_reason: reason })
     if (error) throw error

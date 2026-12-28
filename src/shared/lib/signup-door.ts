@@ -1,8 +1,7 @@
 /**
  * The two ways into The Counsel offered on /get-started (0256). Both are the
- * same product for law firms; the door only decides the first screen, and
- * for HR which plan the free trial runs on (Business, so payroll, appraisals
- * and the rest aren't locked).
+ * same product for law firms; the door only decides the first screen. Both
+ * trial on the normal trial plan (Professional, 0257).
  *
  * Carried in localStorage from /get-started → /auth/register → /onboarding
  * (the same way the pricing page carries an intended plan), then saved on the

@@ -22,7 +22,7 @@ const DOORS: { door: SignupDoor; chip: string; title: string; text: string; icon
     door: 'hr',
     chip: 'HR management',
     title: 'Look after your people',
-    text: 'Staff records, leave, onboarding, appraisals and staff requests for your firm’s team.',
+    text: 'Staff records, reporting lines, leave, onboarding and HR requests for your firm’s team.',
     icon: Users,
   },
 ]
@@ -45,9 +45,8 @@ function Steps() {
 /**
  * /get-started — the first step of a free trial: two ways into the SAME
  * product for law firms (0256). The choice only decides the first screen
- * after sign-up (practice dashboard or HR workspace) and, for HR, that the
- * trial runs on Business so every HR module is open. Step 2 is the normal
- * sign-up form. Split-screen: brand panel left, the choice right.
+ * after sign-up (practice dashboard or HR workspace). Both trial on the
+ * normal trial plan (Professional, 0257). Step 2 is the normal sign-up form. Split-screen: brand panel left, the choice right.
  */
 export function GetStartedPage() {
   useTrackedPage('/get-started')

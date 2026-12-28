@@ -118,8 +118,8 @@ export function OnboardingPage() {
       ? ' Since you signed up on the firm\'s behalf, remember to invite the Managing Partner once you\'re in — Firm Settings → Team.'
       : ''
 
-  // The /get-started door (0256). Saved on the firm right after it's created;
-  // for HR this also moves the new trial onto Business. Never blocks sign-up.
+  // The /get-started door (0256). Saved on the firm right after it's created
+  // (recorded only — the trial plan is the same either way, 0257). Never blocks sign-up.
   const door = React.useMemo(() => readSignupDoor() ?? 'firm', [])
   const saveDoor = async (org: unknown) => {
     const id = (org as { id?: string } | null)?.id

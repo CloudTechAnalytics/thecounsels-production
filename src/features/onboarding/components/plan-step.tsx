@@ -80,7 +80,7 @@ function TrialCard({ selected, onSelect, days, hr }: { selected: boolean; onSele
         Free<span className="text-sm font-normal text-muted-foreground"> · {days} days</span>
       </p>
       <ul className="mt-4 space-y-1.5">
-        {[hr ? 'Every HR module, including appraisals' : 'Full access, no limits', 'No payment required to start', 'Upgrade anytime from inside the app'].map((h) => (
+        {[hr ? 'HR included: staff, leave and onboarding' : 'Full access, no limits', 'No payment required to start', 'Upgrade anytime from inside the app'].map((h) => (
           <li key={h} className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {h}
           </li>
@@ -239,7 +239,6 @@ export function PlanStep({
   const trialDays = settings?.trial_duration_days ?? 30
   // What a Trial selection actually registers on — Platform-Console-configurable,
   // falling back to Professional (the recommended tier) if unset.
-  // (HR-door firms are moved onto a Business trial by set_signup_door(), 0256.)
   const trialPlanId = settings?.trial_plan_id ?? plans.find((p) => p.key === 'professional')?.id ?? plans[0]?.id ?? null
 
   const handleContinue = () => {

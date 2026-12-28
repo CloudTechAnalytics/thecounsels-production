@@ -29,6 +29,7 @@ import { LawFirmBillingSoftwarePage } from '@/features/landing/pages/law-firm-bi
 import { TrustAccountingSoftwarePage } from '@/features/landing/pages/trust-accounting-software-page'
 import { ClioAlternativePage } from '@/features/landing/pages/clio-alternative-page'
 import { SecurityPage } from '@/features/landing/pages/security-page'
+import { SubscribePage } from '@/features/landing/pages/subscribe-page'
 import { TemplatePage, TemplatesPage } from '@/features/landing/pages/template-pages'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { RegisterPage } from '@/features/auth/pages/register-page'
@@ -103,6 +104,8 @@ import { StaffPage } from '@/features/staff/pages/staff-page'
 // CloudTech platform console
 import { PlatformDashboardPage } from '@/features/platform/pages/platform-dashboard-page'
 import { OrganizationsPage } from '@/features/platform/pages/organizations-page'
+import { SubscriptionRequestsPage } from '@/features/platform/pages/subscription-requests-page'
+import { SubscriptionRequestPage } from '@/features/platform/pages/subscription-request-page'
 import { SubscriptionsPage } from '@/features/platform/pages/subscriptions-page'
 import { PlansPage } from '@/features/platform/pages/plans-page'
 import { BillingPage as PlatformBillingPage } from '@/features/platform/pages/billing-page'
@@ -214,6 +217,7 @@ export const router = createBrowserRouter([
   { path: '/trust-accounting-software', element: <TrustAccountingSoftwarePage /> },
   { path: '/clio-alternative', element: <ClioAlternativePage /> },
   { path: '/security', element: <SecurityPage /> },
+  { path: '/subscribe', element: <SubscribePage /> },
   { path: '/templates', element: <TemplatesPage /> },
   { path: '/templates/:slug', element: <TemplatePage /> },
   ...['nigeria', 'ghana', 'kenya', 'south-africa'].map((slug) => ({ path: `/law-firm-software-${slug}`, element: <Navigate to="/law-firm-management-software" replace /> })),
@@ -290,6 +294,8 @@ export const router = createBrowserRouter([
                   { path: 'organization-users', element: <OrganizationUsersPage /> },
                   { path: 'subscriptions', element: <SubscriptionsPage /> },
                   { path: 'billing', element: <PlatformBillingPage /> },
+                  { path: 'subscription-requests', element: <SubscriptionRequestsPage /> },
+                  { path: 'subscription-requests/:id', element: <SubscriptionRequestPage /> },
                   { path: 'payments', element: <Navigate to="/platform/billing?tab=payments" replace /> },
                   { path: 'revenue', element: <RevenueAnalyticsPage /> },
                   { path: 'analytics', element: <AnalyticsPage /> },

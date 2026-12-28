@@ -3,6 +3,7 @@ import { adminUsersService } from '@/shared/services/admin-users.service'
 import { invokeEdgeFunction } from '@/shared/lib/edge-function'
 import { monthlyEquivalent } from '@/shared/lib/billing-cycle'
 import type {
+  Database,
   AuditLog,
   BillingCycle,
   Json,
@@ -25,6 +26,12 @@ export interface TransferRequestRow {
   organization: { name: string } | null
   plan: { name: string } | null
 }
+
+export type SubscriptionRequest = Database['public']['Tables']['subscription_requests']['Row'] & {
+  plan: { name: string } | null
+  organization: { name: string } | null
+}
+export type SubscriptionRequestMatch = Database['public']['Functions']['platform_subscription_request_matches']['Returns'][number]
 
 export interface PlanInput {
   id?: string
@@ -813,6 +820,55 @@ export const platformService = {
   },
   async saveTransferDetails(details: string): Promise<void> {
     const { error } = await supabase.from('transfer_details').upsert({ currency: 'USD', details, updated_at: new Date().toISOString() })
+    if (error) throw error
+  },
+  /** Mark an in-app dollar invoice paid and email the firm its confirmation. */
+  async transferPaid(id: string): Promise<{ emailed: boolean }> {
+    return invokeEdgeFunction<{ emailed: boolean }>('subscription-request', { action: 'transfer_paid', id })
+  },
+
+  // -- International subscription requests (0254) ---------------------------
+  async listSubscriptionRequests(): Promise<SubscriptionRequest[]> {
+    const { data, error } = await supabase
+      .from('subscription_requests')
+      .select('*, plan:plans(name), organization:organizations(name)')
+      .order('created_at', { ascending: false })
+      .limit(500)
+    if (error) throw error
+    return (data ?? []) as unknown as SubscriptionRequest[]
+  },
+  async getSubscriptionRequest(id: string): Promise<SubscriptionRequest | null> {
+    const { data, error } = await supabase
+      .from('subscription_requests')
+      .select('*, plan:plans(name), organization:organizations(name)')
+      .eq('id', id)
+      .maybeSingle()
+    if (error) throw error
+    return data as unknown as SubscriptionRequest | null
+  },
+  async subscriptionRequestMatches(id: string): Promise<SubscriptionRequestMatch[]> {
+    const { data, error } = await supabase.rpc('platform_subscription_request_matches', { p_request: id })
+    if (error) throw error
+    return data ?? []
+  },
+  async linkSubscriptionRequest(id: string, orgId: string | null): Promise<void> {
+    const { error } = await supabase.rpc('platform_link_subscription_request', { p_request: id, p_org: orgId })
+    if (error) throw error
+  },
+  async invoiceSubscriptionRequest(id: string): Promise<{ invoiceNo: string; emailedTo: string }> {
+    return invokeEdgeFunction('subscription-request', { action: 'invoice', id })
+  },
+  async recordSubscriptionRequestPayment(a: { id: string; amount: number; currency: string; paidAt: string; reference: string }): Promise<void> {
+    const { error } = await supabase.rpc('platform_record_subscription_request_payment', {
+      p_request: a.id, p_amount: a.amount, p_currency: a.currency, p_paid_at: a.paidAt, p_reference: a.reference,
+    })
+    if (error) throw error
+  },
+  async activateSubscriptionRequest(id: string): Promise<{ emailed: boolean; periodEnd: string }> {
+    return invokeEdgeFunction('subscription-request', { action: 'activate', id })
+  },
+  async declineSubscriptionRequest(id: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc('platform_decline_subscription_request', { p_request: id, p_reason: reason })
     if (error) throw error
   },
 }

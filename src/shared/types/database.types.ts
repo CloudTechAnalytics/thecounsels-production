@@ -2997,6 +2997,46 @@ export interface Database {
           { foreignKeyName: 'transfer_requests_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'plans'; referencedColumns: ['id'] },
         ]
       }
+      subscription_requests: {
+        Row: {
+          id: string
+          request_no: string
+          full_name: string
+          firm_name: string
+          email: string
+          country: string
+          plan_id: string
+          billing_cycle: BillingCycle
+          price_list: 'standard' | 'africa'
+          currency: string
+          amount: number
+          status: 'new' | 'invoiced' | 'paid' | 'active' | 'declined'
+          organization_id: string | null
+          invoice_no: string | null
+          invoiced_at: string | null
+          invoice_count: number
+          paid_amount: number | null
+          paid_currency: string | null
+          paid_at: string | null
+          payment_reference: string | null
+          payment_recorded_by: string | null
+          payment_recorded_at: string | null
+          period_start: string | null
+          period_end: string | null
+          activated_at: string | null
+          activated_by: string | null
+          confirmation_emailed_at: string | null
+          decline_reason: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: [
+          { foreignKeyName: 'subscription_requests_organization_id_fkey'; columns: ['organization_id']; isOneToOne: false; referencedRelation: 'organizations'; referencedColumns: ['id'] },
+          { foreignKeyName: 'subscription_requests_plan_id_fkey'; columns: ['plan_id']; isOneToOne: false; referencedRelation: 'plans'; referencedColumns: ['id'] },
+        ]
+      }
       transfer_details: {
         Row: { currency: string; details: string; updated_by: string | null; updated_at: string }
         Insert: { currency: string; details: string; updated_at?: string }
@@ -3629,6 +3669,22 @@ export interface Database {
           refunded_at: string | null; note: string | null; plan_name: string | null; billing_cycle: string | null
           recorded_by_name: string | null; partner_name: string | null; created_at: string
         }[]
+      }
+      platform_subscription_request_matches: {
+        Args: { p_request: string }
+        Returns: { organization_id: string; name: string; country: string | null; status: string; subscription_status: string | null; reason: string }[]
+      }
+      platform_link_subscription_request: {
+        Args: { p_request: string; p_org: string | null }
+        Returns: Database['public']['Tables']['subscription_requests']['Row']
+      }
+      platform_record_subscription_request_payment: {
+        Args: { p_request: string; p_amount: number; p_currency: string; p_paid_at: string; p_reference: string }
+        Returns: Database['public']['Tables']['subscription_requests']['Row']
+      }
+      platform_decline_subscription_request: {
+        Args: { p_request: string; p_reason: string }
+        Returns: Database['public']['Tables']['subscription_requests']['Row']
       }
       platform_resolve_transfer: {
         Args: { p_request: string; p_action: string }

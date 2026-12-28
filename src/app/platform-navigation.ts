@@ -28,11 +28,13 @@ import {
   FileBarChart,
   ClipboardList,
   Handshake,
+  Inbox,
   type LucideIcon,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { platformCan, type PlatformArea } from '@/features/platform/lib/platform-access'
 import { SupportNeedsReplyNavBadge } from '@/features/support/components/counsel-nav-badges'
+import { SubscriptionRequestsNavBadge } from '@/features/platform/pages/subscription-requests-page'
 import { GrowthFollowupsNavBadge, GrowthChatsNavBadge, TeamTasksNavBadge } from '@/features/growth/components/growth-nav-badge'
 
 export interface PlatformNavItem {
@@ -91,6 +93,7 @@ export const PLATFORM_NAVIGATION: PlatformNavSection[] = [
     heading: 'Revenue',
     items: [
       { label: 'Billing & Payments', to: '/platform/billing', newKey: 'billing', icon: Receipt, area: 'billing' },
+      { label: 'Subscription Requests', to: '/platform/subscription-requests', icon: Inbox, badge: SubscriptionRequestsNavBadge, area: 'billing' },
       { label: 'Revenue Analytics', to: '/platform/revenue', icon: LineChart, area: 'revenue' },
       { label: 'Platform Analytics', to: '/platform/analytics', icon: BarChart3 },
     ],

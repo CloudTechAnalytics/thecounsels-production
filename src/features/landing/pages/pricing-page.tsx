@@ -17,7 +17,7 @@ import type { BillingCycle, Plan } from '@/shared/types/database.types'
 import { SiteHeader } from '@/features/landing/components/site-header'
 import { SiteFooter } from '@/features/landing/components/site-footer'
 import { SeoCtaBand } from '@/features/landing/components/seo-cta-band'
-import { PUBLIC_PLANS, money, pricesFor, visitorCurrency, type PriceCurrency } from '@/features/landing/lib/pricing-data'
+import { PUBLIC_PLANS, money, pricesFor, useVisitorRegion, type PriceCurrency } from '@/features/landing/lib/pricing-data'
 import { MaskWords, Rise } from '@/features/landing/components/motion-kit'
 
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
@@ -41,7 +41,7 @@ const FAQS = [
   },
   {
     q: 'How do I pay?',
-    a: 'Your Managing Partner subscribes from Firm Settings. Plans are billed in US dollars: we send an invoice and you pay by bank transfer, with card payment coming soon. Where we offer local-currency pricing, you can pay locally by card or bank transfer.',
+    a: 'Firms billed in US dollars choose “Request subscription”: we email an invoice with payment instructions, and your plan is switched on as soon as the payment is confirmed. You can start the free trial straight away while it is on its way. Firms in Nigeria subscribe online in naira, by card or bank transfer, from Firm Settings.',
   },
   {
     q: 'What does paying quarterly or yearly save?',
@@ -53,7 +53,7 @@ const FAQS = [
   },
   {
     q: 'What currency do you bill in?',
-    a: 'Prices are in US dollars. We also offer local pricing in some countries, currently in naira (₦) for firms in Nigeria; use the switch above the plans to see it.',
+    a: 'Prices are in US dollars, with lower regional prices in some countries, shown automatically when you visit from one of them. Firms in Nigeria pay in naira (₦); use the switch above the plans to see naira prices.',
   },
   {
     q: 'What if we outgrow 25 users?',
@@ -69,9 +69,12 @@ export function PricingPage() {
     canonicalPath: '/pricing',
   })
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
-  // Prerendered in USD; switches to naira for visitors in Nigeria once loaded.
+  // Prerendered in standard USD; switches to naira (Nigeria) or the visitor's
+  // regional dollar price once their country is known.
+  const region = useVisitorRegion()
   const [currency, setCurrency] = useState<PriceCurrency>('USD')
-  useEffect(() => setCurrency(visitorCurrency()), [])
+  useEffect(() => setCurrency(region.currency), [region.currency])
+  const list = currency === 'USD' ? region.list : 'standard'
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -132,7 +135,7 @@ export function PricingPage() {
         <section className="mx-auto max-w-6xl px-6 pb-8">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {PUBLIC_PLANS.map((p) => {
-              const prices = pricesFor(p, currency)
+              const prices = pricesFor(p, currency, list)
               const priceRow = prices
                 ? ({
                     price_monthly: prices.monthly,
@@ -207,7 +210,26 @@ export function PricingPage() {
                     ))}
                   </ul>
 
-                  {p.prices ? (
+                  {p.prices && currency === 'USD' ? (
+                    <div className="mt-6 flex flex-col gap-2">
+                      <Button asChild variant={p.highlight ? 'default' : 'outline'}>
+                        <Link to={`/subscribe?plan=${p.key}&cycle=${cycle}`}>Request subscription</Link>
+                      </Button>
+                      <Link
+                        to="/auth/register"
+                        className="text-center text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                        onClick={() => {
+                          try {
+                            localStorage.setItem(INTENDED_PLAN_KEY, p.key)
+                          } catch {
+                            /* storage unavailable */
+                          }
+                        }}
+                      >
+                        or start a free 30-day trial
+                      </Link>
+                    </div>
+                  ) : p.prices ? (
                     <Button asChild className="mt-6" variant={p.highlight ? 'default' : 'outline'}>
                       <Link
                         to="/auth/register"
@@ -232,7 +254,13 @@ export function PricingPage() {
             })}
           </div>
           <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
-            Prices are per firm, not per user{currency === 'USD' ? ', in US dollars' : ', in naira for firms in Nigeria'}.
+            Prices are per firm, not per user
+            {currency === 'NGN'
+              ? ', in naira for firms in Nigeria, paid online.'
+              : list === 'africa' && region.country
+                ? `, in US dollars at our regional price for firms in ${region.country}.`
+                : ', in US dollars.'}{' '}
+            {currency === 'USD' && 'Request a subscription and we email you an invoice with payment instructions. '}
             Every plan starts with a free 30-day trial, no card required.
           </p>
         </section>
@@ -254,7 +282,7 @@ export function PricingPage() {
           <MaskWords as="h2" text="Billing questions" className="text-center font-display text-2xl font-semibold sm:text-3xl" />
           <div className="mt-10 space-y-3">
             {FAQS.map((f) => (
-              <details key={f.q} className="group rounded-xl border border-border bg-card p-5 open:shadow-card">
+              <details key={f.q} name="pricing-faq" className="group rounded-xl border border-border bg-card p-5 open:shadow-card">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-semibold marker:content-none">
                   {f.q}
                   <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform group-open:rotate-180" />

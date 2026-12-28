@@ -276,7 +276,11 @@ export function useTransferRequests(enabled = true) {
 export function useResolveTransfer() {
   const invalidate = useInvalidateAll()
   return useMutation({
-    mutationFn: (a: { id: string; action: 'paid' | 'cancelled' }) => platformService.resolveTransfer(a.id, a.action),
+    // "Paid" goes through the Edge Function so the firm also gets its confirmation email.
+    mutationFn: async (a: { id: string; action: 'paid' | 'cancelled' }) => {
+      if (a.action === 'paid') await platformService.transferPaid(a.id)
+      else await platformService.resolveTransfer(a.id, a.action)
+    },
     onSuccess: invalidate,
   })
 }
@@ -286,6 +290,35 @@ export function useTransferDetails() {
 export function useSaveTransferDetails() {
   const invalidate = useInvalidateAll()
   return useMutation({ mutationFn: (details: string) => platformService.saveTransferDetails(details), onSuccess: invalidate })
+}
+
+// -- International subscription requests (0254) -------------------------------
+export function useSubscriptionRequests() {
+  return useQuery({ queryKey: ['platform', 'subscription-requests'], queryFn: () => platformService.listSubscriptionRequests() })
+}
+export function useSubscriptionRequest(id: string | undefined) {
+  return useQuery({
+    queryKey: ['platform', 'subscription-requests', id],
+    queryFn: () => platformService.getSubscriptionRequest(id!),
+    enabled: !!id,
+  })
+}
+export function useSubscriptionRequestMatches(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['platform', 'subscription-requests', id, 'matches'],
+    queryFn: () => platformService.subscriptionRequestMatches(id!),
+    enabled: !!id && enabled,
+  })
+}
+export function useSubscriptionRequestAction() {
+  const invalidate = useInvalidateAll()
+  return {
+    link: useMutation({ mutationFn: (a: { id: string; orgId: string | null }) => platformService.linkSubscriptionRequest(a.id, a.orgId), onSuccess: invalidate }),
+    invoice: useMutation({ mutationFn: (id: string) => platformService.invoiceSubscriptionRequest(id), onSuccess: invalidate }),
+    pay: useMutation({ mutationFn: platformService.recordSubscriptionRequestPayment, onSuccess: invalidate }),
+    activate: useMutation({ mutationFn: (id: string) => platformService.activateSubscriptionRequest(id), onSuccess: invalidate }),
+    decline: useMutation({ mutationFn: (a: { id: string; reason: string }) => platformService.declineSubscriptionRequest(a.id, a.reason), onSuccess: invalidate }),
+  }
 }
 
 export function useReviewManualPayment() {

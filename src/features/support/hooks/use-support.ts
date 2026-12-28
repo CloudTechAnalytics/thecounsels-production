@@ -161,3 +161,47 @@ export function useEndSupportSession() {
   const invalidate = useInvalidate()
   return useMutation({ mutationFn: (id: string) => supportService.endSupportSession(id), onSuccess: invalidate })
 }
+
+/** Can I let staff into this firm? Asked of the database (0259). */
+export function useCanApproveStaffAccess(organizationId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['support', 'can-approve', organizationId ?? 'none'],
+    enabled: Boolean(organizationId),
+    staleTime: 5 * 60_000,
+    queryFn: () => supportService.canApproveStaffAccess(organizationId!),
+  })
+}
+
+export function useStaffAccessApprovers(organizationId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['support', 'approvers', organizationId ?? 'none'],
+    enabled: Boolean(organizationId),
+    queryFn: () => supportService.listStaffAccessApprovers(organizationId!),
+  })
+}
+
+export function useSetEmergencyAccess() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (args: { organizationId: string; allowed: boolean }) =>
+      supportService.setEmergencyAccess(args.organizationId, args.allowed),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['support'] })
+      void qc.invalidateQueries({ queryKey: ['organization'] })
+      void qc.invalidateQueries({ queryKey: ['platform'] })
+    },
+  })
+}
+
+/** Does this firm allow emergency staff access? (0259, default yes) */
+export function useEmergencyAccessAllowed(organizationId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['organization', organizationId ?? 'none', 'emergency-access'],
+    enabled: Boolean(organizationId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('organizations').select('allow_emergency_access').eq('id', organizationId!).single()
+      if (error) throw error
+      return (data as { allow_emergency_access: boolean }).allow_emergency_access
+    },
+  })
+}

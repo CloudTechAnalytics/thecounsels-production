@@ -160,6 +160,7 @@ export interface Database {
           organization_type: OrganizationType
           /** /get-started choice (0256): 'firm' or 'hr'; null for firms from before it. */
           signup_door: 'firm' | 'hr' | null
+          allow_emergency_access: boolean
         } & Timestamps
         Insert: {
           id?: string
@@ -182,6 +183,7 @@ export interface Database {
           deleted_by?: string | null
           organization_type?: OrganizationType
           signup_door?: 'firm' | 'hr' | null
+          allow_emergency_access?: boolean
         }
         Update: Partial<Database['public']['Tables']['organizations']['Insert']>
         Relationships: []
@@ -3583,6 +3585,12 @@ export interface Database {
       }
       platform_delete_subscription_request: { Args: { p_request: string }; Returns: undefined }
       set_signup_door: { Args: { p_org: string; p_door: string }; Returns: undefined }
+      set_emergency_access: { Args: { p_org: string; p_allowed: boolean }; Returns: undefined }
+      i_can_approve_staff_access: { Args: { p_org: string }; Returns: boolean }
+      staff_access_approvers: {
+        Args: { p_org: string }
+        Returns: { user_id: string; full_name: string | null; email: string | null; role_name: string | null; is_owner: boolean }[]
+      }
       emergency_support_session: {
         Args: { p_org: string; p_reason: string }
         Returns: Database['public']['Tables']['support_sessions']['Row']

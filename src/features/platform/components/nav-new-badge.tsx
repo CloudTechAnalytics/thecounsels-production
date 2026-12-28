@@ -64,7 +64,9 @@ export function useMarkPlatformNavSeen(items: { to: string; newKey?: string }[])
         delete next[key]
         return next
       })
-      void supabase.rpc('platform_nav_mark_seen', { p_key: key })
+      // Supabase requests are lazy: nothing is sent until .then() is called.
+      // Without it the page was never marked seen, so numbers came back on refresh.
+      void supabase.rpc('platform_nav_mark_seen', { p_key: key }).then(() => undefined)
     }
     mark()
     return mark

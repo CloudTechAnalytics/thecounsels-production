@@ -91,7 +91,12 @@ export const PERMISSION_KEYS = [
   'power.manage',
   'surveys.manage',
   'appraisals.manage',
+  'support_access.approve',
 ] as const
+
+/** Never given to platform staff inside a firm (support mode): only the firm's
+ * own people can let staff in (0259). The database enforces this too. */
+export const FIRM_ONLY_PERMISSIONS: readonly PermissionKey[] = ['support_access.approve']
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number]
 

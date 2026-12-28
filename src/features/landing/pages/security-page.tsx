@@ -84,7 +84,7 @@ const FAQS = [
   },
   {
     q: 'Who at The Counsel can access our data?',
-    a: 'Nobody at The Counsel can see your matters, clients, documents, HR or finance records unless your firm lets them in. Support asks your owner or admin for access with a reason; you choose 30 minutes, 2 hours or 1 day, and can end it at any time. In a real emergency, access can be opened for one hour with a written reason, and your owners and admins are emailed straight away. Every request is kept in Firm Settings. We never sell your data or use it for advertising.',
+    a: 'Nobody at The Counsel can see your matters, clients, documents, HR or finance records unless your firm lets them in. Support asks for access with a reason, and your owner, Managing Partner, IT Administrator or Firm Administrator decides; you choose 30 minutes, 2 hours or 1 day, and can end it at any time. In a real emergency, access can be opened for one hour with a written reason, and those people are emailed straight away. You can turn emergency access off completely. Every request is kept in Firm Settings. We never sell your data or use it for advertising.',
   },
   {
     q: 'Is The Counsel GDPR compliant?',

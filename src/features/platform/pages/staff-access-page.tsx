@@ -1,13 +1,13 @@
 import * as React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ArrowLeft, Hourglass, LifeBuoy, LogIn, ShieldAlert, X } from 'lucide-react'
+import { ArrowLeft, Crown, Hourglass, LifeBuoy, LogIn, ShieldAlert, ShieldCheck, ShieldOff, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { usePlatformOrganizations } from '@/features/platform/hooks/use-platform'
 import { usePlatformAccess } from '@/features/platform/hooks/use-platform-access'
 import { platformService } from '@/features/platform/services/platform.service'
 import { trackPendingSupportRequest } from '@/features/platform/components/support-access-waiting-banner'
-import { useEndSupportSession, useOpenSupportSessions, useOrgSupportSessions } from '@/features/support/hooks/use-support'
+import { useEndSupportSession, useOpenSupportSessions, useOrgSupportSessions, useStaffAccessApprovers } from '@/features/support/hooks/use-support'
 import { isLiveSession, sessionLengthLabel, type SupportSessionRow } from '@/features/support/types'
 import { PageHeader } from '@/shared/components/page-header'
 import { Card } from '@/shared/components/ui/card'
@@ -43,6 +43,7 @@ export function StaffAccessPage() {
   const { data: history = [], isLoading } = useOrgSupportSessions(id)
   useOpenSupportSessions(id ?? null) // realtime: a grant shows up here at once
   const end = useEndSupportSession()
+  const { data: approvers = [] } = useStaffAccessApprovers(id)
 
   const [reason, setReason] = React.useState('')
   const [emReason, setEmReason] = React.useState('')
@@ -180,10 +181,26 @@ export function StaffAccessPage() {
               <div>
                 <h2 className="font-semibold">Ask the firm for access</h2>
                 <p className="text-sm text-muted-foreground">
-                  The firm's owners and admins are notified and emailed. They choose 30 minutes, 2 hours or 1 day, and can end it
-                  at any time. You'll be taken in as soon as they grant it.
+                  The people below are notified and emailed, and one yes from any of them is enough. They choose 30 minutes,
+                  2 hours or 1 day, and can end it at any time. You'll be taken in as soon as they grant it.
                 </p>
               </div>
+              {approvers.length === 0 ? (
+                <p className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
+                  No one at {org.name} can approve right now (no active owner, Managing Partner, IT Administrator or Firm
+                  Administrator). Message the firm first.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {approvers.map((a) => (
+                    <li key={a.user_id} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs">
+                      {a.is_owner ? <Crown className="h-3.5 w-3.5 text-primary" /> : <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />}
+                      <span className="font-medium">{a.full_name ?? a.email}</span>
+                      <span className="text-muted-foreground">· {a.is_owner ? 'Owner' : a.role_name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="reason">Why do you need to look?</Label>
                 <Textarea
@@ -199,44 +216,56 @@ export function StaffAccessPage() {
               </div>
             </Card>
 
-            <Card className="space-y-4 border-destructive/50 p-5">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            {org.allow_emergency_access === false ? (
+              <Card className="flex items-start gap-3 p-5">
+                <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
                 <div>
-                  <h2 className="font-semibold">Emergency access</h2>
+                  <h2 className="font-semibold">Emergency access is turned off</h2>
                   <p className="text-sm text-muted-foreground">
-                    Only for a real emergency, such as a fault that stops the firm working or a security incident, when you can't
-                    wait for an answer. It opens for 1 hour. The firm's owners and admins are emailed at once with your reason,
-                    see a red banner, and can end it. It stays in their history for good.
+                    {org.name} has chosen not to allow emergency access. Ask for access above and wait for one of them to say yes.
                   </p>
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="em-reason">What is the emergency?</Label>
-                <Textarea
-                  id="em-reason"
-                  rows={3}
-                  value={emReason}
-                  onChange={(e) => setEmReason(e.target.value)}
-                  placeholder="At least 20 characters. The firm will read this."
-                />
-              </div>
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-0.5" checked={emConfirm} onChange={(e) => setEmConfirm(e.target.checked)} />
-                I understand {org.name} is told straight away and this is recorded permanently.
-              </label>
-              <div className="flex sm:justify-end">
-                <Button
-                  variant="destructive"
-                  className="w-full sm:w-auto"
-                  disabled={emReason.trim().length < 20 || !emConfirm}
-                  loading={sending === 'emergency'}
-                  onClick={emergency}
-                >
-                  Open emergency access for 1 hour
-                </Button>
-              </div>
-            </Card>
+              </Card>
+            ) : (
+              <Card className="space-y-4 border-destructive/50 p-5">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+                  <div>
+                    <h2 className="font-semibold">Emergency access</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Only for a real emergency, such as a fault that stops the firm working or a security incident, when you can't
+                      wait for an answer. It opens for 1 hour. The firm's owners and admins are emailed at once with your reason,
+                      see a red banner, and can end it. It stays in their history for good.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="em-reason">What is the emergency?</Label>
+                  <Textarea
+                    id="em-reason"
+                    rows={3}
+                    value={emReason}
+                    onChange={(e) => setEmReason(e.target.value)}
+                    placeholder="At least 20 characters. The firm will read this."
+                  />
+                </div>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={emConfirm} onChange={(e) => setEmConfirm(e.target.checked)} />
+                  I understand {org.name} is told straight away and this is recorded permanently.
+                </label>
+                <div className="flex sm:justify-end">
+                  <Button
+                    variant="destructive"
+                    className="w-full sm:w-auto"
+                    disabled={emReason.trim().length < 20 || !emConfirm}
+                    loading={sending === 'emergency'}
+                    onClick={emergency}
+                  >
+                    Open emergency access for 1 hour
+                  </Button>
+                </div>
+              </Card>
+            )}
           </>
         ) : (
           <Card className="p-5 text-sm text-muted-foreground">

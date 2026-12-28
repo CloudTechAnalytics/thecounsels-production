@@ -105,3 +105,12 @@ export const TICKET_PRIORITY_META: Record<TicketPriority, { label: string; varia
 
 /** Statuses that count as "needs attention" for KPI purposes. */
 export const OPEN_TICKET_STATUSES: TicketStatus[] = ['open', 'in_progress', 'waiting']
+
+/** Someone at a firm who can let The Counsel staff in (0259). */
+export interface StaffAccessApprover {
+  user_id: string
+  full_name: string | null
+  email: string | null
+  role_name: string | null
+  is_owner: boolean
+}

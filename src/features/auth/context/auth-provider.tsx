@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { supabase, hadAuthRedirectInUrl, isPasswordRecoveryUrl } from '@/shared/lib/supabase'
-import { PERMISSION_KEYS, type PermissionKey } from '@/shared/lib/permissions'
+import { FIRM_ONLY_PERMISSIONS, PERMISSION_KEYS, type PermissionKey } from '@/shared/lib/permissions'
 import { authService } from '@/features/auth/services/auth.service'
 import type { ActiveMembership, AuthContextValue, AuthState } from '@/features/auth/types'
 import type { Organization } from '@/shared/types/database.types'
@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             memberships,
             activeOrgId: supportOrgId,
             activeMembership: supportMembership(userId, org as Organization),
-            permissions: new Set(PERMISSION_KEYS),
+            permissions: new Set(PERMISSION_KEYS.filter((k) => !FIRM_ONLY_PERMISSIONS.includes(k))),
             isPlatformAdmin,
             supportOrgId,
             status: 'authenticated',
@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       let permissions: Set<PermissionKey>
       if (isPlatformAdmin) {
-        permissions = new Set(PERMISSION_KEYS)
+        permissions = new Set(PERMISSION_KEYS.filter((k) => !FIRM_ONLY_PERMISSIONS.includes(k)))
       } else if (activeMembership) {
         permissions = new Set(await authService.getPermissionKeys(activeMembership.role_id))
       } else {

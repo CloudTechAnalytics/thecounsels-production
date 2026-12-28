@@ -3,8 +3,10 @@ import * as React from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, formatDistanceToNow } from 'date-fns'
-import { ArrowLeft, Check, Minus, SlidersHorizontal, Pencil, Users, CreditCard, ScrollText, Send, Megaphone, LifeBuoy } from 'lucide-react'
-import { useTickets } from '@/features/support/hooks/use-support'
+import { ArrowLeft, Check, Minus, SlidersHorizontal, Pencil, Users, CreditCard, ScrollText, Send, Megaphone, LifeBuoy, KeyRound, Hourglass, LogIn } from 'lucide-react'
+import { useOrgSupportSessions, useTickets } from '@/features/support/hooks/use-support'
+import { isLiveSession } from '@/features/support/types'
+import { useAuth } from '@/features/auth/context/auth-provider'
 import { useUpdateOrganization } from '@/features/platform/hooks/use-platform'
 import { Label } from '@/shared/components/ui/label'
 import type { OrgRow } from '@/features/platform/types'
@@ -138,6 +140,10 @@ export function OrganizationDetailPage() {
   const setFeature = useSetFeature()
   const access = usePlatformAccess()
   const canMessage = access.can('support')
+  const { userId } = useAuth()
+  const { data: sessions = [] } = useOrgSupportSessions(access.full ? id : null)
+  const mySessions = sessions.filter((s) => s.admin_id === userId)
+  const myAccess = mySessions.some(isLiveSession) ? 'open' : mySessions.some((s) => s.status === 'pending') ? 'waiting' : 'none'
   const [note, setNote] = React.useState('')
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [params, setParams] = useSearchParams()
@@ -189,6 +195,17 @@ export function OrganizationDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {access.full && (
+            <Button
+              variant={myAccess === 'none' ? 'outline' : 'default'}
+              onClick={() => navigate(`/platform/organizations/${org.id}/access`)}
+              title="You can't see this firm's data until they let you in"
+            >
+              {myAccess === 'open' ? <><LogIn className="h-4 w-4" /> Access open</>
+                : myAccess === 'waiting' ? <><Hourglass className="h-4 w-4" /> Waiting for the firm</>
+                : <><KeyRound className="h-4 w-4" /> Request access</>}
+            </Button>
+          )}
           {canMessage && <Button onClick={() => navigate(`/platform/organizations/${org.id}/message`)}><Send className="h-4 w-4" /> Message this firm</Button>}
           {access.full && <Button variant={editing ? 'default' : 'outline'} onClick={() => setEditing(!editing)}><Pencil className="h-4 w-4" /> {editing ? 'Editing…' : 'Edit'}</Button>}
           <Button variant="outline" onClick={() => navigate('/platform/organization-users')}><Users className="h-4 w-4" /> Users</Button>

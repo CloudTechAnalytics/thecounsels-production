@@ -1,11 +1,14 @@
 import * as React from 'react'
 import { format, formatDistanceStrict } from 'date-fns'
-import { Check, LifeBuoy, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { Check, Crown, LifeBuoy, ShieldAlert, ShieldCheck, ShieldOff, UserCheck, X } from 'lucide-react'
 import {
   useDenySupportSession,
   useEndSupportSession,
   useGrantSupportSession,
+  useEmergencyAccessAllowed,
   useOrgSupportSessions,
+  useSetEmergencyAccess,
+  useStaffAccessApprovers,
 } from '@/features/support/hooks/use-support'
 import { SESSION_LENGTHS, isLiveSession, sessionLengthLabel, type SupportSessionRow } from '@/features/support/types'
 import { Card } from '@/shared/components/ui/card'
@@ -28,7 +31,7 @@ function outcome(s: SupportSessionRow): { label: string; tone: 'default' | 'seco
   return { label: 'Ran out', tone: 'secondary' }
 }
 
-/** Firm Settings → Staff access (0255). Firm owners/admins decide who at The
+/** Firm Settings → Staff access (0255, 0259). Firm owners and approvers decide who at The
  * Counsel can see their data and for how long, end any open session, and see
  * every request and session ever made — including emergency ones. */
 export function StaffAccessPanel({ organizationId }: { organizationId: string }) {
@@ -36,6 +39,9 @@ export function StaffAccessPanel({ organizationId }: { organizationId: string })
   const grant = useGrantSupportSession()
   const deny = useDenySupportSession()
   const end = useEndSupportSession()
+  const { data: approvers = [], isLoading: approversLoading } = useStaffAccessApprovers(organizationId)
+  const { data: emergencyAllowed, isLoading: emergencyLoading } = useEmergencyAccessAllowed(organizationId)
+  const setEmergency = useSetEmergencyAccess()
   const [lengths, setLengths] = React.useState<Record<string, number>>({})
   const [busy, setBusy] = React.useState<string | null>(null)
 
@@ -66,12 +72,80 @@ export function StaffAccessPanel({ organizationId }: { organizationId: string })
             here and you choose how long: 30 minutes, 2 hours or 1 day. You can end it at any time.
           </p>
           <p className="text-muted-foreground">
-            In a real emergency, such as a fault that stops your team working, an owner or admin at The Counsel can open
-            access for 1 hour with a written reason. Your firm's owners and admins are emailed straight away and see a
-            red banner until it closes. Every request and session is kept below.
+            One yes from anyone listed under "Who can let staff in" is enough. Every request and session is kept below.
           </p>
         </div>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <UserCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Who can let staff in</p>
+              <p className="text-muted-foreground">
+                Firm owners, and anyone whose role has "Approve staff access": Managing Partner, IT Administrator and Firm
+                Administrator. They are the only people told about a request. To change who, change their role in Members.
+              </p>
+            </div>
+          </div>
+          {approversLoading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {approvers.map((a) => (
+                <li key={a.user_id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                  {a.is_owner ? <Crown className="h-4 w-4 shrink-0 text-primary" /> : <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                  <span className="min-w-0 flex-1 truncate font-medium">{a.full_name ?? a.email}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{a.is_owner ? 'Owner' : a.role_name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className={cn('space-y-3 p-4 sm:p-5', emergencyAllowed === false && 'border-primary')}>
+          <div className="flex items-start gap-3">
+            {emergencyAllowed === false ? <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> : <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />}
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Emergency access</p>
+              <p className="text-muted-foreground">
+                {emergencyAllowed === false
+                  ? 'Turned off. The Counsel staff can only ask and wait for one of you to say yes, even if something stops your team working.'
+                  : 'Allowed. In a real emergency, such as a fault that stops your team working, an owner or admin at The Counsel can open access for 1 hour with a written reason. Everyone listed is emailed at once and sees a red banner until it closes.'}
+              </p>
+            </div>
+          </div>
+          {emergencyLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:inline-grid sm:w-auto">
+              {([true, false] as const).map((v) => (
+                <button
+                  key={String(v)}
+                  type="button"
+                  disabled={setEmergency.isPending || emergencyAllowed === v}
+                  onClick={() =>
+                    setEmergency.mutate(
+                      { organizationId, allowed: v },
+                      {
+                        onSuccess: () => toast.success(v ? 'Emergency access allowed' : 'Emergency access turned off'),
+                        onError: (err) => toast.error('Could not change emergency access', { description: errorMessage(err) }),
+                      },
+                    )
+                  }
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-default',
+                    emergencyAllowed === v ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted',
+                  )}
+                >
+                  {v ? 'Allowed' : 'Turned off'}
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
 
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}</div>

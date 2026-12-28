@@ -12,6 +12,7 @@ import { BranchesTab } from '@/features/administration/components/branches-tab'
 import { DataExportPanel } from '@/features/administration/components/data-export-panel'
 import { FirmSupportPanel } from '@/features/support/components/firm-support-panel'
 import { StaffAccessPanel } from '@/features/support/components/staff-access-panel'
+import { useCanApproveStaffAccess } from '@/features/support/hooks/use-support'
 import { PageHeader } from '@/shared/components/page-header'
 import { Badge } from '@/shared/components/ui/badge'
 import { cn } from '@/shared/lib/utils'
@@ -34,15 +35,17 @@ export function AdministrationPage() {
   const { activeMembership, activeOrgId } = useAuth()
   const { has } = usePermissions()
   const [searchParams] = useSearchParams()
-  const isFirmAdmin = Boolean(activeMembership?.is_owner) || has('members.manage')
-  const tabs = TABS.filter((t) => t.key !== 'access' || isFirmAdmin)
+  // Staff access tab: firm owners and "Approve staff access" holders (0259).
+  const { data: canApprove = false } = useCanApproveStaffAccess(activeOrgId)
+  const tabs = TABS.filter((t) => t.key !== 'access' || canApprove)
   const fromUrl = searchParams.get('tab') as Tab | null
   const [tab, setTab] = React.useState<Tab>(fromUrl && tabs.some((t) => t.key === fromUrl) ? fromUrl : 'organization')
   // Links like /administration?tab=access (support-access banner, emails) switch tab.
+  // Re-checked once canApprove loads, since the access tab only appears then.
   React.useEffect(() => {
     if (fromUrl && tabs.some((t) => t.key === fromUrl)) setTab(fromUrl)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromUrl])
+  }, [fromUrl, canApprove])
 
   if (!activeOrgId) return null
 
@@ -88,7 +91,7 @@ export function AdministrationPage() {
       {tab === 'storage' && <StorageManagement organizationId={activeOrgId} />}
       {tab === 'export' && <DataExportPanel organizationId={activeOrgId} />}
       {tab === 'support' && <FirmSupportPanel organizationId={activeOrgId} />}
-      {tab === 'access' && isFirmAdmin && <StaffAccessPanel organizationId={activeOrgId} />}
+      {tab === 'access' && canApprove && <StaffAccessPanel organizationId={activeOrgId} />}
     </div>
   )
 }

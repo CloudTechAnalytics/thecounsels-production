@@ -1,7 +1,7 @@
 import { supabase } from '@/shared/lib/supabase'
 import { invokeEdgeFunction } from '@/shared/lib/edge-function'
 import type { TicketPriority, TicketStatus } from '@/shared/types/database.types'
-import type { SupportSessionRow, TicketDetail, TicketMessage, TicketRow } from '@/features/support/types'
+import type { StaffAccessApprover, SupportSessionRow, TicketDetail, TicketMessage, TicketRow } from '@/features/support/types'
 
 const TICKET_SELECT = `*,
   organization:organizations(id, name, slug, logo_url),
@@ -220,6 +220,25 @@ export const supportService = {
 
   async denySupportSession(id: string): Promise<void> {
     const { error } = await supabase.rpc('deny_support_session', { p_id: id })
+    if (error) throw error
+  },
+  /** Can the signed-in person let staff into this firm? (owner, or has
+   * "Approve staff access" — 0259). Staff in a support session never can. */
+  async canApproveStaffAccess(organizationId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc('i_can_approve_staff_access', { p_org: organizationId })
+    if (error) throw error
+    return Boolean(data)
+  },
+
+  /** The firm's people who can approve staff access (owners first). */
+  async listStaffAccessApprovers(organizationId: string): Promise<StaffAccessApprover[]> {
+    const { data, error } = await supabase.rpc('staff_access_approvers', { p_org: organizationId })
+    if (error) throw error
+    return (data ?? []) as StaffAccessApprover[]
+  },
+
+  async setEmergencyAccess(organizationId: string, allowed: boolean): Promise<void> {
+    const { error } = await supabase.rpc('set_emergency_access', { p_org: organizationId, p_allowed: allowed })
     if (error) throw error
   },
 }

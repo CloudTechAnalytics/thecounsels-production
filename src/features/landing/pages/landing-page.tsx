@@ -32,8 +32,6 @@ import { DayInChambers } from '@/features/landing/components/home/day-in-chamber
 import { FeaturesFan } from '@/features/landing/components/home/features-fan'
 import { CollectionsTrack } from '@/features/landing/components/home/collections-track'
 import { useTrackedPage } from '@/shared/lib/analytics'
-import { PUBLIC_PLANS, money, pricesFor, useVisitorRegion, type PriceCurrency } from '@/features/landing/lib/pricing-data'
-import type { PriceList } from '@/shared/lib/price-list'
 import { ChatWidget } from '@/features/growth/webchat/chat-widget'
 
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
@@ -126,25 +124,6 @@ const COMPLIANCE = [
   { icon: ScrollText, label: 'GDPR data processing terms' },
 ]
 
-const COST_Q = 'How much does The Counsel cost?'
-
-/** The price answer in the visitor's currency: naira in Nigeria, else their dollar price list. */
-function costAnswer(currency: PriceCurrency, list: PriceList): string {
-  const m = (key: string) => {
-    const plan = PUBLIC_PLANS.find((p) => p.key === key)
-    const prices = plan ? pricesFor(plan, currency, list) : null
-    return prices ? money(prices.monthly, currency) : ''
-  }
-  const tiers = `Basic is ${m('starter')} a month for up to 3 users, Professional is ${m('professional')} a month for up to 10 users and Business is ${m('business')} a month for up to 25 users.`
-  const how =
-    currency === 'NGN'
-      ? 'Firms in Nigeria pay in naira, online by card or bank transfer.'
-      : list === 'africa'
-        ? 'These are our regional US dollar prices for your country; you pay by bank transfer against an invoice.'
-        : 'Prices are in US dollars and you pay by bank transfer against an invoice; firms in Nigeria pay in naira.'
-  return `One price for the whole firm, not per user. ${tiers} ${how} Paying quarterly, six-monthly or yearly costs less per month, and Enterprise is quoted for your firm. Every firm starts with a 30-day free trial, no card required.`
-}
-
 /** Homepage FAQ. Every answer must stay true: check the code before changing a claim
  * (no SOC 2 of our own, no backup claim until Supabase Pro, no 2FA until it ships). */
 const FAQS = [
@@ -152,7 +131,6 @@ const FAQS = [
     q: 'Why can my firm trust The Counsel?',
     a: 'The Counsel is built only for law firms. Each firm’s records are kept separate at the database level, your team only sees what their role allows, every important action is recorded in an audit log, and AI features answer from your own records and never train on them. Your data stays yours, and you can export it at any time.',
   },
-  { q: COST_Q, a: costAnswer('USD', 'standard') },
   {
     q: 'How does The Counsel keep my firm’s data secure?',
     a: 'Your data is encrypted in transit (TLS) and at rest (AES-256). The Counsel runs on Supabase and Vercel, whose infrastructure is SOC 2 Type II audited, with your database hosted on AWS in the European Union. Every firm’s data is separated by row-level security in the database itself, and we test that separation after every release. Access inside your firm follows the roles you set, and every important action is recorded in an audit log. See our security page for details.',
@@ -241,8 +219,6 @@ export function LandingPage() {
   const { status, signOut } = useAuth()
   const play = useLoaderLifted()
   useTrackedPage('/')
-  const region = useVisitorRegion()
-  const faqs = FAQS.map((f) => (f.q === COST_Q ? { q: f.q, a: costAnswer(region.currency, region.list) } : f))
 
   const goToLogin = async () => {
     // A stale session must never bounce this click straight to the dashboard —
@@ -355,11 +331,11 @@ export function LandingPage() {
 
         {/* ── FAQ ─────────────────────────────────────────────── */}
         <section id="faq" className="scroll-mt-16 border-t border-border bg-primary/[0.04]">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:py-28">
-            <div>
+          <div className="mx-auto max-w-3xl px-5 py-20 sm:px-6 lg:py-28">
+            <div className="mb-10 text-center">
               <Eyebrow>Resources</Eyebrow>
               <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-5xl" lines={['Frequently asked', 'questions.']} />
-              <p className="mt-6 text-sm text-muted-foreground">
+              <p className="mt-5 text-sm text-muted-foreground">
                 How we protect your firm’s data:{' '}
                 <Link to="/security" className="font-medium text-primary hover:underline">
                   read about security
@@ -368,7 +344,7 @@ export function LandingPage() {
               </p>
             </div>
             <Stagger className="border-t border-border">
-              {faqs.map((f) => (
+              {FAQS.map((f) => (
                 <StaggerItem key={f.q}>
                   <details name="home-faq" className="group border-b border-border py-5">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-semibold marker:content-none">
@@ -377,7 +353,7 @@ export function LandingPage() {
                         <ChevronDown className="h-4 w-4 transition-transform duration-300 group-open:rotate-180" />
                       </span>
                     </summary>
-                    <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">{f.a}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">{f.a}</p>
                   </details>
                 </StaggerItem>
               ))}

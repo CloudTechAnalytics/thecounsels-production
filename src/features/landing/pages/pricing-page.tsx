@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { CheckCircle2, ChevronDown, Users, HardDrive } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Globe2, Users, HardDrive } from 'lucide-react'
 import { useSeo } from '@/shared/hooks/use-seo'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/components/ui/button'
@@ -18,6 +18,9 @@ import { SiteHeader } from '@/features/landing/components/site-header'
 import { SiteFooter } from '@/features/landing/components/site-footer'
 import { SeoCtaBand } from '@/features/landing/components/seo-cta-band'
 import { PUBLIC_PLANS, money, pricesFor, useVisitorRegion, type PriceCurrency } from '@/features/landing/lib/pricing-data'
+import { COUNTRY_NAMES } from '@/shared/lib/country-currency'
+import { priceListForCountry } from '@/shared/lib/price-list'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 import { MaskWords, Rise } from '@/features/landing/components/motion-kit'
 
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
@@ -53,7 +56,7 @@ const FAQS = [
   },
   {
     q: 'What currency do you bill in?',
-    a: 'Prices are in US dollars, with lower regional prices in some countries, shown automatically when you visit from one of them. Firms in Nigeria pay in naira (₦); use the switch above the plans to see naira prices.',
+    a: 'Prices are in US dollars, with lower regional prices in some countries. Firms in Nigeria pay in naira (₦). The plans show the prices for your country automatically; choose another country above the plans to see its prices.',
   },
   {
     q: 'What if we outgrow 25 users?',
@@ -69,12 +72,16 @@ export function PricingPage() {
     canonicalPath: '/pricing',
   })
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
-  // Prerendered in standard USD; switches to naira (Nigeria) or the visitor's
-  // regional dollar price once their country is known.
+  // Prerendered with standard US dollar prices; once the visitor's country is
+  // known it picks their price list (naira in Nigeria, regional dollars in
+  // most of Africa, standard dollars elsewhere). They can pick another country.
   const region = useVisitorRegion()
-  const [currency, setCurrency] = useState<PriceCurrency>('USD')
-  useEffect(() => setCurrency(region.currency), [region.currency])
-  const list = currency === 'USD' ? region.list : 'standard'
+  const [country, setCountry] = useState<string | null>(null)
+  useEffect(() => {
+    if (region.country) setCountry((c) => c ?? region.country)
+  }, [region.country])
+  const currency: PriceCurrency = country === 'Nigeria' ? 'NGN' : 'USD'
+  const list = currency === 'USD' ? priceListForCountry(country) : 'standard'
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -88,52 +95,45 @@ export function PricingPage() {
             No per-lawyer surprises. Pick the plan that fits your headcount, try it free for 30 days, and
             change it whenever your firm changes.
           </Rise>
+        </section>
 
-          <div role="radiogroup" aria-label="Currency" className="mx-auto mt-6 flex justify-center">
-            <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs">
-              {(['USD', 'NGN'] as const).map((c) => (
+        <section className="mx-auto w-full max-w-[100rem] px-4 pb-8 sm:px-6 lg:px-10">
+          {/* Where the firm is, and how often it pays */}
+          <div className="mb-8 flex flex-col items-center justify-between gap-4 border-y border-border py-4 lg:flex-row">
+            <div className="flex w-full items-center gap-3 sm:w-auto">
+              <Globe2 className="h-4 w-4 shrink-0 text-primary" />
+              <label htmlFor="price-country" className="shrink-0 text-sm text-muted-foreground">Showing prices for</label>
+              <Select value={country ?? ''} onValueChange={setCountry}>
+                <SelectTrigger id="price-country" className="h-9 w-full rounded-full sm:w-60">
+                  <SelectValue placeholder="Choose your country" />
+                </SelectTrigger>
+                <SelectContent>
+                  {COUNTRY_NAMES.filter((c) => c !== 'Other').map((c) => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div role="radiogroup" aria-label="Billing cycle" className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-border bg-card p-1">
+              {BILLING_CYCLES.map((c) => (
                 <button
                   key={c}
                   type="button"
                   role="radio"
-                  aria-checked={currency === c}
-                  onClick={() => setCurrency(c)}
+                  aria-checked={cycle === c}
+                  onClick={() => setCycle(c)}
                   className={cn(
-                    'rounded-full px-3 py-1.5 font-medium transition-colors',
-                    currency === c ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                    'rounded-full px-4 py-2 text-sm font-medium transition-colors',
+                    cycle === c ? 'bg-primary text-primary-foreground shadow-gold' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {c === 'USD' ? 'US dollars ($)' : 'Naira (₦)'}
+                  {CYCLE_LABEL[c]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div
-            role="radiogroup"
-            aria-label="Billing cycle"
-            className="mx-auto mt-9 inline-flex flex-wrap justify-center gap-1 rounded-full border border-border bg-card p-1"
-          >
-            {BILLING_CYCLES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={cycle === c}
-                onClick={() => setCycle(c)}
-                className={cn(
-                  'rounded-full px-4 py-2 text-sm font-medium transition-colors',
-                  cycle === c ? 'bg-primary text-primary-foreground shadow-gold' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {CYCLE_LABEL[c]}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-6 pb-8">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {PUBLIC_PLANS.map((p) => {
               const prices = pricesFor(p, currency, list)
               const priceRow = prices
@@ -147,54 +147,79 @@ export function PricingPage() {
               const total = prices?.[cycle]
               const perMonth = priceRow ? monthlyEquivalent(cycle, priceRow) : null
               const save = priceRow ? cycleDiscountPercent(cycle, priceRow) : null
+              const [first, ...rest] = p.features
+              const inherits = first?.startsWith('Everything in') ? first : null
+              const features = inherits ? rest : p.features
+              const rememberPlan = () => {
+                try {
+                  localStorage.setItem(INTENDED_PLAN_KEY, p.key)
+                } catch {
+                  /* storage unavailable: wizard just defaults to trial */
+                }
+              }
               return (
                 <motion.div
                   key={p.key}
-                  whileHover={{ y: -6 }}
+                  whileHover={{ y: -4 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 22 }}
                   className={cn(
-                    'relative flex flex-col rounded-xl border bg-card p-6 shadow-card',
+                    'flex flex-col rounded-xl border bg-card p-6 shadow-card',
                     p.highlight ? 'border-primary shadow-gold' : 'border-border',
                   )}
                 >
-                  {p.highlight && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">
-                      Recommended
-                    </span>
-                  )}
-                  <MaskWords as="h2" text={p.name} className="font-display text-xl font-semibold" />
+                  <div className="flex min-h-6 flex-wrap justify-end gap-1.5">
+                    {p.highlight && (
+                      <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground">Recommended</span>
+                    )}
+                    {save != null && (
+                      <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">Save {save}%</span>
+                    )}
+                  </div>
+                  <MaskWords as="h2" text={p.name} className="mt-1 font-display text-2xl font-semibold" />
                   <p className="mt-1 min-h-[2.75rem] text-sm text-muted-foreground">{p.tagline}</p>
 
-                  <div className="mt-5 min-h-[7.5rem] border-b border-border pb-5">
+                  <div className="mt-4 min-h-[4.5rem]">
                     {perMonth != null && total != null ? (
                       <>
                         <p>
                           <span className="font-display text-3xl font-semibold">{money(perMonth, currency)}</span>
                           <span className="text-sm text-muted-foreground"> /month</span>
                         </p>
-                        {cycle !== 'monthly' ? (
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            {money(total, currency)}
-                            {CYCLE_SUFFIX[cycle]}, billed every {CYCLE_MONTHS[cycle]} months
-                          </p>
-                        ) : (
-                          <p className="mt-2 text-sm text-muted-foreground">Billed monthly</p>
-                        )}
-                        {save != null && (
-                          <span className="mt-2 inline-block rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                            Save {save}%
-                          </span>
-                        )}
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {cycle === 'monthly' ? 'Billed monthly' : `${money(total, currency)}${CYCLE_SUFFIX[cycle]}, billed every ${CYCLE_MONTHS[cycle]} months`}
+                        </p>
                       </>
                     ) : (
                       <>
                         <p className="font-display text-3xl font-semibold">Custom</p>
-                        <p className="mt-2 text-sm text-muted-foreground">Priced around your firm</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Priced around your firm</p>
                       </>
                     )}
                   </div>
 
-                  <ul className="mt-5 space-y-2 text-sm font-medium">
+                  {/* Buttons near the top, so they are visible without scrolling */}
+                  <div className="mt-5 flex flex-col gap-2">
+                    {!p.prices ? (
+                      <Button asChild variant={p.highlight ? 'default' : 'outline'}>
+                        <a href={`mailto:${CONTACT_EMAIL}?subject=The Counsel — Enterprise plan`}>Contact sales</a>
+                      </Button>
+                    ) : currency === 'NGN' ? (
+                      <Button asChild variant={p.highlight ? 'default' : 'outline'}>
+                        <Link to="/auth/register" onClick={rememberPlan}>Start free trial</Link>
+                      </Button>
+                    ) : (
+                      <>
+                        <Button asChild variant={p.highlight ? 'default' : 'outline'}>
+                          <Link to={`/subscribe?plan=${p.key}&cycle=${cycle}`}>Request subscription</Link>
+                        </Button>
+                        <Button asChild variant="ghost" className="text-muted-foreground">
+                          <Link to="/auth/register" onClick={rememberPlan}>Start free 30-day trial</Link>
+                        </Button>
+                      </>
+                    )}
+                  </div>
+
+                  <ul className="mt-6 space-y-2 border-t border-border pt-5 text-sm font-medium">
                     <li className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-primary" /> {p.users}
                     </li>
@@ -202,63 +227,24 @@ export function PricingPage() {
                       <HardDrive className="h-4 w-4 text-primary" /> {p.storage}
                     </li>
                   </ul>
-                  <ul className="mt-4 flex-1 space-y-2.5">
-                    {p.features.map((f) => (
+                  {inherits && <p className="mt-5 text-sm font-semibold">{inherits}, plus:</p>}
+                  <ul className={cn('flex-1 space-y-2.5', inherits ? 'mt-3' : 'mt-5')}>
+                    {features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {f}
                       </li>
                     ))}
                   </ul>
-
-                  {p.prices && currency === 'USD' ? (
-                    <div className="mt-6 flex flex-col gap-2">
-                      <Button asChild variant={p.highlight ? 'default' : 'outline'}>
-                        <Link to={`/subscribe?plan=${p.key}&cycle=${cycle}`}>Request subscription</Link>
-                      </Button>
-                      <Link
-                        to="/auth/register"
-                        className="text-center text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
-                        onClick={() => {
-                          try {
-                            localStorage.setItem(INTENDED_PLAN_KEY, p.key)
-                          } catch {
-                            /* storage unavailable */
-                          }
-                        }}
-                      >
-                        or start a free 30-day trial
-                      </Link>
-                    </div>
-                  ) : p.prices ? (
-                    <Button asChild className="mt-6" variant={p.highlight ? 'default' : 'outline'}>
-                      <Link
-                        to="/auth/register"
-                        onClick={() => {
-                          try {
-                            localStorage.setItem(INTENDED_PLAN_KEY, p.key)
-                          } catch {
-                            /* storage unavailable: wizard just defaults to trial */
-                          }
-                        }}
-                      >
-                        Start free trial
-                      </Link>
-                    </Button>
-                  ) : (
-                    <Button asChild className="mt-6" variant="outline">
-                      <a href={`mailto:${CONTACT_EMAIL}?subject=The Counsel — Enterprise plan`}>Contact sales</a>
-                    </Button>
-                  )}
                 </motion.div>
               )
             })}
           </div>
-          <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-relaxed text-muted-foreground">
             Prices are per firm, not per user
             {currency === 'NGN'
               ? ', in naira for firms in Nigeria, paid online.'
-              : list === 'africa' && region.country
-                ? `, in US dollars at our regional price for firms in ${region.country}.`
+              : list === 'africa' && country
+                ? `, in US dollars at our regional price for firms in ${country}.`
                 : ', in US dollars.'}{' '}
             {currency === 'USD' && 'Request a subscription and we email you an invoice with payment instructions. '}
             Every plan starts with a free 30-day trial, no card required.
@@ -266,9 +252,9 @@ export function PricingPage() {
         </section>
 
         <section className="border-y border-border bg-card/50">
-          <div className="mx-auto max-w-5xl px-6 py-16">
+          <div className="mx-auto w-full max-w-[100rem] px-4 py-16 sm:px-6 lg:px-10">
             <MaskWords as="h2" text="Every plan includes" className="text-center font-display text-2xl font-semibold sm:text-3xl" />
-            <ul className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <ul className="mt-10 grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
               {INCLUDED.map((i) => (
                 <li key={i} className="flex items-start gap-2.5 text-sm sm:text-base">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> {i}

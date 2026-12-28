@@ -7,7 +7,8 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
       gcTime: 5 * 60_000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      // Backup for live updates (0260): coming back to the tab refetches anything older than staleTime.
+      refetchOnWindowFocus: true,
     },
     mutations: {
       retry: 0,

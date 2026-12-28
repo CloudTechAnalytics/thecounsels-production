@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Hourglass, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/context/auth-provider'
 import { supabase } from '@/shared/lib/supabase'
+import { onLiveChange } from '@/shared/lib/live-updates'
 import { Button } from '@/shared/components/ui/button'
 import { toast } from '@/shared/components/ui/sonner'
 import type { SupportSessionRow } from '@/features/support/types'
@@ -74,29 +75,32 @@ export function SupportAccessWaitingBanner() {
   React.useEffect(() => {
     if (!pendingId) return
 
-    // Covers the request having already been resolved while this banner
-    // wasn't mounted yet (e.g. a page reload) — check once immediately,
-    // then rely on the realtime subscription for what happens next.
-    supabase
-      .from('support_sessions')
-      .select('*')
-      .eq('id', pendingId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data && data.status !== 'pending') void handleResolved(data as unknown as SupportSessionRow)
-      })
-
-    const channel = supabase
-      .channel(`support-session-wait:${pendingId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'support_sessions', filter: `id=eq.${pendingId}` },
-        (payload) => void handleResolved(payload.new as unknown as SupportSessionRow),
-      )
-      .subscribe()
+    // Check now (covers a reload after the firm already answered), whenever a
+    // live update says staff access changed (0260), and every 10 s as a backup.
+    let stopped = false
+    const check = () => {
+      void supabase
+        .from('support_sessions')
+        .select('*')
+        .eq('id', pendingId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!stopped && data && data.status !== 'pending') {
+            stopped = true
+            void handleResolved(data as unknown as SupportSessionRow)
+          }
+        })
+    }
+    check()
+    const off = onLiveChange((c) => {
+      if (c.table === 'support_sessions') check()
+    })
+    const poll = setInterval(check, 10_000)
 
     return () => {
-      supabase.removeChannel(channel)
+      stopped = true
+      off()
+      clearInterval(poll)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingId])

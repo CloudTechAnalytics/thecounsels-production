@@ -271,12 +271,18 @@ export function PrivacyPage() {
           </p>
         </Section>
 
-        <Section n={11} title="Support Access Sessions">
+        <Section n={11} title="Staff Access &amp; Support Sessions">
           <p>
-            Our support staff do not have standing access to your Organization's workspace. Accessing it
-            for support purposes requires your Organization's own administrator to explicitly grant a
-            time-limited, fully audited session — every such session, and the reason given for it, is
-            logged and visible to your Organization.
+            Access to Client Data by CloudTech Analytics staff is limited to a small number of authorised
+            platform administrators, and only to operate, secure and support the Service, for example to
+            investigate a problem you have reported. We do not browse Organizations' workspaces for any other
+            purpose, and our staff are bound by confidentiality.
+          </p>
+          <p>
+            Your Organization's financial records and its audit log are further protected: our support staff
+            can only see them during a time-limited support session that your Organization's own
+            administrator grants. Every such session, and the reason given for it, is logged and visible to
+            your Organization.
           </p>
         </Section>
 

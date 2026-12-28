@@ -62,9 +62,11 @@ export function Topbar({ onOpenSidebar }: { onOpenSidebar: () => void }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2.5 rounded-full py-1 pl-2 pr-1 transition-colors hover:bg-accent">
-              <span className="hidden text-right leading-tight sm:block">
-                <span className="block text-sm font-medium">{profile?.full_name ?? 'Your account'}</span>
-                {roleLabel && <span className="block text-[11px] text-muted-foreground">{roleLabel}</span>}
+              {/* Name + role on one line each, only where there's room (a laptop at
+                  100% zoom showed them wrapped over four lines). */}
+              <span className="hidden max-w-[11rem] whitespace-nowrap text-right leading-tight xl:block">
+                <span className="block truncate text-sm font-medium">{profile?.full_name ?? 'Your account'}</span>
+                {roleLabel && <span className="block truncate text-[11px] text-muted-foreground">{roleLabel}</span>}
               </span>
               <Avatar className="h-8 w-8">
                 {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt="" />}

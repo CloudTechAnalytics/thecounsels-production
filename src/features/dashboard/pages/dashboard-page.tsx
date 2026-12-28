@@ -1,5 +1,4 @@
-import * as React from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import {
   Banknote,
@@ -103,7 +102,7 @@ function InsightsCard({ organizationId, financial, className }: { organizationId
 function GlanceStrip({ items, loading }: { items: { label: string; value: string; to?: string; tone?: 'warn' }[]; loading: boolean }) {
   return (
     <Card className="mt-4">
-      <dl className={cn('grid grid-cols-2 divide-border sm:grid-cols-3', items.length > 6 ? 'lg:grid-cols-7' : 'lg:grid-cols-6', 'lg:divide-x')}>
+      <dl className={cn('grid grid-cols-2 divide-border sm:grid-cols-3', items.length > 6 ? 'min-[1500px]:grid-cols-7' : 'min-[1500px]:grid-cols-6', 'min-[1500px]:divide-x')}>
         {items.map((i) => {
           const inner = (
             <>
@@ -130,19 +129,6 @@ export function DashboardPage() {
   const hrFunds = hasFeature('hr_module') && hasFeature('fund_requests') && (has('funds.approve') || has('funds.manage'))
   const dateRange = useDateRange()
   const branchScope = useBranchScope()
-  const navigate = useNavigate()
-
-  // A firm that signed up through the HR door (/get-started, 0256): its owner's
-  // first visit opens the HR workspace instead. Once only, per firm, per browser.
-  const door = activeMembership?.organization.signup_door
-  const hrOn = hasFeature('hr_module')
-  React.useEffect(() => {
-    if (door !== 'hr' || !activeOrgId || !activeMembership?.is_owner || !hrOn) return
-    const key = `counsel.hr_door_landed.${activeOrgId}`
-    if (localStorage.getItem(key)) return
-    localStorage.setItem(key, '1')
-    navigate('/hr', { replace: true })
-  }, [door, activeOrgId, activeMembership?.is_owner, hrOn, navigate])
 
   const { data: kpis, isLoading: kpisLoading } = useDashboardKpis(activeOrgId, branchScope.selectedBranchId)
   const { data: myKpis, isLoading: myKpisLoading } = useMyDashboardKpis(canFinancials ? null : activeOrgId, userId)
@@ -180,7 +166,7 @@ export function DashboardPage() {
       <NeedsAttentionCard overdueInvoices={canFinancials ? s?.overdueCount : undefined} branchId={branchScope.selectedBranchId} />
 
       {/* Headline numbers — six, each a door to where it lives. */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 min-[1500px]:grid-cols-6">
         {canFinancials ? (
           <>
             <StatTile label="Active matters" countTo={kpis?.activeMatters ?? 0} value={String(kpis?.activeMatters ?? 0)} hint={`${kpis?.openMatters ?? 0} open · ${kpis?.mattersInCourt ?? 0} in court`} icon={Briefcase} loading={kpisLoading} to="/matters" />

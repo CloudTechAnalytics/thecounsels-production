@@ -14,15 +14,7 @@ import { APP } from '@/shared/config/env'
 import { supabase } from '@/shared/lib/supabase'
 import { cleanReferralCode, readReferralCode } from '@/shared/lib/referral-code'
 import { onboardingService } from '@/features/onboarding/services/onboarding.service'
-
-const TIMEZONES: string[] = (() => {
-  try {
-    if (typeof Intl.supportedValuesOf === 'function') return Intl.supportedValuesOf('timeZone')
-  } catch {
-    // fall through to the curated list below
-  }
-  return ['UTC', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Dubai', 'Asia/Singapore', 'Australia/Sydney']
-})()
+import { timezoneForCountry, timezoneOptions } from '@/shared/lib/country-timezone'
 
 const GUESSED_TIMEZONE = (() => {
   try {
@@ -246,6 +238,9 @@ export function FirmSetupStep({
                       } else {
                         setOtherCountry(false)
                         field.onChange(v)
+                        // Fill in the country's main time zone; they can still change it.
+                        const tz = timezoneForCountry(v)
+                        if (tz) form.setValue('timezone', tz, { shouldValidate: true, shouldDirty: true })
                       }
                     }}
                   >
@@ -281,7 +276,7 @@ export function FirmSetupStep({
                     <SelectTrigger><SelectValue placeholder="Select timezone" /></SelectTrigger>
                   </FormControl>
                   <SelectContent className="max-h-64">
-                    {TIMEZONES.map((tz) => <SelectItem key={tz} value={tz}>{tz}</SelectItem>)}
+                    {timezoneOptions(field.value).map((tz) => <SelectItem key={tz} value={tz}>{tz}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <FormMessage />

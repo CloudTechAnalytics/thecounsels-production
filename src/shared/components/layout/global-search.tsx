@@ -99,7 +99,7 @@ export function GlobalSearch() {
       {/* Desktop: a long search bar in the header. Mobile: icon button. Both open the search. */}
       <button
         onClick={() => setOpen(true)}
-        className="hidden h-10 w-64 items-center gap-2.5 rounded-xl border border-border/70 bg-card px-3.5 text-sm text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-accent md:flex lg:w-[26rem] xl:w-[32rem]"
+        className="hidden h-10 w-64 items-center gap-2.5 rounded-xl border border-border/70 bg-card px-3.5 text-sm text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-accent md:flex lg:w-72 min-[1500px]:w-[26rem] 2xl:w-[32rem]"
       >
         <Search className="h-4 w-4" />
         <span className="flex-1 truncate text-left">Search matters, clients, documents, tasks…</span>

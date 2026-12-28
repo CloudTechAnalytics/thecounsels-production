@@ -18,6 +18,7 @@ import { APP } from '@/shared/config/env'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 import { administrationService } from '@/features/administration/services/administration.service'
 import { COUNTRY_NAMES } from '@/shared/lib/country-currency'
+import { timezoneForCountry, timezoneOptions } from '@/shared/lib/country-timezone'
 import { CURRENCY_CODES, currencyForCountry, currencyLabel, firmCountry, firmCurrency } from '@/shared/lib/firm-region'
 
 export function OrganizationSettings() {
@@ -63,6 +64,9 @@ export function OrganizationSettings() {
     setCountry(c)
     // Suggest the country's currency; the firm can still pick another.
     if (c !== 'Other') setCurrency(currencyForCountry(c))
+    // …and its main time zone (saved with the rest when they press Save).
+    const tz = timezoneForCountry(c)
+    if (tz) setForm((f) => ({ ...f, timezone: tz }))
   }
 
   React.useEffect(() => {
@@ -141,7 +145,15 @@ export function OrganizationSettings() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><Label>Industry</Label><Input value={form.industry} onChange={(e) => set('industry', e.target.value)} placeholder="Corporate Law" /></div>
-          <div className="space-y-1.5"><Label>Timezone</Label><Input value={form.timezone} onChange={(e) => set('timezone', e.target.value)} placeholder="e.g. America/New_York" /></div>
+          <div className="space-y-1.5">
+            <Label>Timezone</Label>
+            <Select value={form.timezone || undefined} onValueChange={(v) => set('timezone', v)}>
+              <SelectTrigger><SelectValue placeholder="Select timezone" /></SelectTrigger>
+              <SelectContent className="max-h-64">
+                {timezoneOptions(form.timezone).map((tz) => <SelectItem key={tz} value={tz}>{tz}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><Label>Website</Label><Input value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="https://" /></div>

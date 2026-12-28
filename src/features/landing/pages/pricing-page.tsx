@@ -114,7 +114,7 @@ export function PricingPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div role="radiogroup" aria-label="Billing cycle" className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-border bg-card p-1">
+            <div role="radiogroup" aria-label="Billing cycle" className="grid w-full grid-cols-4 gap-1 rounded-full border border-border bg-card p-1 sm:inline-flex sm:w-auto">
               {BILLING_CYCLES.map((c) => (
                 <button
                   key={c}
@@ -123,7 +123,7 @@ export function PricingPage() {
                   aria-checked={cycle === c}
                   onClick={() => setCycle(c)}
                   className={cn(
-                    'rounded-full px-4 py-2 text-sm font-medium transition-colors',
+                    'whitespace-nowrap rounded-full px-2 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm',
                     cycle === c ? 'bg-primary text-primary-foreground shadow-gold' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

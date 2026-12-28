@@ -43,25 +43,25 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
         className="pointer-events-none absolute bottom-0 right-[-8%] top-[42%] w-[116%] bg-primary/[0.07] lg:top-0 lg:w-[54%]"
       />
 
-      <DepthScope className="relative mx-auto grid max-w-[100rem] lg:px-10 items-center gap-12 px-5 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[1fr_1.15fr] lg:pb-20 lg:pt-6">
+      <DepthScope className="relative mx-auto grid max-w-[100rem] lg:px-10 items-center gap-12 px-5 pb-16 pt-10 sm:px-6 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-[1fr_1.15fr] lg:pb-20 lg:pt-6 [@media(min-width:1024px)_and_(max-height:860px)]:pb-8 [@media(min-width:1024px)_and_(max-height:860px)]:pt-4">
         <div>
           <Rise play={play} y={12}>
-            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-primary">{APP.brand}</p>
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-primary [@media(min-width:1024px)_and_(max-height:860px)]:mb-3">{APP.brand}</p>
           </Rise>
           <MaskLines
             as="h1"
             play={play}
-            className="font-display text-[3.1rem] font-semibold leading-[0.98] tracking-[-0.02em] sm:text-7xl lg:text-[5.4rem]"
+            className="font-display text-[3.1rem] font-semibold leading-[0.98] tracking-[-0.02em] sm:text-7xl lg:text-[min(5.4rem,10.5vh)]"
             lines={['Run your', <span className="text-primary">law firm</span>, 'with confidence.']}
           />
           <Rise play={play} delay={0.45}>
-            <p className="mt-7 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className="mt-7 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg [@media(min-width:1024px)_and_(max-height:860px)]:mt-4 [@media(min-width:1024px)_and_(max-height:860px)]:text-base">
               No task, deadline, or follow-up should ever get buried in someone's inbox or a spreadsheet. The Counsel keeps every matter, from first
               filing to final invoice, visible, assigned, and on schedule.
             </p>
           </Rise>
           <Rise play={play} delay={0.55}>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center [@media(min-width:1024px)_and_(max-height:860px)]:mt-5">
               <Button asChild size="lg" className="rounded-full shadow-gold">
                 <Link to="/auth/register">
                   Start Free Trial <ArrowRight className="h-4 w-4" />
@@ -82,7 +82,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
             )}
             {getApp.dialog}
           </Rise>
-          <ul className="mt-10 grid max-w-lg grid-cols-3 border-t border-border">
+          <ul className="mt-10 grid max-w-lg grid-cols-3 border-t border-border [@media(min-width:1024px)_and_(max-height:860px)]:mt-6">
             {PROOF.map(([n, l], i) => (
               <motion.li
                 key={l}
@@ -99,7 +99,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
         </div>
 
         {/* desktop browser with the real dashboard, the phone app standing in front of it */}
-        <motion.div style={{ y: stageY }} className="relative mx-auto w-full max-w-[640px] pb-24 pt-4 sm:pb-28 lg:pb-20">
+        <motion.div style={{ y: stageY }} className="relative mx-auto w-full max-w-[640px] pb-24 pt-4 sm:pb-28 lg:pb-20 [@media(min-width:1024px)_and_(max-height:860px)]:max-w-[560px] [@media(min-width:1024px)_and_(max-height:860px)]:pb-14">
           <motion.div
             initial={reduce ? false : { y: 80, opacity: 0, scale: 0.96 }}
             animate={play || reduce ? { y: 0, opacity: 1, scale: 1 } : { y: 80, opacity: 0, scale: 0.96 }}
@@ -113,7 +113,7 @@ export function Hero({ play, contactEmail }: { play: boolean; contactEmail: stri
           </motion.div>
 
           <motion.div
-            className="absolute bottom-0 right-[-1%] sm:right-[-3%] lg:right-[-7%]"
+            className="absolute bottom-0 right-[-1%] sm:right-[-3%] lg:right-[-2%]"
             initial={reduce ? false : { y: 140, rotate: 14, opacity: 0 }}
             animate={play || reduce ? { y: 0, rotate: 0, opacity: 1 } : { y: 140, rotate: 14, opacity: 0 }}
             transition={{ duration: 1.4, ease: EXPO, delay: 0.3 }}

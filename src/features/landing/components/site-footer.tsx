@@ -50,6 +50,7 @@ export function SiteFooter() {
               <li><Link to="/features" className="transition-colors hover:text-primary">Features</Link></li>
               <li><Link to="/pricing" className="transition-colors hover:text-primary">Pricing</Link></li>
               <li><Link to="/#faq" className="transition-colors hover:text-primary">FAQ</Link></li>
+              <li><Link to="/security" className="transition-colors hover:text-primary">Security</Link></li>
               <li><Link to="/templates" className="transition-colors hover:text-primary">Free templates</Link></li>
               {TEMPLATES.map((t) => (
                 <li key={t.slug}><Link to={`/templates/${t.slug}`} className="transition-colors hover:text-primary">{t.name} template</Link></li>

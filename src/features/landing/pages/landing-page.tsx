@@ -121,17 +121,67 @@ const COMPLIANCE = [
   { icon: ShieldCheck, label: 'Row-level tenant isolation' },
   { icon: Lock, label: 'Encrypted document storage' },
   { icon: ClipboardCheck, label: 'Full audit trail on every action' },
-  { icon: ScrollText, label: 'Designed with NDPR principles in mind' },
+  { icon: ScrollText, label: 'GDPR data processing terms' },
 ]
 
+/** Homepage FAQ. Every answer must stay true: check the code before changing a claim
+ * (no SOC 2 of our own, no backup claim until Supabase Pro, no 2FA until it ships). */
 const FAQS = [
+  {
+    q: 'Why can my firm trust The Counsel?',
+    a: 'The Counsel is built only for law firms. Each firm’s records are kept separate at the database level, your team only sees what their role allows, every important action is recorded in an audit log, and AI features answer from your own records and never train on them. Your data stays yours, and you can export it at any time.',
+  },
+  {
+    q: 'How much does The Counsel cost?',
+    a: 'One price for the whole firm, not per user. Basic is $79 a month for up to 3 users, Professional is $249 a month for up to 10 users and Business is $499 a month for up to 25 users. Paying quarterly, six-monthly or yearly costs less per month, some countries have local pricing, and Enterprise is quoted for your firm. Every firm starts with a 30-day free trial, no card required.',
+  },
+  {
+    q: 'How does The Counsel keep my firm’s data secure?',
+    a: 'Your data is encrypted in transit (TLS) and at rest (AES-256). The Counsel runs on Supabase and Vercel, whose infrastructure is SOC 2 Type II audited, with your database hosted on AWS in the European Union. Every firm’s data is separated by row-level security in the database itself, and we test that separation after every release. Access inside your firm follows the roles you set, and every important action is recorded in an audit log. See our security page for details.',
+  },
+  {
+    q: 'Is The Counsel reliable, and will my data always be available?',
+    a: 'The Counsel runs in the cloud on Vercel and Supabase (on AWS), so there is nothing to install or maintain and it works in any modern browser on a computer, tablet or phone. We monitor errors and capacity continuously, and updates are released without taking the system offline.',
+  },
+  {
+    q: 'Can I export my data?',
+    a: 'Yes. Your firm’s administrators can download an Excel workbook of your matters, clients, tasks, hearings, appointments, notes, documents list, invoices, payments and expenses at any time from Administration. Documents can be downloaded individually, and invoices, trust ledgers and reports export to PDF or Excel. Your data is never held hostage.',
+  },
+  {
+    q: 'Is my firm’s data used to train AI?',
+    a: 'No. We never use your firm’s data to train AI models, and our AI provider does not train on content sent through its API. When you use an AI feature, only the records needed for that question are sent, such as one matter’s status, tasks and hearings.',
+  },
+  {
+    q: 'How accurate is The Counsel’s AI, and can I trust what it produces?',
+    a: 'The AI answers from your firm’s own records, such as a matter’s tasks, hearings and notes, rather than guessing from the internet, which keeps it grounded in your work. It is a drafting and review aid, not legal advice: like work from a junior colleague, a lawyer at your firm should check it before relying on it or sending it to a client or court.',
+  },
+  {
+    q: 'Is AI included in my plan?',
+    a: 'Yes on Professional, Business and Enterprise, at no extra cost: matter summaries, chat with a matter and the AI assistant. The Basic plan does not include AI features.',
+  },
+  {
+    q: 'Is accounting included in my plan?',
+    a: 'Time tracking, invoices, payments, expenses and trust accounting (client ledgers and three-way reconciliation) are included in every plan. Payroll, payslips, fund requests and expense retirement are included in Business and Enterprise.',
+  },
+  {
+    q: 'Which plan is right for my firm?',
+    a: 'Basic suits solo lawyers and small firms of up to 3 users who need matters, clients, documents, hearings and billing. Professional suits growing firms of up to 10 users and adds AI, team messaging, WhatsApp reminders and the HR workspace. Business suits larger firms of up to 25 users and adds branches, payroll, appraisals, inventory and other advanced HR and finance tools. Above 25 users, talk to us about Enterprise.',
+  },
+  {
+    q: 'How often does The Counsel add new features?',
+    a: 'Every week. Improvements are released continuously, many of them asked for by the firms using The Counsel, and they arrive automatically with nothing to install.',
+  },
+  {
+    q: 'What training and support are included?',
+    a: 'Every plan includes onboarding help to bring in your existing matters, clients and documents, a guided walkthrough for your team, and support by email and in-app messages from the people who build The Counsel. Enterprise adds dedicated onboarding.',
+  },
+  {
+    q: 'What is The Counsel’s cancellation policy?',
+    a: 'There is no long-term contract. Your Managing Partner can cancel any time from Firm Settings and keeps access until the end of the period already paid for. Fees already paid are not refunded for partial periods. Your data is kept for a period after cancellation so you can export it or come back.',
+  },
   {
     q: 'Who can create an account?',
     a: 'Anyone. Start a free trial in a few minutes from the "Start Free" button above. You create your firm, become its Managing Partner, and invite your team from inside the app. No sales call required.',
-  },
-  {
-    q: 'Is our data secure?',
-    a: 'Every firm’s data is isolated with row-level security, access is role-based, and every action is captured in an audit log.',
   },
   {
     q: 'Can we bring in our existing matters and clients?',
@@ -289,6 +339,13 @@ export function LandingPage() {
             <div>
               <Eyebrow>Resources</Eyebrow>
               <MaskLines className="mt-4 font-display text-4xl font-semibold leading-[1.02] sm:text-5xl" lines={['Frequently asked', 'questions.']} />
+              <p className="mt-6 text-sm text-muted-foreground">
+                How we protect your firm’s data:{' '}
+                <Link to="/security" className="font-medium text-primary hover:underline">
+                  read about security
+                </Link>
+                .
+              </p>
             </div>
             <Stagger className="border-t border-border">
               {FAQS.map((f) => (

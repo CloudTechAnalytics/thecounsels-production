@@ -3,7 +3,7 @@ import { APP } from '@/shared/config/env'
 import { CounselMark } from '@/shared/components/counsel-mark'
 import { useSeo } from '@/shared/hooks/use-seo'
 
-const EFFECTIVE_DATE = 'December 22, 2026'
+const EFFECTIVE_DATE = 'December 28, 2026'
 const CONTACT_EMAIL = 'cloudtechanalytics.consultant@gmail.com'
 const SECURITY_EMAIL = 'security@thecounsels.org'
 const CONTACT_PHONE = '+234 813 386 0143'
@@ -65,10 +65,12 @@ export function PrivacyPage() {
           , which governs your use of the Service more broadly.
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
-          We process personal data in accordance with the Nigeria Data Protection Regulation (NDPR) and
-          the Nigeria Data Protection Act (NDPA). Where any part of the Service is used by someone outside
-          Nigeria, we apply the same standard set out here regardless of the additional protections your
-          own local law may separately provide.
+          We process personal data in accordance with the data protection law that applies to you. For
+          people in the European Union, the European Economic Area and the United Kingdom, that is the
+          General Data Protection Regulation (GDPR) and the UK GDPR. For people in Nigeria, it is the
+          Nigeria Data Protection Regulation (NDPR) and the Nigeria Data Protection Act (NDPA). Wherever
+          you are, we apply at least the standard set out in this Policy, in addition to any further
+          protections your own local law provides.
         </p>
 
         <Section n={1} title="Two Kinds of Data, Two Roles">
@@ -145,7 +147,7 @@ export function PrivacyPage() {
         </Section>
 
         <Section n={4} title="Legal Basis for Processing">
-          <p>Under the NDPR/NDPA, we rely on the following legal bases:</p>
+          <p>Under the GDPR, the UK GDPR, the NDPR/NDPA and similar laws, we rely on the following legal bases:</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li><strong className="text-foreground">Performance of a contract</strong> — processing needed to provide the Service you or your Organization signed up for.</li>
             <li><strong className="text-foreground">Legitimate interest</strong> — for security, fraud prevention, diagnostics, and improving the Service, balanced against your rights.</li>
@@ -203,10 +205,14 @@ export function PrivacyPage() {
 
         <Section n={8} title="International Data Transfers">
           <p>
-            Our database infrastructure is hosted on servers located in the European Union. Some of our
-            service providers (including our AI features provider, where used) may process data outside
-            Nigeria and the EU. Where personal data is transferred internationally, we rely on our
-            providers' own standard contractual and security safeguards.
+            Our database infrastructure is hosted on servers located in the European Union (Ireland). Some
+            of our service providers (including our web hosting and AI features providers) may process data
+            outside the EU, including in the United States. Where personal data protected by the GDPR or UK
+            GDPR is transferred outside the EU, EEA or UK, we rely on an adequacy decision where one applies
+            or on the Standard Contractual Clauses approved by the European Commission (with the UK
+            Addendum where relevant) contained in our providers' data processing terms, together with
+            their security safeguards. Transfers of personal data protected by other laws follow the
+            transfer rules of those laws.
           </p>
         </Section>
 
@@ -282,13 +288,17 @@ export function PrivacyPage() {
             <li>Request deletion of your data, subject to our retention obligations described above.</li>
             <li>Object to or request that we restrict certain processing.</li>
             <li>Receive a copy of your data in a portable format.</li>
+            <li>Not be subject to decisions based solely on automated processing that significantly affect you. We make no such decisions.</li>
             <li>Withdraw consent at any time for processing that relies on it (e.g. disabling WhatsApp or browser notifications).</li>
           </ul>
           <p>
             To exercise any of these rights over your own Account Data, contact us using the details in
             Section 15. If your request concerns Client Data held within an Organization's workspace,
-            we'll direct you to that Organization, since they control that data — you're also welcome to
-            lodge a complaint with Nigeria's Data Protection Commission (NDPC) at any time.
+            we'll direct you to that Organization, since they control that data, and help it respond. We
+            answer requests within one month, as the GDPR requires. You may also complain to your local data
+            protection authority at any time: in the EU or EEA, the supervisory authority where you live or
+            work; in the United Kingdom, the Information Commissioner's Office (ICO); in Nigeria, the
+            Nigeria Data Protection Commission (NDPC).
           </p>
         </Section>
 

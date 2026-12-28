@@ -41,6 +41,7 @@
 - [Law firm billing software](https://www.thecounsels.org/law-firm-billing-software)
 - [Trust accounting software](https://www.thecounsels.org/trust-accounting-software)
 - [Clio alternative](https://www.thecounsels.org/clio-alternative)
+- [Security](https://www.thecounsels.org/security): encryption, firm isolation, access by role, audit trail, GDPR processor terms, AI that never trains on firm data
 - [Free legal templates](https://www.thecounsels.org/templates)
 - [Blog](https://www.thecounsels.org/blog)
 

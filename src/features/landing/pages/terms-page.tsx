@@ -67,7 +67,8 @@ export function TermsPage() {
             Privacy Policy
           </Link>
           , which explains how we collect, use, and protect personal data, including in relation to the
-          Nigeria Data Protection Regulation (NDPR) and Nigeria Data Protection Act (NDPA).
+          GDPR and UK GDPR, the Nigeria Data Protection Regulation (NDPR) and the Nigeria Data Protection
+          Act (NDPA).
         </p>
 
         <Section n={1} title="Definitions">
@@ -220,13 +221,56 @@ export function TermsPage() {
             <Link to="/privacy" className="font-medium text-primary hover:underline">
               Privacy Policy
             </Link>{' '}
-            and applicable Nigerian data protection law, including the NDPR and NDPA. Row-level security is applied throughout the
-            Service so that one Organization's data is not accessible to another Organization.
+            and the data protection law that applies to it, including the GDPR and UK GDPR, the NDPR and the
+            NDPA. Row-level security is applied throughout the Service so that one Organization's data is not
+            accessible to another Organization.
           </p>
           <p>
             Where CloudTech Analytics processes personal data on your Organization's behalf as part of
             the Service, we act as a data processor and your Organization acts as the data controller
-            for that data, in the sense those terms are used under applicable data protection law.
+            for that data, in the sense those terms are used under applicable data protection law. These
+            Terms and our Privacy Policy form the data processing agreement between us, and as processor
+            we will:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>
+              process that personal data only on your Organization's documented instructions, which are
+              these Terms and your use and configuration of the Service, unless the law requires otherwise,
+              in which case we will tell you first unless the law forbids it;
+            </li>
+            <li>ensure that everyone we authorise to process it is bound by confidentiality;</li>
+            <li>
+              keep appropriate technical and organisational security measures in place, including
+              encryption in transit and at rest, separation of each Organization's data and role-based
+              access, as described in our Privacy Policy and on our security page;
+            </li>
+            <li>
+              use only the sub-processors listed in our Privacy Policy, give you notice before adding or
+              replacing one so that you can object, and bind each to data protection obligations no less
+              protective than these;
+            </li>
+            <li>
+              help your Organization respond to requests from people exercising their data protection
+              rights, and with security, breach notification and data protection impact assessments,
+              taking into account the nature of the processing and the information available to us;
+            </li>
+            <li>
+              notify your Organization without undue delay, and within 72 hours, after confirming a
+              personal data breach affecting its data;
+            </li>
+            <li>
+              at the end of the Service, let you export the data and then delete it as set out in
+              Section 18, unless the law requires us to keep it; and
+            </li>
+            <li>
+              make available the information needed to show that we meet these obligations, and allow for
+              and contribute to reasonable audits, on reasonable written notice and at your Organization's
+              cost.
+            </li>
+          </ul>
+          <p>
+            Where personal data is transferred outside the EU, EEA or UK, the safeguards described in
+            Section 8 of our Privacy Policy apply.
           </p>
         </Section>
 

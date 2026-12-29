@@ -3586,6 +3586,8 @@ export interface Database {
       platform_delete_subscription_request: { Args: { p_request: string }; Returns: undefined }
       set_signup_door: { Args: { p_org: string; p_door: string }; Returns: undefined }
       set_emergency_access: { Args: { p_org: string; p_allowed: boolean }; Returns: undefined }
+      firm_nav_counts: { Args: { p_org: string }; Returns: Record<string, number> }
+      firm_nav_mark_seen: { Args: { p_org: string; p_key: string }; Returns: undefined }
       i_can_approve_staff_access: { Args: { p_org: string }; Returns: boolean }
       staff_access_approvers: {
         Args: { p_org: string }

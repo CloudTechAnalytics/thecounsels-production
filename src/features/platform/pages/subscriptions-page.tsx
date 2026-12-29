@@ -26,8 +26,9 @@ import { Skeleton } from '@/shared/components/ui/skeleton'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
-import { initialsOf, formatNaira, formatMoneyCompact, daysUntil } from '@/shared/lib/format'
-import { cyclePrice, monthlyEquivalent } from '@/shared/lib/billing-cycle'
+import { initialsOf, formatNaira, daysUntil } from '@/shared/lib/format'
+import { formatMoneyMix, subMonthly } from '@/features/platform/lib/revenue-currency'
+import { cyclePrice } from '@/shared/lib/billing-cycle'
 import { ReceivedPaymentDialog } from '@/features/growth/components/received-payment-dialog'
 import { cn } from '@/shared/lib/utils'
 import { toast } from '@/shared/components/ui/sonner'
@@ -57,9 +58,9 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 ]
 const PLAN_KEYS = new Set(['starter', 'professional', 'business', 'enterprise'])
 
-function monthlyPrice(row: SubscriptionRow): number {
-  if (!row.plan) return 0
-  return monthlyEquivalent(row.billing_cycle, row.plan)
+/** What this firm pays per month, in its own currency. */
+function monthlyPrice(row: SubscriptionRow): { value: number; currency: string } {
+  return subMonthly(row)
 }
 
 /** A payment entered by hand / verified transfer in the last 40 days: when a
@@ -184,7 +185,7 @@ function SubscriptionRowItem({ row, payments, showPayments }: { row: Subscriptio
         </TableCell>
       )}
       <TableCell className="text-right text-sm text-muted-foreground">
-        {formatNaira(monthlyPrice(row))}
+        {formatNaira(monthlyPrice(row).value, monthlyPrice(row).currency)}
         <ReceivedPaymentDialog
           open={payOpen !== null}
           onOpenChange={(o) => !o && setPayOpen(null)}
@@ -361,8 +362,8 @@ export function SubscriptionsPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <KpiCard label="MRR" value={formatMoneyCompact(stats.data?.mrr ?? 0)} hint="Monthly recurring revenue" icon={TrendingUp} loading={stats.isLoading} />
-        <KpiCard label="ARR" value={formatMoneyCompact(stats.data?.arr ?? 0)} hint="Annualised" icon={CircleDollarSign} loading={stats.isLoading} />
+        <KpiCard label="MRR" value={formatMoneyMix(stats.data?.mrr)} hint="Monthly recurring revenue, per currency" icon={TrendingUp} loading={stats.isLoading} />
+        <KpiCard label="ARR" value={formatMoneyMix(stats.data?.arr)} hint="Annualised, per currency" icon={CircleDollarSign} loading={stats.isLoading} />
         <KpiCard label="Customers" value={data?.length ?? 0} hint="Paying + trial tenants" icon={Building2} loading={isLoading} />
         <KpiCard label="Trials" value={trials} hint="Not yet billing (excluded from MRR)" icon={Hourglass} loading={isLoading} />
       </div>

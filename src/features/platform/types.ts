@@ -1,3 +1,4 @@
+import type { MoneyByCurrency } from '@/features/platform/lib/revenue-currency'
 import type { MembershipStatus, Organization, Plan, Subscription } from '@/shared/types/database.types'
 
 export interface MemberDirectoryRow {
@@ -47,8 +48,11 @@ export interface PlatformStats {
   organizationsThisMonth: number
   auditEvents: number
   signedInToday: number
-  mrr: number
-  arr: number
+  /** Per currency — never added across currencies. */
+  mrr: MoneyByCurrency
+  arr: MoneyByCurrency
+  /** Paying customers per currency (for averages). */
+  payingByCurrency: Record<string, number>
 }
 
 export interface PlatformTrends {
@@ -62,7 +66,11 @@ export interface GrowthPoint {
   value: number
 }
 
+/** Revenue analytics for ONE currency (see useRevenueCurrency). */
 export interface RevenueAnalytics {
+  currency: string
+  /** Currencies that have customer subscriptions, for the currency switch. */
+  currencies: string[]
   mrr: number
   arr: number
   arpa: number

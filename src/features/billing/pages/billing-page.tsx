@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { CountPill } from '@/features/notifications/components/section-badges'
+import { useBillingTabCount, useMarkBillingTabSeen, type BillingTab } from '@/features/billing/hooks/use-billing-new-counts'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
@@ -135,6 +137,12 @@ function OverviewTab({
   )
 }
 
+/** "3 new" on a Billing tab: entries colleagues added since you last opened it. */
+function TabNewCount({ tab }: { tab: BillingTab }) {
+  const n = useBillingTabCount(tab)
+  return <CountPill count={n} className="ml-0" />
+}
+
 export function BillingPage() {
   const { activeOrgId, userId } = useAuth()
   const { has } = usePermissions()
@@ -169,6 +177,8 @@ export function BillingPage() {
     'expenses',
     'time',
   ]
+  // Opening a tab clears its "new" number (0261).
+  useMarkBillingTabSeen(tab)
   const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', invoices: 'Invoices', payments: 'Payments', trust: 'Trust', expenses: 'Expenses', time: 'Time entries' }
 
   return (
@@ -193,11 +203,12 @@ export function BillingPage() {
               key={t}
               onClick={() => setTab(t)}
               className={cn(
-                'border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+                'flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
                 tab === t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               {TAB_LABEL[t]}
+              {t !== 'overview' && tab !== t && <TabNewCount tab={t} />}
             </button>
           ))}
         </div>

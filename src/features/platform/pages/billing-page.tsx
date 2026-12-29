@@ -12,13 +12,16 @@ import { Card } from '@/shared/components/ui/card'
 import { Badge } from '@/shared/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import { initialsOf, formatNaira, formatMoneyCompact } from '@/shared/lib/format'
-import { CYCLE_LABEL, monthlyEquivalent } from '@/shared/lib/billing-cycle'
+import { initialsOf, formatNaira } from '@/shared/lib/format'
+import { CYCLE_LABEL } from '@/shared/lib/billing-cycle'
+import { currenciesOf, formatMoneyMix, pickCurrency, subMonthly, sumByCurrency, useStoredRevenueCurrency } from '@/features/platform/lib/revenue-currency'
+import { CurrencySwitch } from '@/features/platform/components/currency-switch'
 
+/** Per month, in the firm's own currency. */
 function monthly(row: SubscriptionRow): number {
-  if (!row.plan) return 0
-  return monthlyEquivalent(row.billing_cycle, row.plan)
+  return subMonthly(row).value
 }
+const cur = (row: SubscriptionRow) => subMonthly(row).currency
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -57,11 +60,16 @@ function BillingOverview() {
   const subs = data ?? []
   const active = subs.filter((s) => s.status === 'active')
   const pastDue = subs.filter((s) => s.status === 'past_due')
-  const outstanding = pastDue.reduce((sum, s) => sum + monthly(s), 0)
-  const arpa = active.length ? (stats.data?.mrr ?? 0) / active.length : 0
+  // Per currency — dollars and naira are never added together.
+  const outstanding = sumByCurrency(pastDue)
+  const mrr = stats.data?.mrr ?? {}
+  const arpa = Object.fromEntries(Object.entries(mrr).map(([c, v]) => [c, v / Math.max(1, stats.data?.payingByCurrency[c] ?? 1)]))
+  const [stored, setCurrency] = useStoredRevenueCurrency()
+  const planCurrencies = currenciesOf(sumByCurrency(active))
+  const planCurrency = pickCurrency(stored, planCurrencies)
 
   const revenueByPlan = Object.values(
-    active.reduce<Record<string, { label: string; value: number }>>((acc, s) => {
+    active.filter((s) => cur(s) === planCurrency).reduce<Record<string, { label: string; value: number }>>((acc, s) => {
       const name = s.plan?.name ?? 'Unassigned'
       acc[name] ??= { label: name, value: 0 }
       acc[name].value += monthly(s)
@@ -69,7 +77,8 @@ function BillingOverview() {
     }, {}),
   ).sort((a, b) => b.value - a.value)
 
-  const topCustomers = [...active].sort((a, b) => monthly(b) - monthly(a)).slice(0, 6)
+  // Largest first within each currency (dollars listed before naira).
+  const topCustomers = [...active].sort((a, b) => planCurrencies.indexOf(cur(a)) - planCurrencies.indexOf(cur(b)) || monthly(b) - monthly(a)).slice(0, 6)
   const renewals = [...active]
     .filter((s) => s.current_period_end)
     .sort((a, b) => new Date(a.current_period_end!).getTime() - new Date(b.current_period_end!).getTime())
@@ -78,21 +87,24 @@ function BillingOverview() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard label="Monthly Revenue" value={formatMoneyCompact(stats.data?.mrr ?? 0)} hint="MRR" icon={Banknote} loading={stats.isLoading} />
-        <KpiCard label="Annual Revenue" value={formatMoneyCompact(stats.data?.arr ?? 0)} hint="ARR" icon={CircleDollarSign} loading={stats.isLoading} />
+        <KpiCard label="Monthly Revenue" value={formatMoneyMix(stats.data?.mrr)} hint="MRR" icon={Banknote} loading={stats.isLoading} />
+        <KpiCard label="Annual Revenue" value={formatMoneyMix(stats.data?.arr)} hint="ARR" icon={CircleDollarSign} loading={stats.isLoading} />
         <KpiCard label="Active Plans" value={active.length} hint="Billing now" icon={CreditCard} loading={isLoading} />
-        <KpiCard label="ARPA" value={formatMoneyCompact(arpa)} hint="Avg / account" icon={Wallet} loading={isLoading} />
-        <KpiCard label="Outstanding" value={formatMoneyCompact(outstanding)} hint={`${pastDue.length} past due`} icon={AlertTriangle} loading={isLoading} />
+        <KpiCard label="ARPA" value={formatMoneyMix(arpa)} hint="Avg / account" icon={Wallet} loading={isLoading} />
+        <KpiCard label="Outstanding" value={formatMoneyMix(outstanding)} hint={`${pastDue.length} past due`} icon={AlertTriangle} loading={isLoading} />
         <KpiCard label="Trials" value={subs.filter((s) => s.status === 'trialing').length} hint="Not yet billing" icon={Hourglass} loading={isLoading} />
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <Card className="p-6">
-          <h2 className="mb-4 text-sm font-semibold">Revenue by plan</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Revenue by plan{planCurrencies.length > 1 ? ` · ${planCurrency}` : ''}</h2>
+            <CurrencySwitch currencies={planCurrencies} value={planCurrency} onChange={setCurrency} />
+          </div>
           {isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : revenueByPlan.length ? (
-            <DistributionBars data={revenueByPlan} formatValue={(n) => formatNaira(n)} />
+            <DistributionBars data={revenueByPlan} formatValue={(n) => formatNaira(n, planCurrency)} />
           ) : (
             <p className="py-10 text-center text-sm text-muted-foreground">No active revenue yet.</p>
           )}
@@ -115,7 +127,7 @@ function BillingOverview() {
                       <p className="text-xs text-muted-foreground">{s.plan?.name}</p>
                     </div>
                   </div>
-                  <span className="text-sm font-semibold">{formatNaira(monthly(s))}/mo</span>
+                  <span className="text-sm font-semibold">{formatNaira(monthly(s), cur(s))}/mo</span>
                 </div>
               ))}
             </div>
@@ -155,7 +167,7 @@ function BillingOverview() {
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{CYCLE_LABEL[s.billing_cycle]}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{format(new Date(s.current_period_end!), 'MMM d, yyyy')}</TableCell>
-                  <TableCell className="text-right text-sm font-medium">{formatNaira(monthly(s))}</TableCell>
+                  <TableCell className="text-right text-sm font-medium">{formatNaira(monthly(s), cur(s))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

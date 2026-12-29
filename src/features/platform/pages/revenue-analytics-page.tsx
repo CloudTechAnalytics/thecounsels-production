@@ -9,21 +9,31 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { initialsOf, formatNaira, formatMoneyCompact } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
+import { CurrencySwitch } from '@/features/platform/components/currency-switch'
+import { useStoredRevenueCurrency } from '@/features/platform/lib/revenue-currency'
 
 export function RevenueAnalyticsPage() {
-  const { data, isLoading } = useRevenueAnalytics()
+  const [stored, setCurrency] = useStoredRevenueCurrency()
+  const { data, isLoading } = useRevenueAnalytics(stored)
+  const cur = data?.currency ?? 'NGN'
+  const money = (n: number) => formatNaira(n, cur)
+  const compact = (n: number) => formatMoneyCompact(n, cur)
 
   return (
     <div>
-      <PageHeader title="Revenue Analytics" description="Recurring-revenue movement, mix and forecast across the platform." />
+      <PageHeader
+        title="Revenue Analytics"
+        description={`Recurring-revenue movement, mix and forecast, in ${cur}. Each currency is tracked on its own and never added together.`}
+        actions={<CurrencySwitch currencies={data?.currencies ?? []} value={cur} onChange={setCurrency} />}
+      />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard label="MRR" value={formatMoneyCompact(data?.mrr ?? 0)} hint="Monthly recurring" icon={TrendingUp} loading={isLoading} />
-        <KpiCard label="ARR" value={formatMoneyCompact(data?.arr ?? 0)} hint="Annualised" icon={CircleDollarSign} loading={isLoading} />
-        <KpiCard label="ARPA" value={formatMoneyCompact(data?.arpa ?? 0)} hint="Avg / account" icon={Wallet} loading={isLoading} />
+        <KpiCard label="MRR" value={compact(data?.mrr ?? 0)} hint="Monthly recurring" icon={TrendingUp} loading={isLoading} />
+        <KpiCard label="ARR" value={compact(data?.arr ?? 0)} hint="Annualised" icon={CircleDollarSign} loading={isLoading} />
+        <KpiCard label="ARPA" value={compact(data?.arpa ?? 0)} hint="Avg / account" icon={Wallet} loading={isLoading} />
         <KpiCard label="Paying" value={data?.payingCustomers ?? 0} hint="Active plans" icon={Users2} loading={isLoading} />
-        <KpiCard label="At Risk" value={formatMoneyCompact(data?.atRisk ?? 0)} hint="Past-due MRR" icon={AlertTriangle} loading={isLoading} />
-        <KpiCard label="Proj. ARR" value={formatMoneyCompact(data?.projectedArr ?? 0)} hint="6-mo forecast" icon={LineChart} loading={isLoading} />
+        <KpiCard label="At Risk" value={compact(data?.atRisk ?? 0)} hint="Past-due MRR" icon={AlertTriangle} loading={isLoading} />
+        <KpiCard label="Proj. ARR" value={compact(data?.projectedArr ?? 0)} hint="6-mo forecast" icon={LineChart} loading={isLoading} />
       </div>
 
       <Card className="mt-6 p-6">
@@ -38,7 +48,7 @@ export function RevenueAnalyticsPage() {
           {isLoading ? (
             <Skeleton className="h-56 w-full" />
           ) : (
-            <BarChart data={(data?.movement ?? []).map((m) => ({ label: m.label, value: Math.round(m.newMrr) }))} formatValue={(n) => formatMoneyCompact(n)} />
+            <BarChart data={(data?.movement ?? []).map((m) => ({ label: m.label, value: Math.round(m.newMrr) }))} formatValue={(n) => compact(n)} />
           )}
         </Card>
         <Card className="p-6">
@@ -46,7 +56,7 @@ export function RevenueAnalyticsPage() {
           {isLoading ? (
             <Skeleton className="h-56 w-full" />
           ) : (
-            <BarChart data={data?.forecast ?? []} formatValue={(n) => formatMoneyCompact(n)} />
+            <BarChart data={data?.forecast ?? []} formatValue={(n) => compact(n)} />
           )}
         </Card>
       </div>
@@ -57,7 +67,7 @@ export function RevenueAnalyticsPage() {
           {isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : data && data.byPlan.length > 0 ? (
-            <DistributionBars data={data.byPlan} formatValue={(n) => formatNaira(n)} />
+            <DistributionBars data={data.byPlan} formatValue={(n) => money(n)} />
           ) : (
             <p className="py-10 text-center text-sm text-muted-foreground">No active revenue yet.</p>
           )}
@@ -67,7 +77,7 @@ export function RevenueAnalyticsPage() {
           {isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : (
-            <DistributionBars data={data?.byCycle ?? []} formatValue={(n) => formatNaira(n)} />
+            <DistributionBars data={data?.byCycle ?? []} formatValue={(n) => money(n)} />
           )}
         </Card>
       </div>
@@ -93,10 +103,10 @@ export function RevenueAnalyticsPage() {
                 {(data?.movement ?? []).map((m) => (
                   <TableRow key={m.label}>
                     <TableCell className="text-sm font-medium">{m.label}</TableCell>
-                    <TableCell className="text-right text-sm text-success">+{formatNaira(Math.round(m.newMrr))}</TableCell>
-                    <TableCell className="text-right text-sm text-destructive">{m.churnedMrr ? `−${formatNaira(Math.round(m.churnedMrr))}` : '—'}</TableCell>
+                    <TableCell className="text-right text-sm text-success">+{money(Math.round(m.newMrr))}</TableCell>
+                    <TableCell className="text-right text-sm text-destructive">{m.churnedMrr ? `−${money(Math.round(m.churnedMrr))}` : '—'}</TableCell>
                     <TableCell className={cn('text-right text-sm font-medium', m.netMrr < 0 ? 'text-destructive' : 'text-foreground')}>
-                      {m.netMrr < 0 ? '−' : ''}{formatNaira(Math.abs(Math.round(m.netMrr)))}
+                      {m.netMrr < 0 ? '−' : ''}{money(Math.abs(Math.round(m.netMrr)))}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -122,7 +132,7 @@ export function RevenueAnalyticsPage() {
                       <p className="text-xs text-muted-foreground">{c.plan}</p>
                     </div>
                   </div>
-                  <span className="text-sm font-semibold">{formatNaira(Math.round(c.mrr))}/mo</span>
+                  <span className="text-sm font-semibold">{money(Math.round(c.mrr))}/mo</span>
                 </div>
               ))}
             </div>

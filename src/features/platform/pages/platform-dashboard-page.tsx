@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { CurrencySwitch } from '@/features/platform/components/currency-switch'
+import { formatMoneyMix, useStoredRevenueCurrency } from '@/features/platform/lib/revenue-currency'
 import { usePricingFlags } from '@/features/platform/components/pricing-checks'
 import { Link } from 'react-router-dom'
 import { differenceInCalendarDays, eachDayOfInterval, format, formatDistanceToNow, subDays } from 'date-fns'
@@ -184,7 +186,9 @@ function GrowthTrendCard({ trends, loading }: { trends: PlatformTrends | undefin
 type MrrPoint = TimeSeriesPoint & { newMrr: number; churnedMrr: number }
 
 function MrrTrendCard() {
-  const { data, isLoading } = useRevenueAnalytics()
+  const [stored, setCurrency] = useStoredRevenueCurrency()
+  const { data, isLoading } = useRevenueAnalytics(stored)
+  const c = data?.currency ?? 'NGN'
   const points = React.useMemo<MrrPoint[]>(
     () => (data?.trend ?? []).map((t, i) => ({ date: String(i), label: t.label, value: t.value, newMrr: data!.movement[i]?.newMrr ?? 0, churnedMrr: data!.movement[i]?.churnedMrr ?? 0 })),
     [data],
@@ -199,10 +203,15 @@ function MrrTrendCard() {
         title="Monthly recurring revenue"
         sub="MRR at the end of each month · last 6 months"
         icon={Banknote}
-        action={<Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/platform/revenue">Revenue analytics</Link></Button>}
+        action={
+          <div className="flex items-center gap-2">
+            <CurrencySwitch currencies={data?.currencies ?? []} value={c} onChange={setCurrency} />
+            <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/platform/revenue">Revenue analytics</Link></Button>
+          </div>
+        }
       />
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
-        <span className="font-display text-3xl font-semibold tabular-nums">{isLoading ? '—' : formatNaira(data?.mrr ?? 0)}</span>
+        <span className="font-display text-3xl font-semibold tabular-nums">{isLoading ? '—' : formatNaira(data?.mrr ?? 0, c)}</span>
         <span className="text-sm text-muted-foreground">this month</span>
         {growth != null && (
           <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', growth >= 0 ? 'bg-success/12 text-success' : 'bg-destructive/12 text-destructive')}>
@@ -216,11 +225,11 @@ function MrrTrendCard() {
         <TimeSeriesChart
           data={points}
           height={200}
-          formatValue={formatMoneyCompact}
+          formatValue={(n: number) => formatMoneyCompact(n, c)}
           renderTooltip={(p) => (
             <div className="space-y-0.5 text-xs">
-              <p className="font-medium">{p.label} · {formatNaira(p.value)}</p>
-              <p className="text-muted-foreground">New {formatMoneyCompact(p.newMrr)} · Churned {formatMoneyCompact(p.churnedMrr)}</p>
+              <p className="font-medium">{p.label} · {formatNaira(p.value, c)}</p>
+              <p className="text-muted-foreground">New {formatMoneyCompact(p.newMrr, c)} · Churned {formatMoneyCompact(p.churnedMrr, c)}</p>
             </div>
           )}
         />
@@ -228,8 +237,8 @@ function MrrTrendCard() {
       {data && (
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
           <div><p className="text-xs text-muted-foreground">Paying firms</p><p className="font-semibold tabular-nums">{data.payingCustomers}</p></div>
-          <div><p className="text-xs text-muted-foreground">Avg. per firm</p><p className="font-semibold tabular-nums">{formatMoneyCompact(data.arpa)}</p></div>
-          <div><p className="text-xs text-muted-foreground">Projected ARR</p><p className="font-semibold tabular-nums">{formatMoneyCompact(data.projectedArr)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Avg. per firm</p><p className="font-semibold tabular-nums">{formatMoneyCompact(data.arpa, c)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Projected ARR</p><p className="font-semibold tabular-nums">{formatMoneyCompact(data.projectedArr, c)}</p></div>
         </div>
       )}
     </Card>
@@ -237,7 +246,9 @@ function MrrTrendCard() {
 }
 
 function PlanMixCard() {
-  const { data, isLoading } = useRevenueAnalytics()
+  const [stored] = useStoredRevenueCurrency()
+  const { data, isLoading } = useRevenueAnalytics(stored)
+  const c = data?.currency ?? 'NGN'
   const rows = data?.byPlan ?? []
   const max = Math.max(1, ...rows.map((r) => r.customers))
   return (
@@ -254,7 +265,7 @@ function PlanMixCard() {
               <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                 <span className="truncate font-medium">{r.label}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
-                  <span className="font-semibold text-foreground">{r.customers}</span> · {formatMoneyCompact(r.value)}/mo
+                  <span className="font-semibold text-foreground">{r.customers}</span> · {formatMoneyCompact(r.value, c)}/mo
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -337,7 +348,8 @@ export function PlatformDashboardPage() {
   const orgs = usePlatformOrganizations()
   const activity = usePlatformActivity()
   const trends = usePlatformTrends()
-  const revenue = useRevenueAnalytics()
+  const [revenueCurrency] = useStoredRevenueCurrency()
+  const revenue = useRevenueAnalytics(revenueCurrency)
   const tickets = useTickets({ status: 'all' })
 
   const firstName = profile?.full_name?.split(' ')[0] ?? 'there'
@@ -362,7 +374,7 @@ export function PlatformDashboardPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Organizations" value="" countTo={s?.totalOrganizations ?? 0} hint={`${s?.paidOrganizations ?? 0} paid · ${s?.trialOrganizations ?? 0} on trial`} icon={Globe} loading={stats.isLoading} to="/platform/organizations" />
-        <StatTile label="Monthly recurring revenue" value={formatMoneyCompact(s?.mrr ?? 0)} hint={`${formatMoneyCompact(s?.arr ?? 0)} a year`} icon={Banknote} loading={stats.isLoading} to="/platform/revenue" />
+        <StatTile label="Monthly recurring revenue" value={formatMoneyMix(s?.mrr)} hint={`${formatMoneyMix(s?.arr)} a year`} icon={Banknote} loading={stats.isLoading} to="/platform/revenue" />
         <StatTile label="Users" value="" countTo={s?.totalUsers ?? 0} hint={`${s?.signedInToday ?? 0} active today`} icon={Users2} loading={stats.isLoading} to="/platform/organization-users" />
         <StatTile label="Open support tickets" value={String(openTickets)} hint="Open, in progress or waiting" icon={LifeBuoy} loading={tickets.isLoading} to="/platform/tickets" emphasis={openTickets > 0} />
       </div>
@@ -374,8 +386,8 @@ export function PlatformDashboardPage() {
           { label: 'On trial', value: String(s?.trialOrganizations ?? 0), to: '/platform/subscriptions' },
           { label: 'Suspended', value: String(s?.suspendedOrganizations ?? 0), to: '/platform/organizations', tone: s?.suspendedOrganizations ? 'warn' : undefined },
           { label: 'New this month', value: String(s?.organizationsThisMonth ?? 0) },
-          { label: 'ARR', value: formatMoneyCompact(s?.arr ?? 0), to: '/platform/revenue' },
-          { label: 'MRR at risk', value: formatMoneyCompact(revenue.data?.atRisk ?? 0), to: '/platform/billing', tone: revenue.data?.atRisk ? 'warn' : undefined },
+          { label: 'ARR', value: formatMoneyMix(s?.arr), to: '/platform/revenue' },
+          { label: 'MRR at risk', value: formatMoneyCompact(revenue.data?.atRisk ?? 0, revenue.data?.currency ?? 'NGN'), to: '/platform/billing', tone: revenue.data?.atRisk ? 'warn' : undefined },
           { label: 'Platform team', value: String(s?.platformUsers ?? 0), to: '/platform/users' },
         ]}
       />

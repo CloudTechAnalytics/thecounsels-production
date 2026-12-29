@@ -22,6 +22,7 @@ import type { PermissionKey } from '@/shared/lib/permissions'
 import type { PlanFeatureKey } from '@/features/administration/lib/plan-features'
 import { MessagesNavBadge } from '@/features/messaging/components/messages-nav-badge'
 import { sectionBadge } from '@/features/notifications/components/section-badges'
+import { BillingNavBadge } from '@/features/billing/hooks/use-billing-new-counts'
 
 export interface NavItem {
   label: string
@@ -65,7 +66,7 @@ export const NAVIGATION: NavSection[] = [
     heading: 'Firm',
     items: [
       { label: 'Lawyers & Staff', to: '/staff', icon: Users, permission: 'staff.view' },
-      { label: 'Billing', to: '/billing', icon: Receipt, permission: 'billing.view', badge: sectionBadge('/billing') },
+      { label: 'Billing', to: '/billing', icon: Receipt, permission: 'billing.view', badge: BillingNavBadge },
       { label: 'Reports', to: '/reports', icon: BarChart3, permission: 'reports.view' },
       { label: 'Monthly Report', to: '/my-report', icon: FileText, permission: 'matters.view' },
       { label: 'Notifications', to: '/notifications', icon: Bell, permission: 'notifications.view' },

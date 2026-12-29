@@ -1,7 +1,7 @@
+import { currenciesOf, scaleMoney, subMonthly, sumByCurrency } from '@/features/platform/lib/revenue-currency'
 import { supabase } from '@/shared/lib/supabase'
 import { adminUsersService } from '@/shared/services/admin-users.service'
 import { invokeEdgeFunction } from '@/shared/lib/edge-function'
-import { monthlyEquivalent } from '@/shared/lib/billing-cycle'
 import type {
   Database,
   AuditLog,
@@ -75,11 +75,6 @@ import type {
 } from '@/features/platform/types'
 
 /** Monthly-equivalent revenue contribution of one active subscription. */
-function monthlyValue(sub: { billing_cycle: BillingCycle; plan: Plan | null } | null): number {
-  if (!sub?.plan) return 0
-  return monthlyEquivalent(sub.billing_cycle, sub.plan)
-}
-
 export const platformService = {
   /**
    * Three plain queries merged client-side rather than one combined
@@ -235,18 +230,21 @@ export const platformService = {
       supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('last_seen_at', startOfDay.toISOString()).then((r) => r.count ?? 0),
       supabase
         .from('subscriptions')
-        .select('billing_cycle, status, plan:plans!subscriptions_plan_id_fkey(price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(organization_type)')
+        .select('billing_cycle, status, amount, currency, plan:plans!subscriptions_plan_id_fkey(price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(organization_type)')
         .eq('status', 'active'),
     ])
 
     if (subs.error) throw subs.error
     // Demo and internal firms are not revenue.
-    const mrr = ((subs.data ?? []) as unknown as { billing_cycle: BillingCycle; plan: Plan | null; organization: { organization_type: string } | null }[])
+    // Each firm's own amount and currency — a dollar firm is never counted as naira.
+    const paying = ((subs.data ?? []) as unknown as { billing_cycle: BillingCycle; amount: number | null; currency: string | null; plan: Plan | null; organization: { organization_type: string } | null }[])
       .filter((s) => (s.organization?.organization_type ?? 'customer') === 'customer')
-      .reduce(
-      (sum, s) => sum + monthlyValue(s),
-      0,
-    )
+    const mrr = sumByCurrency(paying)
+    const payingByCurrency = paying.reduce<Record<string, number>>((acc, s) => {
+      const c = subMonthly(s).currency
+      acc[c] = (acc[c] ?? 0) + 1
+      return acc
+    }, {})
 
     return {
       totalOrganizations,
@@ -259,7 +257,8 @@ export const platformService = {
       auditEvents,
       signedInToday,
       mrr,
-      arr: mrr * 12,
+      arr: scaleMoney(mrr, 12),
+      payingByCurrency,
     }
   },
 
@@ -580,11 +579,11 @@ export const platformService = {
     }
   },
 
-  async getRevenueAnalytics(months = 6): Promise<RevenueAnalytics> {
+  async getRevenueAnalytics(months = 6, currency?: string): Promise<RevenueAnalytics> {
     const { data, error } = await supabase
       .from('subscriptions')
       .select(
-        'status, billing_cycle, created_at, cancelled_at, plan:plans!subscriptions_plan_id_fkey(name, price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(id, name, organization_type)',
+        'status, billing_cycle, created_at, cancelled_at, amount, currency, plan:plans!subscriptions_plan_id_fkey(name, price_monthly, price_quarterly, price_semiannual, price_yearly), organization:organizations(id, name, organization_type)',
       )
     if (error) throw error
 
@@ -593,12 +592,18 @@ export const platformService = {
       billing_cycle: BillingCycle
       created_at: string
       cancelled_at: string | null
+      amount: number | null
+      currency: string | null
       plan: { name: string; price_monthly: number; price_quarterly: number | null; price_semiannual: number | null; price_yearly: number } | null
       organization: { id: string; name: string; organization_type: string } | null
     }
     // Demo and internal firms are not revenue.
-    const subs = ((data ?? []) as unknown as Row[]).filter((s) => (s.organization?.organization_type ?? 'customer') === 'customer')
-    const mv = (s: Row) => (!s.plan ? 0 : monthlyEquivalent(s.billing_cycle, s.plan))
+    const customerSubs = ((data ?? []) as unknown as Row[]).filter((s) => (s.organization?.organization_type ?? 'customer') === 'customer')
+    // One currency at a time: charts and forecasts never add dollars to naira.
+    const currencies = currenciesOf(sumByCurrency(customerSubs.filter((s) => s.status === 'active' || s.status === 'past_due' || s.status === 'cancelled')))
+    const cur = currency && currencies.includes(currency) ? currency : (currencies[0] ?? 'NGN')
+    const subs = customerSubs.filter((s) => subMonthly(s).currency === cur)
+    const mv = (s: Row) => subMonthly(s).value
 
     const active = subs.filter((s) => s.status === 'active')
     const mrr = active.reduce((sum, s) => sum + mv(s), 0)
@@ -675,7 +680,7 @@ export const platformService = {
 
     const projectedArr = Math.max(0, Math.round(mrr + avgNet * 6)) * 12
 
-    return { mrr, arr: mrr * 12, arpa, payingCustomers, atRisk, projectedArr, trend, movement, byPlan, byCycle, topCustomers, forecast }
+    return { currency: cur, currencies: currencies.length ? currencies : [cur], mrr, arr: mrr * 12, arpa, payingCustomers, atRisk, projectedArr, trend, movement, byPlan, byCycle, topCustomers, forecast }
   },
 
   // ── Plans ────────────────────────────────────────────────────────────────

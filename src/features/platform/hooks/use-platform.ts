@@ -125,8 +125,12 @@ export function usePlatformRemoveMember(organizationId: string | null) {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.members }),
   })
 }
-export function useRevenueAnalytics() {
-  return useQuery({ queryKey: ['platform', 'revenue-analytics'], queryFn: () => platformService.getRevenueAnalytics() })
+/** One currency at a time (null = the first currency with revenue). */
+export function useRevenueAnalytics(currency?: string | null) {
+  return useQuery({
+    queryKey: ['platform', 'revenue-analytics', currency ?? 'auto'],
+    queryFn: () => platformService.getRevenueAnalytics(6, currency ?? undefined),
+  })
 }
 export function usePlatformUsers() {
   return useQuery({ queryKey: ['platform', 'platform-users'], queryFn: () => platformService.listPlatformUsers() })
